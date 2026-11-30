@@ -1121,18 +1121,66 @@ def general_empathy_chat():
     if not isinstance(request_id, str) or not request_id.strip():
         request_id = request.headers.get("Idempotency-Key")
 
+    conv_id = body.get("conversation_id")
+    conversation_id = conv_id.strip() if isinstance(conv_id, str) and conv_id.strip() else "default"
+
+    state = orchestrator.state_manager.get_or_create_state(
+        authenticated_student_id=student_id,
+        conversation_id=conversation_id,
+    )
+
+    effective_history = list(history)
+    if not effective_history and state.conversation_history:
+        effective_history = [
+            {"role": "user" if t.get("role") == "student" else t.get("role"), "content": t.get("content", "")}
+            for t in state.conversation_history[-20:]
+            if t.get("role") in {"user", "assistant", "student"} and str(t.get("content", "")).strip()
+        ]
+    elif not effective_history and conversation_id != "default":
+        try:
+            stored = learning_store.list_interactions(student_id, limit=20, conversation_id=conversation_id)
+            for item in reversed(stored or []):
+                if item.get("conversation_id") and item.get("conversation_id") != conversation_id:
+                    continue
+                if item.get("question"):
+                    effective_history.append({"role": "user", "content": str(item["question"]).strip()})
+                if item.get("response"):
+                    effective_history.append({"role": "assistant", "content": str(item["response"]).strip()})
+            effective_history = effective_history[-20:]
+        except PyMongoError:
+            effective_history = []
+
     try:
         output = general_empathy_agent.execute(
             GeneralEmpathyInput(
                 student_id=student_id,
                 authenticated_student_id=student_id,
                 current_message=message,
-                conversation_history=history,
+                conversation_history=effective_history,
                 request_id=request_id.strip() if isinstance(request_id, str) else None,
                 fallback_on_error=False,
-            )
+            ),
+            state=state,
         )
-        return jsonify(output.to_frontend_dict()), 200
+        state.add_turn_to_history("user", message)
+        state.add_turn_to_history("assistant", output.response, extra={"active_agent": "general_empathy_agent"})
+        try:
+            learning_store.save_interaction(
+                student_id=student_id,
+                learning_context={
+                    "student_question": message,
+                    "detected_emotion": "unknown",
+                    "status": "general_empathy",
+                },
+                educational_response=output.response,
+                learning_steps=[],
+                conversation_id=conversation_id,
+            )
+        except PyMongoError as save_err:
+            app.logger.warning("Could not persist general empathy turn: %s", save_err)
+        payload = output.to_frontend_dict()
+        payload["conversation_id"] = conversation_id
+        return jsonify(payload), 200
     except AgentExecutionError:
         app.logger.warning("General empathy-support response generation failed.")
         return jsonify({
@@ -1207,9 +1255,26 @@ def general_empathy_recommendations():
                     return jsonify({"error": "Could not save the safety event."}), 503
 
     # Generate recommendations using LearningRecommendationService
+    conv_id = body.get("conversation_id")
+    conversation_id = conv_id.strip() if isinstance(conv_id, str) and conv_id.strip() else None
+    effective_history = list(history)
+    if not effective_history and conversation_id:
+        try:
+            stored = learning_store.list_interactions(student_id, limit=20, conversation_id=conversation_id)
+            for item in reversed(stored or []):
+                if item.get("conversation_id") and item.get("conversation_id") != conversation_id:
+                    continue
+                if item.get("question"):
+                    effective_history.append({"role": "user", "content": str(item["question"]).strip()})
+                if item.get("response"):
+                    effective_history.append({"role": "assistant", "content": str(item["response"]).strip()})
+            effective_history = effective_history[-20:]
+        except PyMongoError:
+            effective_history = []
+
     try:
         recommendations_result = learning_recommendation_service.recommend(
-            conversation_history=history,
+            conversation_history=effective_history,
             student_id=student_id,
         )
         return jsonify(recommendations_result), 200
@@ -1328,12 +1393,19 @@ def learning_response():
         except PyMongoError:
             return jsonify({"error": "Could not save the safety event."}), 503
 
+    raw_conv_id = body.get("conversation_id")
+    conversation_id = (
+        raw_conv_id.strip()
+        if isinstance(raw_conv_id, str) and raw_conv_id.strip()
+        else "default"
+    )
+
     response_payload, status_code = orchestrator.orchestrate_turn(
         student_id=student_id,
         authenticated_student_id=student_id,
         message=question,
         answer_style=answer_style,
-        conversation_id=body.get("conversation_id", "default"),
+        conversation_id=conversation_id,
         request_id=body.get("request_id"),
         history=body.get("history"),
     )
@@ -1343,14 +1415,72 @@ def learning_response():
 @app.get("/api/learning-history")
 @require_auth
 def learning_history():
+    conversation_id = request.args.get("conversation_id")
+    if isinstance(conversation_id, str):
+        conversation_id = conversation_id.strip() or None
     try:
         return jsonify({
-            "interactions": learning_store.list_interactions(g.student_id),
+            "interactions": learning_store.list_interactions(
+                g.student_id,
+                conversation_id=conversation_id,
+            ),
         }), 200
     except PyMongoError:
         return jsonify({
             "error": "Could not load learning history."
         }), 503
+
+
+@app.post("/api/conversations")
+@require_auth
+def create_conversation():
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return jsonify({"error": "A JSON object is required."}), 400
+    conversation_id = body.get("conversation_id")
+    if conversation_id is not None and (not isinstance(conversation_id, str) or len(conversation_id.strip()) > 128):
+        return jsonify({"error": "Invalid conversation_id."}), 400
+    title = body.get("title") or "New Chat"
+    if not isinstance(title, str):
+        title = "New Chat"
+    mode = body.get("mode") or "unified"
+    if not isinstance(mode, str):
+        mode = "unified"
+    try:
+        conversation = learning_store.create_conversation(
+            g.student_id,
+            conversation_id=conversation_id,
+            title=title[:120],
+            mode=mode[:40],
+        )
+        return jsonify({"conversation": conversation, "conversation_id": conversation["conversation_id"]}), 201
+    except PyMongoError:
+        return jsonify({"error": "Could not create conversation."}), 503
+
+
+@app.get("/api/conversations")
+@require_auth
+def list_conversations():
+    try:
+        return jsonify({
+            "conversations": learning_store.list_conversations(g.student_id),
+        }), 200
+    except PyMongoError:
+        return jsonify({"error": "Could not load conversations."}), 503
+
+
+@app.get("/api/conversations/<conversation_id>")
+@require_auth
+def get_conversation(conversation_id):
+    if not isinstance(conversation_id, str) or not conversation_id.strip():
+        return jsonify({"error": "Conversation ID is required."}), 400
+    try:
+        data = learning_store.get_conversation(g.student_id, conversation_id.strip())
+        if data is None:
+            return jsonify({"error": "Conversation not found."}), 404
+        return jsonify(data), 200
+    except PyMongoError:
+        return jsonify({"error": "Could not load conversation."}), 503
 
 
 @app.get("/api/progress/<skill_id>")
