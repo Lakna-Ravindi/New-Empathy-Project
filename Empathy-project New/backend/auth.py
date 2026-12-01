@@ -14,7 +14,7 @@ from flask import g, jsonify, request
 from pymongo import MongoClient
 from pymongo.errors import DuplicateKeyError, PyMongoError
 from dotenv import load_dotenv
-from mongo_config import MONGODB_DATABASE, MONGODB_URI
+from mongo_config import MONGODB_DATABASE, MONGODB_URI, get_mongo_client
 
 # Authentication can be imported without server.py, so load the backend
 # configuration before reading JWT settings.
@@ -105,10 +105,7 @@ class UserStore:
 
     def _connect(self):
         try:
-            self.client = MongoClient(
-                self.mongo_uri,
-                serverSelectionTimeoutMS=5000,
-            )
+            self.client = get_mongo_client(self.mongo_uri, server_selection_timeout_ms=5000)
             self.client.admin.command("ping")
             self.db = self.client[self.database_name]
             self.users = self.db["users"]
@@ -157,10 +154,11 @@ class UserStore:
             if exp_timestamp
             else datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRY_HOURS)
         )
+        if not hasattr(self, "_revoked_tokens_memory"):
+            self._revoked_tokens_memory = set()
+        self._revoked_tokens_memory.add(token_hash)
+
         if not self.is_available or self.db is None:
-            if not hasattr(self, "_revoked_tokens_memory"):
-                self._revoked_tokens_memory = set()
-            self._revoked_tokens_memory.add(token_hash)
             return True
 
         try:
@@ -178,11 +176,8 @@ class UserStore:
             )
             return True
         except PyMongoError as error:
-            logger.warning("Failed to record revoked token in MongoDB: %s", error)
-            if not hasattr(self, "_revoked_tokens_memory"):
-                self._revoked_tokens_memory = set()
-            self._revoked_tokens_memory.add(token_hash)
-            return True
+            logger.error("Failed to record revoked token in MongoDB: %s", error)
+            return False
 
     def is_token_revoked(self, token: str) -> bool:
         """Check if a token hash exists in the revoked_tokens store."""
@@ -196,8 +191,9 @@ class UserStore:
         try:
             revoked_coll = self.db["revoked_tokens"]
             return revoked_coll.find_one({"token_hash": token_hash}) is not None
-        except PyMongoError:
-            return False
+        except PyMongoError as error:
+            logger.error("Failed to check token revocation in MongoDB: %s", error)
+            raise
 
     def _require_database(self):
         if not self.is_available:
@@ -308,6 +304,7 @@ def create_access_token(student):
     now = datetime.now(timezone.utc)
 
     payload = {
+        "jti": secrets.token_hex(8),
         "sub": str(student["_id"]),
         "student_id": student.get("student_id", str(student["_id"])),
         "username": student["username"],
@@ -342,14 +339,14 @@ def require_auth(view_function):
                 "error": "Authentication service is unavailable."
             }), 503
 
-        # Check if token has been revoked
-        user_store = get_user_store()
-        if hasattr(user_store, "is_token_revoked") and user_store.is_token_revoked(token):
-            return jsonify({
-                "error": "Token has been revoked. Please log in again."
-            }), 401
-
         try:
+            # Check if token has been revoked
+            user_store = get_user_store()
+            if hasattr(user_store, "is_token_revoked") and user_store.is_token_revoked(token):
+                return jsonify({
+                    "error": "Token has been revoked. Please log in again."
+                }), 401
+
             payload = jwt.decode(
                 token,
                 secret,
@@ -392,13 +389,21 @@ def revoke_current_token() -> bool:
     if not auth_header.startswith("Bearer "):
         return False
     token = auth_header.split(" ", 1)[1].strip()
+    if not token:
+        return False
+    exp = None
     try:
         secret = get_jwt_secret()
         payload = jwt.decode(token, secret, algorithms=[JWT_ALGORITHM], options={"verify_exp": False})
         exp = payload.get("exp")
+    except (jwt.InvalidTokenError, RuntimeError):
+        exp = None
+
+    try:
         return get_user_store().revoke_token(token, exp)
-    except Exception:
-        return get_user_store().revoke_token(token)
+    except PyMongoError as error:
+        logger.error("Database error during token revocation: %s", error)
+        return False
 
 
 def require_role(*allowed_roles):

@@ -10,8 +10,10 @@ from dotenv import load_dotenv
 
 try:
     from google import genai
+    from google.genai import types
 except ImportError:  # pragma: no cover - optional dependency in local tests
     genai = None
+    types = None
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -114,7 +116,17 @@ def _get_embedding(model_name: str, text: str, cache: dict) -> list[float]:
     api_key = os.getenv("GEMINI_API_KEY")
     if api_key and genai is not None:
         try:
-            client = genai.Client(api_key=api_key)
+            timeout_ms = int(os.getenv("GEMINI_EMBEDDING_TIMEOUT_MS", os.getenv("GEMINI_TIMEOUT_MS", "10000")))
+            http_options = (
+                types.HttpOptions(timeout=timeout_ms)
+                if types is not None and hasattr(types, "HttpOptions")
+                else None
+            )
+            client = (
+                genai.Client(api_key=api_key, http_options=http_options)
+                if http_options is not None
+                else genai.Client(api_key=api_key)
+            )
             response = client.models.embed_content(
                 model=model_name,
                 contents=text,

@@ -21,35 +21,39 @@ def is_production_mode() -> bool:
 class LearningStore:
     """Stores application data; it never makes learning decisions."""
 
-    def __init__(self, uri=None, database_name=None):
+    def __init__(self, uri=None, database_name=None, client=None, db=None):
         self.uri = uri or MONGODB_URI
         self.database_name = database_name or MONGODB_DATABASE
         self.is_available = False
-        self.client = None
-        self.db = None
+        self.client = client
+        self.db = db
         self.interactions = None
         self.progress = None
         self.evaluations = None
+        self.conversations = None
 
         self.local_storage = {
             "interactions": [],
             "progress": {},
             "evaluations": [],
+            "conversations": {},
         }
 
         self._connect()
 
     def _connect(self):
         try:
-            self.client = MongoClient(
-                self.uri,
-                serverSelectionTimeoutMS=5000,
-            )
+            if self.client is None:
+                self.client = MongoClient(
+                    self.uri,
+                    serverSelectionTimeoutMS=5000,
+                )
             self.client.admin.command("ping")
-            self.db = self.client[self.database_name]
+            self.db = self.db if self.db is not None else self.client[self.database_name]
             self.interactions = self.db["learning_interactions"]
             self.progress = self.db["student_progress"]
             self.evaluations = self.db["controller_evaluations"]
+            self.conversations = self.db["conversations"]
             self.is_available = True
             self._ensure_indexes()
         except Exception as e:
@@ -113,12 +117,275 @@ class LearningStore:
                     [("student_id", 1), ("timestamp", -1)],
                     name="idx_student_interactions_time",
                 )
+
+            has_conv_interactions_idx = any(
+                tuple(idx.get("key", [])) == (("student_id", 1), ("conversation_id", 1), ("timestamp", 1))
+                for idx in interactions_indexes.values()
+            )
+            if not has_conv_interactions_idx:
+                self.interactions.create_index(
+                    [("student_id", 1), ("conversation_id", 1), ("timestamp", 1)],
+                    name="idx_student_conversation_interactions",
+                )
+
+            # 3. conversations indexes: (student_id, conversation_id) unique and (student_id, updated_at DESC)
+            if self.conversations is not None:
+                conv_indexes = self.conversations.index_information()
+                has_conv_uq = any(
+                    tuple(idx.get("key", [])) == (("student_id", 1), ("conversation_id", 1))
+                    for idx in conv_indexes.values()
+                )
+                if not has_conv_uq:
+                    self.conversations.create_index(
+                        [("student_id", 1), ("conversation_id", 1)],
+                        unique=True,
+                        name="uq_student_conversation",
+                    )
+                has_conv_time = any(
+                    tuple(idx.get("key", [])) == (("student_id", 1), ("updated_at", -1))
+                    for idx in conv_indexes.values()
+                )
+                if not has_conv_time:
+                    self.conversations.create_index(
+                        [("student_id", 1), ("updated_at", -1)],
+                        name="idx_student_conversations_updated",
+                    )
         except PyMongoError as e:
             logger.warning("Could not verify or create MongoDB indexes: %s", e)
 
     @staticmethod
     def _now():
         return datetime.now(timezone.utc)
+
+    @staticmethod
+    def _normalize_conversation_id(conversation_id=None) -> str:
+        if isinstance(conversation_id, str) and conversation_id.strip():
+            return conversation_id.strip()
+        return "default"
+
+    @staticmethod
+    def _derive_conversation_title(text: str, fallback: str = "New Chat") -> str:
+        cleaned = " ".join((text or "").split()).strip()
+        if not cleaned:
+            return fallback
+        if len(cleaned) <= 60:
+            return cleaned
+        return cleaned[:57].rstrip() + "..."
+
+    # ---------------------------------------------------------
+    # Conversations
+    # ---------------------------------------------------------
+
+    def create_conversation(
+        self,
+        student_id: str,
+        conversation_id: str | None = None,
+        title: str = "New Chat",
+        mode: str = "unified",
+    ) -> dict:
+        """Create and store a new conversation record for a student."""
+        conv_id = (
+            conversation_id.strip()
+            if isinstance(conversation_id, str) and conversation_id.strip()
+            else f"conv-{uuid.uuid4().hex}"
+        )
+        now = self._now()
+        clean_title = (title or "New Chat").strip() or "New Chat"
+        doc = {
+            "conversation_id": conv_id,
+            "student_id": student_id,
+            "title": clean_title,
+            "mode": mode or "unified",
+            "message_count": 0,
+            "last_message": "",
+            "created_at": now,
+            "updated_at": now,
+        }
+
+        if not self.is_available and not self._check_or_reconnect():
+            if is_production_mode():
+                raise PyMongoError("MongoDB is unavailable. Cannot create conversation in production mode.")
+            key = (student_id, conv_id)
+            existing = self.local_storage["conversations"].get(key)
+            if existing:
+                return dict(existing)
+            self.local_storage["conversations"][key] = dict(doc)
+            return dict(doc)
+
+        existing = self.conversations.find_one(
+            {"student_id": student_id, "conversation_id": conv_id},
+            {"_id": 0},
+        )
+        if existing:
+            return existing
+
+        self.conversations.insert_one(dict(doc))
+        return doc
+
+    def _upsert_conversation_turn(
+        self,
+        student_id: str,
+        conversation_id: str,
+        question: str,
+        response_text: str,
+        mode: str = "unified",
+    ) -> None:
+        """Update conversation metadata when a new turn is saved."""
+        conv_id = self._normalize_conversation_id(conversation_id)
+        now = self._now()
+        derived_title = self._derive_conversation_title(question)
+        last_preview = self._derive_conversation_title(
+            response_text if isinstance(response_text, str) else question,
+            fallback=derived_title,
+        )
+
+        if not self.is_available and not self._check_or_reconnect():
+            if is_production_mode():
+                raise PyMongoError("MongoDB is unavailable. Cannot update conversation in production mode.")
+            key = (student_id, conv_id)
+            existing = self.local_storage["conversations"].get(key)
+            if existing is None:
+                self.local_storage["conversations"][key] = {
+                    "conversation_id": conv_id,
+                    "student_id": student_id,
+                    "title": derived_title,
+                    "mode": mode or "unified",
+                    "message_count": 1,
+                    "last_message": last_preview,
+                    "created_at": now,
+                    "updated_at": now,
+                }
+            else:
+                if not existing.get("title") or existing.get("title") == "New Chat":
+                    existing["title"] = derived_title
+                existing["message_count"] = int(existing.get("message_count", 0)) + 1
+                existing["last_message"] = last_preview
+                existing["updated_at"] = now
+            return
+
+        if self.conversations is None:
+            return
+
+        existing = self.conversations.find_one(
+            {"student_id": student_id, "conversation_id": conv_id},
+            {"title": 1},
+        )
+        if existing is None:
+            self.conversations.update_one(
+                {"student_id": student_id, "conversation_id": conv_id},
+                {
+                    "$setOnInsert": {
+                        "conversation_id": conv_id,
+                        "student_id": student_id,
+                        "title": derived_title,
+                        "mode": mode or "unified",
+                        "created_at": now,
+                    },
+                    "$set": {
+                        "last_message": last_preview,
+                        "updated_at": now,
+                    },
+                    "$inc": {"message_count": 1},
+                },
+                upsert=True,
+            )
+        else:
+            update_set = {
+                "last_message": last_preview,
+                "updated_at": now,
+            }
+            if not existing.get("title") or existing.get("title") == "New Chat":
+                update_set["title"] = derived_title
+            self.conversations.update_one(
+                {"student_id": student_id, "conversation_id": conv_id},
+                {
+                    "$set": update_set,
+                    "$inc": {"message_count": 1},
+                },
+            )
+
+    def list_conversations(self, student_id: str, limit: int = 50) -> list:
+        """List saved conversations for the authenticated student, newest first."""
+        if not self.is_available and not self._check_or_reconnect():
+            if is_production_mode():
+                raise PyMongoError("MongoDB is unavailable. Cannot list conversations in production mode.")
+            convs = [
+                dict(conv)
+                for (sid, _), conv in self.local_storage["conversations"].items()
+                if sid == student_id
+            ]
+            convs.sort(key=lambda c: c.get("updated_at") or c.get("created_at") or self._now(), reverse=True)
+            return convs[:limit]
+
+        if self.conversations is None:
+            return []
+
+        return list(
+            self.conversations.find({"student_id": student_id}, {"_id": 0})
+            .sort("updated_at", -1)
+            .limit(limit)
+        )
+
+    def get_conversation(self, student_id: str, conversation_id: str, message_limit: int = 200):
+        """Retrieve a single conversation and ONLY the messages belonging to it."""
+        conv_id = self._normalize_conversation_id(conversation_id)
+
+        if not self.is_available and not self._check_or_reconnect():
+            if is_production_mode():
+                raise PyMongoError("MongoDB is unavailable. Cannot get conversation in production mode.")
+            conv = self.local_storage["conversations"].get((student_id, conv_id))
+            messages = [
+                dict(item)
+                for item in self.local_storage["interactions"]
+                if item.get("student_id") == student_id
+                and self._normalize_conversation_id(item.get("conversation_id")) == conv_id
+            ]
+            messages = messages[-message_limit:]
+            if conv is None and not messages:
+                return None
+            if conv is None:
+                conv = {
+                    "conversation_id": conv_id,
+                    "student_id": student_id,
+                    "title": self._derive_conversation_title(messages[0].get("question", "")),
+                    "mode": "unified",
+                    "message_count": len(messages),
+                    "created_at": messages[0].get("timestamp"),
+                    "updated_at": messages[-1].get("timestamp"),
+                }
+            return {"conversation": dict(conv), "messages": messages}
+
+        conv = None
+        if self.conversations is not None:
+            conv = self.conversations.find_one(
+                {"student_id": student_id, "conversation_id": conv_id},
+                {"_id": 0},
+            )
+
+        messages = list(
+            self.interactions.find(
+                {"student_id": student_id, "conversation_id": conv_id},
+                {"_id": 0},
+            )
+            .sort("timestamp", 1)
+            .limit(message_limit)
+        )
+
+        if conv is None and not messages:
+            return None
+
+        if conv is None:
+            conv = {
+                "conversation_id": conv_id,
+                "student_id": student_id,
+                "title": self._derive_conversation_title(messages[0].get("question", "")),
+                "mode": "unified",
+                "message_count": len(messages),
+                "created_at": messages[0].get("timestamp"),
+                "updated_at": messages[-1].get("timestamp"),
+            }
+
+        return {"conversation": conv, "messages": messages}
 
     # ---------------------------------------------------------
     # Learning interactions
@@ -130,11 +397,14 @@ class LearningStore:
         learning_context,
         educational_response,
         learning_steps=None,
+        conversation_id="default",
     ):
         """Store the controller decision and generated wording."""
+        conv_id = self._normalize_conversation_id(conversation_id)
 
         document = {
             "student_id": student_id,
+            "conversation_id": conv_id,
             "question": learning_context["student_question"],
             "detected_emotion": learning_context.get(
                 "detected_emotion",
@@ -158,6 +428,8 @@ class LearningStore:
         if learning_steps is not None:
             document["learning_steps"] = learning_steps
 
+        mode = "general_empathy" if learning_context.get("status") in {"general_empathy", "emotional_support"} else "unified"
+
         if not self.is_available and not self._check_or_reconnect():
             if is_production_mode():
                 raise PyMongoError("MongoDB is unavailable. In-memory fallback is disabled in production to prevent data loss.")
@@ -165,10 +437,24 @@ class LearningStore:
             document["_id"] = local_id
 
             self.local_storage["interactions"].append(document)
+            self._upsert_conversation_turn(
+                student_id=student_id,
+                conversation_id=conv_id,
+                question=learning_context["student_question"],
+                response_text=educational_response if isinstance(educational_response, str) else "",
+                mode=mode,
+            )
 
             return local_id
 
         result = self.interactions.insert_one(document)
+        self._upsert_conversation_turn(
+            student_id=student_id,
+            conversation_id=conv_id,
+            question=learning_context["student_question"],
+            response_text=educational_response if isinstance(educational_response, str) else "",
+            mode=mode,
+        )
 
         return str(result.inserted_id)
 
@@ -197,8 +483,9 @@ class LearningStore:
             "student_id": student_id,
         })
 
-    def list_interactions(self, student_id, limit=100):
-        """Return the authenticated student's most recent interactions."""
+    def list_interactions(self, student_id, limit=100, conversation_id=None):
+        """Return the authenticated student's most recent interactions, optionally scoped to conversation_id."""
+        filter_conv = conversation_id.strip() if isinstance(conversation_id, str) and conversation_id.strip() else None
 
         if not self.is_available and not self._check_or_reconnect():
             if is_production_mode():
@@ -207,12 +494,17 @@ class LearningStore:
                 interaction
                 for interaction in self.local_storage["interactions"]
                 if interaction.get("student_id") == student_id
+                and (filter_conv is None or self._normalize_conversation_id(interaction.get("conversation_id")) == filter_conv)
             ]
             return list(reversed(interactions[-limit:]))
 
+        query = {"student_id": student_id}
+        if filter_conv is not None:
+            query["conversation_id"] = filter_conv
+
         return list(
             self.interactions.find(
-                {"student_id": student_id},
+                query,
                 {"_id": 0},
             )
             .sort("timestamp", -1)

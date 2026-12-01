@@ -183,8 +183,22 @@ class TutorAgent(BaseAgent):
                 support_intro=input_data.support_intro,
             )
 
-            client = genai.Client(api_key=api_key)
-            for attempt in range(2):
+            timeout_ms = int(os.getenv("GEMINI_TIMEOUT_MS", str(int(self.timeout_seconds * 1000))))
+            http_options = (
+                types.HttpOptions(timeout=timeout_ms)
+                if types is not None and hasattr(types, "HttpOptions")
+                else None
+            )
+            try:
+                client = (
+                    genai.Client(api_key=api_key, http_options=http_options)
+                    if http_options is not None
+                    else genai.Client(api_key=api_key)
+                )
+            except Exception as err:
+                logger.warning("Gemini client initialization failed: %s", type(err).__name__)
+                client = None
+            for attempt in range(2 if client is not None else 0):
                 try:
                     response = client.models.generate_content(
                         model=model_name,
@@ -203,8 +217,9 @@ class TutorAgent(BaseAgent):
                         )
                         break
                 except Exception as err:
-                    logger.warning("Gemini generation attempt %d failed: %s", attempt + 1, err)
-                    time.sleep(0.5)
+                    logger.warning("Gemini generation attempt %d failed: %s", attempt + 1, type(err).__name__)
+                    if attempt == 0:
+                        time.sleep(0.5)
 
         # 4. If Gemini failed or was unavailable, use deterministic fallback engine
         if not parsed_payload:
