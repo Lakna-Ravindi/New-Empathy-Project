@@ -555,9 +555,19 @@ class LearningRecommendationService:
 
         if client is None and api_key and genai is not None:
             try:
-                client = genai.Client(api_key=api_key)
+                timeout_ms = int(os.getenv("GEMINI_TIMEOUT_MS", "15000"))
+                http_options = (
+                    types.HttpOptions(timeout=timeout_ms)
+                    if types is not None and hasattr(types, "HttpOptions")
+                    else None
+                )
+                client = (
+                    genai.Client(api_key=api_key, http_options=http_options)
+                    if http_options is not None
+                    else genai.Client(api_key=api_key)
+                )
             except Exception as e:
-                logger.warning("Could not initialize Gemini client: %s", e)
+                logger.warning("Could not initialize Gemini client: %s", type(e).__name__)
                 return None
 
         if client is None:

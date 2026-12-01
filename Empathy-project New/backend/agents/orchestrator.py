@@ -143,14 +143,16 @@ class EmpathyOrchestrator:
             return self._execute_fallback(student_id, question, answer_style)
 
         # 2. Get or create isolated state
+        normalized_conversation_id = (conversation_id or "default").strip() or "default"
         state = self.state_manager.get_or_create_state(
             authenticated_student_id=authenticated_student_id,
-            conversation_id=conversation_id,
+            conversation_id=normalized_conversation_id,
             answer_style=answer_style,
         )
         state.current_message = question
 
-        # Populate history if provided from request context and state has empty history
+        # Populate history if provided from request context and state has empty history;
+        # otherwise hydrate strictly from this conversation_id in LearningStore.
         if history and isinstance(history, list) and not state.conversation_history:
             for item in history:
                 if isinstance(item, dict):
@@ -164,6 +166,27 @@ class EmpathyOrchestrator:
                     )
                     if str(content).strip():
                         state.add_turn_to_history(str(role).lower(), str(content).strip())
+        elif not state.conversation_history and normalized_conversation_id != "default" and self.learning_store is not None:
+            try:
+                stored_interactions = self.learning_store.list_interactions(
+                    student_id,
+                    limit=20,
+                    conversation_id=normalized_conversation_id,
+                )
+            except TypeError:
+                stored_interactions = []
+            except Exception as hydrate_err:
+                logger.warning("Could not hydrate conversation %s: %s", normalized_conversation_id, hydrate_err)
+                stored_interactions = []
+            for item in reversed(stored_interactions or []):
+                if item.get("conversation_id") and item.get("conversation_id") != normalized_conversation_id:
+                    continue
+                q_text = item.get("question")
+                r_text = item.get("response")
+                if q_text:
+                    state.add_turn_to_history("user", str(q_text).strip())
+                if r_text:
+                    state.add_turn_to_history("assistant", str(r_text).strip())
 
         # Record user turn into unified conversational history (avoiding duplicate user turns)
         if not state.conversation_history or not (
@@ -203,6 +226,7 @@ class EmpathyOrchestrator:
                 "response": greeting_text,
                 "active_agent": "system",
                 "role": "system",
+                "conversation_id": state.conversation_id,
                 "learning_context": {
                     "message": greeting_text,
                     "student_question": question,
@@ -278,6 +302,7 @@ class EmpathyOrchestrator:
                     "response": support_message,
                     "active_agent": active_agent,
                     "role": role_name,
+                    "conversation_id": state.conversation_id,
                     "learning_context": {
                         "student_question": question,
                         "detected_emotion": detected_emotion,
@@ -292,12 +317,21 @@ class EmpathyOrchestrator:
                 }
                 # Save interaction for conversational continuity (does NOT mutate student_progress)
                 try:
-                    interaction_id = self.learning_store.save_interaction(
-                        student_id=student_id,
-                        learning_context=response_dict["learning_context"],
-                        educational_response=support_message,
-                        learning_steps=[],
-                    )
+                    try:
+                        interaction_id = self.learning_store.save_interaction(
+                            student_id=student_id,
+                            learning_context=response_dict["learning_context"],
+                            educational_response=support_message,
+                            learning_steps=[],
+                            conversation_id=state.conversation_id,
+                        )
+                    except TypeError:
+                        interaction_id = self.learning_store.save_interaction(
+                            student_id=student_id,
+                            learning_context=response_dict["learning_context"],
+                            educational_response=support_message,
+                            learning_steps=[],
+                        )
                     response_dict["interaction_id"] = interaction_id
                 except PyMongoError:
                     return {"error": "Could not save the learning interaction."}, 503
@@ -390,15 +424,25 @@ class EmpathyOrchestrator:
             response_payload["response"] = response_payload["educational_response"]
             response_payload["active_agent"] = "tutor_agent"
             response_payload["role"] = "tutor_agent"
+            response_payload["conversation_id"] = state.conversation_id
 
             # 4d. Persist interaction to MongoDB
             try:
-                interaction_id = self.learning_store.save_interaction(
-                    student_id=student_id,
-                    learning_context=learning_context,
-                    educational_response=response_payload["educational_response"],
-                    learning_steps=response_payload.get("steps", []),
-                )
+                try:
+                    interaction_id = self.learning_store.save_interaction(
+                        student_id=student_id,
+                        learning_context=learning_context,
+                        educational_response=response_payload["educational_response"],
+                        learning_steps=response_payload.get("steps", []),
+                        conversation_id=state.conversation_id,
+                    )
+                except TypeError:
+                    interaction_id = self.learning_store.save_interaction(
+                        student_id=student_id,
+                        learning_context=learning_context,
+                        educational_response=response_payload["educational_response"],
+                        learning_steps=response_payload.get("steps", []),
+                    )
                 response_payload["interaction_id"] = interaction_id
 
                 # Record learning event if activity present
@@ -433,7 +477,13 @@ class EmpathyOrchestrator:
 
         except Exception as err:
             logger.error("Agent orchestration encountered error, executing fallback: %s", err, exc_info=True)
-            return self._execute_fallback(student_id, question, answer_style, support_intro=support_intro)
+            return self._execute_fallback(
+                student_id,
+                question,
+                answer_style,
+                support_intro=support_intro,
+                conversation_id=state.conversation_id,
+            )
 
     def _execute_fallback(
         self,
@@ -441,6 +491,7 @@ class EmpathyOrchestrator:
         question: str,
         answer_style: str,
         support_intro: Optional[str] = None,
+        conversation_id: str = "default",
     ) -> Tuple[Dict[str, Any], int]:
         """Executes the preserved pedagogical fallback engine without failing the request."""
         try:
@@ -484,6 +535,7 @@ class EmpathyOrchestrator:
 
         result["active_agent"] = "tutor_agent"
         result["role"] = "tutor_agent"
+        result["conversation_id"] = conversation_id
         result["response"] = educational_response if isinstance(educational_response, str) else result.get("answer", "")
 
         if support_intro and isinstance(support_intro, str):
@@ -499,12 +551,21 @@ class EmpathyOrchestrator:
                         steps[0]["content"] = f"{intro} {step_content}" if step_content else intro
 
         try:
-            interaction_id = self.learning_store.save_interaction(
-                student_id,
-                learning_context,
-                educational_response,
-                learning_steps=steps,
-            )
+            try:
+                interaction_id = self.learning_store.save_interaction(
+                    student_id,
+                    learning_context,
+                    educational_response,
+                    learning_steps=steps,
+                    conversation_id=conversation_id,
+                )
+            except TypeError:
+                interaction_id = self.learning_store.save_interaction(
+                    student_id,
+                    learning_context,
+                    educational_response,
+                    learning_steps=steps,
+                )
             result["interaction_id"] = interaction_id
 
             progress_item_id = recommended_activity.get("progress_item_id")
@@ -545,6 +606,12 @@ class EmpathyOrchestrator:
         state = None
         if conversation_id:
             state = self.state_manager.get_state(authenticated_student_id, conversation_id)
+            if state is None and authenticated_student_id and self.learning_store is not None:
+                state = self.state_manager.get_or_create_state(
+                    authenticated_student_id=authenticated_student_id,
+                    conversation_id=conversation_id,
+                )
+                self.state_manager.hydrate_from_learning_store(state, self.learning_store)
 
         return self.assessment_agent.execute(
             AssessmentInput(

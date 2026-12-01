@@ -3,12 +3,13 @@
 import os
 import time
 import logging
+import ipaddress
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from flask import request, jsonify
-from pymongo import MongoClient, ReturnDocument
+from pymongo import ReturnDocument
 from pymongo.errors import PyMongoError
-from mongo_config import MONGODB_URI, MONGODB_DATABASE
+from mongo_config import MONGODB_URI, MONGODB_DATABASE, get_mongo_client
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +29,7 @@ class MultiWorkerRateLimiter:
 
     def _connect(self):
         try:
-            self.client = MongoClient(self.uri, serverSelectionTimeoutMS=2000)
+            self.client = get_mongo_client(self.uri, server_selection_timeout_ms=2000)
             self.client.admin.command("ping")
             self.db = self.client[self.database_name]
             self.collection = self.db["rate_limits"]
@@ -52,18 +53,64 @@ class MultiWorkerRateLimiter:
             return False
         return True
 
+    @staticmethod
+    def _parse_trusted_proxies():
+        raw = os.getenv("TRUSTED_PROXIES", "")
+        networks = []
+        for entry in raw.split(","):
+            entry = entry.strip()
+            if not entry:
+                continue
+            try:
+                networks.append(ipaddress.ip_network(entry, strict=False))
+            except ValueError:
+                logger.warning("Ignoring invalid TRUSTED_PROXIES entry: %s", entry)
+        return networks
+
+    @staticmethod
+    def _is_trusted_proxy(ip_str: str, trusted_networks) -> bool:
+        if not trusted_networks or not ip_str:
+            return False
+        try:
+            addr = ipaddress.ip_address(ip_str)
+        except ValueError:
+            return False
+        return any(addr in net for net in trusted_networks)
+
+    @staticmethod
+    def _is_valid_ip(ip_str: str) -> bool:
+        if not ip_str:
+            return False
+        try:
+            ipaddress.ip_address(ip_str)
+            return True
+        except ValueError:
+            return False
+
     def get_client_ip(self) -> str:
-        """Resolve the client IP address from proxy headers or remote address."""
+        """Resolve the client IP address, trusting proxy headers only from configured trusted proxies."""
+        remote_addr = (request.remote_addr or "127.0.0.1").strip()
+        trusted_networks = self._parse_trusted_proxies()
+
+        if not self._is_trusted_proxy(remote_addr, trusted_networks):
+            return remote_addr
+
         forwarded = request.headers.get("X-Forwarded-For")
         if forwarded:
-            # First IP in X-Forwarded-For is the original client
-            client_ip = forwarded.split(",")[0].strip()
-            if client_ip:
-                return client_ip
-        real_ip = request.headers.get("X-Real-IP")
-        if real_ip and real_ip.strip():
-            return real_ip.strip()
-        return request.remote_addr or "127.0.0.1"
+            candidates = [part.strip() for part in forwarded.split(",") if part.strip()]
+            valid_candidates = [ip for ip in candidates if self._is_valid_ip(ip)]
+            if valid_candidates:
+                # Walk right-to-left and pick the rightmost IP not in TRUSTED_PROXIES
+                for ip in reversed(valid_candidates):
+                    if not self._is_trusted_proxy(ip, trusted_networks):
+                        return ip
+                return valid_candidates[0]
+
+        real_ip = (request.headers.get("X-Real-IP") or "").strip()
+        if self._is_valid_ip(real_ip):
+            return real_ip
+
+        return remote_addr
 
     def check_rate_limit(self, key_prefix: str, limit: int, window_seconds: int = 60) -> tuple[bool, int, int]:
         """

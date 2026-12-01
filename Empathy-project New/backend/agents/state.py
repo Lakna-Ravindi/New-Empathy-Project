@@ -653,18 +653,35 @@ class AgentStateManager:
         """
         student_id = state.student_id
 
-        # 1. Hydrate dialogue history from recent interactions
+        # 1. Hydrate dialogue history from recent interactions for THIS conversation_id only
         try:
-            interactions = learning_store.list_interactions(student_id, limit=interaction_limit)
+            try:
+                interactions = learning_store.list_interactions(
+                    student_id,
+                    limit=interaction_limit,
+                    conversation_id=state.conversation_id,
+                )
+            except TypeError:
+                # Backward compatibility for mock stores without conversation_id parameter
+                interactions = learning_store.list_interactions(student_id, limit=interaction_limit)
             if interactions:
                 # Store interactions oldest to newest for conversational continuity
                 for item in reversed(interactions):
+                    item_conv = item.get("conversation_id")
+                    if item_conv and item_conv != state.conversation_id:
+                        continue
                     question = item.get("question")
                     response = item.get("response")
                     if question:
                         state.add_turn_to_history("student", question)
                     if response:
                         state.add_turn_to_history("assistant", str(response))
+                    selected_skill = item.get("selected_skill") or {}
+                    if isinstance(selected_skill, dict) and selected_skill.get("id"):
+                        state.current_skill_id = selected_skill["id"]
+                    selected_obj = item.get("learning_objective") or {}
+                    if isinstance(selected_obj, dict) and (selected_obj.get("id") or selected_obj.get("objective_id")):
+                        state.current_objective_id = selected_obj.get("id") or selected_obj.get("objective_id")
         except Exception as err:
             logger.warning("Could not hydrate interaction history for %s: %s", student_id, err)
 
@@ -721,12 +738,21 @@ class AgentStateManager:
         )
         steps = state.response.get("steps")
 
-        interaction_id = learning_store.save_interaction(
-            student_id=state.student_id,
-            learning_context=learning_context,
-            educational_response=educational_response,
-            learning_steps=steps,
-        )
+        try:
+            interaction_id = learning_store.save_interaction(
+                student_id=state.student_id,
+                learning_context=learning_context,
+                educational_response=educational_response,
+                learning_steps=steps,
+                conversation_id=state.conversation_id,
+            )
+        except TypeError:
+            interaction_id = learning_store.save_interaction(
+                student_id=state.student_id,
+                learning_context=learning_context,
+                educational_response=educational_response,
+                learning_steps=steps,
+            )
 
         # Record introduced/completed learning event if activity is present
         rec_activity = state.metadata.get("recommended_activity") or {}

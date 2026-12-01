@@ -1,0 +1,35 @@
+API ID,Feature,Method,Endpoint,Authentication,Function,File Path,Status,Frontend Usage
+API-001,Authentication and Authorization,POST,/api/auth/logout,Public,logout,backend/server.py:850,Registered/Active,Used - api/authApi.js `logoutUser`
+API-002,Authentication and Authorization,GET,/api/auth/me,Bearer JWT,get_current_student,backend/server.py:825,Registered/Active,Not used by frontend
+API-003,Authentication and Authorization,GET,/api/users/me,Bearer JWT,get_my_user,backend/server.py:844,Registered/Active,Not used by frontend
+API-004,User Registration and Login,POST,/api/auth/register,Public,register_student,backend/server.py:613,Registered/Active - DEPRECATED (legacy),Legacy code only (not invoked)
+API-005,User Registration and Login,POST,/api/auth/register/validate,Public,validate_registration,backend/server.py:661,Registered/Active,Used - authApi.js `validateRegistration`
+API-006,User Registration and Login,POST,/api/auth/register/complete,Public,register_with_assessments,backend/server.py:681,Registered/Active,Used - authApi.js `completeRegistration`
+API-007,User Registration and Login,POST,/api/auth/login,Public,login_student,backend/server.py:763,Registered/Active,Used - authApi.js `loginUser`
+API-008,User Profile and Management,GET,/api/users/<user_id>,Bearer JWT (owner or admin),get_user,backend/server.py:882,Registered/Active,Not used by frontend
+API-009,User Profile and Management,PUT,/api/users/<user_id>,Bearer JWT (owner or admin),update_user -> update_user_profile,backend/server.py:951,Registered/Active,Not used by frontend
+API-010,User Profile and Management,PUT,/api/profile,Bearer JWT,update_profile -> update_user_profile,backend/server.py:959,Registered/Active,Used - authApi.js `updateProfile`
+API-011,User Profile and Management,GET,/api/profile,Bearer JWT,get_profile,backend/server.py:965,Registered/Active,Not used by frontend
+API-012,Student Screening and Eligibility,POST,/api/safety/screening,Bearer JWT,submit_safety_screening,backend/server.py:1271,Registered/Active,Used - chatApi.js `submitSafetyScreening`
+API-013,Skills and Curriculum Content,GET,/api/content/skills,Public,list_content_skills,backend/server.py:465,Registered/Active,Used - contentApi.js `getSkills`
+API-014,Skills and Curriculum Content,GET,/api/content/skills/<skill_id>,Public,get_content_skill,backend/server.py:470,Registered/Active,Used - contentApi.js `getSkill`
+API-015,Learning Objectives,GET,/api/progress/structure,Bearer JWT,progress_structure,backend/server.py:1815,Registered/Active,Used - progressApi.js `getProgressStructure`
+API-016,General Empathy Chatbot,POST,/api/general-empathy-chat,Bearer JWT,general_empathy_chat,backend/server.py:1017,Registered/Active,Used - generalEmpathyApi.js `sendGeneralEmpathyMessage`
+API-017,General Empathy Chatbot,POST,/api/general-empathy-chat/recommendations,Bearer JWT,general_empathy_recommendations,backend/server.py:1159,Registered/Active,Used - generalEmpathyApi.js `getLearningRecommendations`
+API-018,SEEK Learning Chatbot,POST,/api/learning-response,Bearer JWT,learning_response,backend/server.py:1309,Registered/Active,Used - chatApi.js `sendMessage`
+API-019,Conversation and Chat History,GET,/api/learning-history,Bearer JWT,learning_history,backend/server.py:1379,Registered/Active,Used - chatApi.js `getLearningHistory`
+API-020,Conversation and Chat History,POST,/api/conversations,Bearer JWT,create_conversation,backend/server.py:1398,Registered/Active,Used - chatApi.js `createConversation`
+API-021,Conversation and Chat History,GET,/api/conversations,Bearer JWT,list_conversations,backend/server.py:1425,Registered/Active,Used - chatApi.js `listConversations`
+API-022,Conversation and Chat History,GET,/api/conversations/<conversation_id>,Bearer JWT,get_conversation,backend/server.py:1436,Registered/Active,Used - chatApi.js `getConversation`
+API-023,Learning Progress,GET,/api/progress/<skill_id>,Bearer JWT,student_progress,backend/server.py:1450,Registered/Active,Used - progressApi.js `getProgress` / `getAllSkillProgress`
+API-024,Learning Progress,GET,/api/progress,Bearer JWT,all_student_progress,backend/server.py:1803,Registered/Active,Used - progressApi.js `getOverallProgress`
+API-025,Objective Completion,POST,/api/objectives/<objective_id>/complete,Bearer JWT,complete_objective -> _legacy_complete_objective | orchestrator.complete_objective_http,backend/server.py:1979,Registered/Active,Used - progressApi.js `completeObjective`
+API-026,Learning Activities,POST,/api/progress/item-complete,Bearer JWT,complete_learning_item,backend/server.py:1520,Registered/Active,Used - progressApi.js `completeItem`
+API-027,Safety Detection and Risk Management,GET,/api/safety/status,Bearer JWT,safety_status,backend/server.py:1259,Registered/Active,Used - chatApi.js `getSafetyStatus`
+API-028,Admin and Management,GET,/api/users,Admin (Bearer JWT),list_users,backend/server.py:873,Registered/Active,Not used by frontend
+API-029,Admin and Management,DELETE,/api/users/<user_id>,Admin (Bearer JWT),delete_user,backend/server.py:971,Registered/Active,Not used by frontend
+API-030,Admin and Management,POST,/api/users/admin,Admin (Bearer JWT),create_admin,backend/server.py:984,Registered/Active,Not used by frontend
+API-031,Admin and Management,POST,/api/interactions/<interaction_id>/evaluation,Admin (Bearer JWT),evaluate_interaction,backend/server.py:2004,Registered/Active,Not used by frontend
+API-032,Dashboard and Analytics,GET,/api/evaluations/summary,Admin (Bearer JWT),evaluation_summary,backend/server.py:2042,Registered/Active,Not used by frontend
+API-033,Health Checks and System Monitoring,GET,/api/health,Public,health_check,backend/server.py:515,Registered/Active,Not used by frontend
+API-034,Health Checks and System Monitoring,GET,/health,Public,health_check,backend/server.py:516,Registered/Active,Not used by frontend

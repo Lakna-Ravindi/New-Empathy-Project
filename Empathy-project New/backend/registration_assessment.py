@@ -180,14 +180,17 @@ class RegistrationAssessmentStore:
         if db is not None:
             self.screening = db["screening_results"]
             self.pre_skill = db["pre_skill_assessments"]
+            self.rescreenings = db["safety_rescreenings"]
             try:
                 self.screening.create_index([("student_id", ASCENDING)], unique=True)
                 self.pre_skill.create_index([("student_id", ASCENDING)], unique=True)
+                self.rescreenings.create_index([("student_id", ASCENDING), ("created_at", ASCENDING)])
             except PyMongoError:
                 pass  # indexes are created on the next start if Mongo was unreachable
         else:
             self.screening = None
             self.pre_skill = None
+            self.rescreenings = None
 
     @staticmethod
     def _now():
@@ -195,6 +198,15 @@ class RegistrationAssessmentStore:
 
     def save_screening(self, student_id, result):
         self.screening.insert_one({"student_id": student_id, **result, "created_at": self._now()})
+
+    def save_rescreening(self, student_id, result):
+        if self.rescreenings is None:
+            return
+        self.rescreenings.insert_one({
+            "student_id": student_id,
+            **result,
+            "rescreened_at": self._now(),
+        })
 
     def save_pre_skill(self, student_id, result):
         self.pre_skill.insert_one({"student_id": student_id, **result, "created_at": self._now()})
