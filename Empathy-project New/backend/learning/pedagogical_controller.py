@@ -577,6 +577,15 @@ def resolve_skill_id(mapping, nodes_by_id):
     source_id = mapping.get("source_node_id")
     source_node = nodes_by_id.get(source_id)
     mapped_skill = nodes_by_id.get(skill_id)
+    if mapped_skill is None and skill_id:
+        mapped_skill = next(
+            (
+                node
+                for node in nodes_by_id.values()
+                if node.get("type") == "chapter" and node.get("skill_id") == skill_id
+            ),
+            None,
+        )
 
     if source_node and mapped_skill and (
         source_node.get("id") == mapped_skill.get("id")
@@ -1606,7 +1615,7 @@ def process_student_question(
         "question_relevant_content": question_relevant_content,
 
         "source_page": (
-            primary["source_nodes"][0]["resolved"].get("page")
+            (primary["source_nodes"][0].get("resolved") or {}).get("page")
             if primary["source_nodes"] else None
         )
     }

@@ -12,6 +12,9 @@ from bson.errors import InvalidId
 from pymongo.errors import DuplicateKeyError, PyMongoError
 from dotenv import load_dotenv
 
+BASE_DIR = Path(__file__).resolve().parents[1]
+load_dotenv(Path(__file__).resolve().parent / ".env")
+
 from auth import (
     VALID_AGE_GROUPS,
     VALID_GENDERS,
@@ -75,7 +78,12 @@ app = Flask(__name__)
 
 
 def configure_cors_origins() -> list[str]:
-    raw_origins = os.getenv("CORS_ALLOWED_ORIGINS", os.getenv("FRONTEND_URL", ""))
+    raw_origins = (
+        os.getenv("CORS_ALLOWED_ORIGINS")
+        or os.getenv("CORS_ORIGINS")
+        or os.getenv("FRONTEND_URL")
+        or ""
+    )
     origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
 
     if is_production_mode():
@@ -95,6 +103,12 @@ ALLOWED_ORIGINS = configure_cors_origins()
 if is_production_mode():
     validate_jwt_secret(is_production=True)
 
+flask_secret = (os.getenv("FLASK_SECRET_KEY") or os.getenv("SECRET_KEY") or "").strip()
+if is_production_mode() and not flask_secret:
+    raise RuntimeError("CRITICAL: FLASK_SECRET_KEY is not configured in production environment.")
+if flask_secret:
+    app.config["SECRET_KEY"] = flask_secret
+
 CORS(
     app,
     resources={r"/api/*": {"origins": ALLOWED_ORIGINS}},
@@ -105,17 +119,14 @@ CORS(
 @app.after_request
 def add_cors_headers(response):
     origin = request.headers.get("Origin")
-    if origin in ALLOWED_ORIGINS:
+    if origin and origin in ALLOWED_ORIGINS:
         response.headers["Access-Control-Allow-Origin"] = origin
-    elif not origin and ALLOWED_ORIGINS:
-        response.headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGINS[0]
+        response.headers.add("Vary", "Origin")
     response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS, PUT, DELETE"
     return response
 
 
-BASE_DIR = Path(__file__).resolve().parents[1]
-load_dotenv(BASE_DIR / "backend" / ".env")
 try:
     validate_redflag_configuration()
 except RuntimeError as error:
@@ -466,8 +477,11 @@ def get_content_skill(skill_id):
         return jsonify({"error": "Skill was not found."}), 404
     return jsonify(skill), 200
 
-learning_store = LearningStore()
 student_store = get_user_store()
+learning_store = LearningStore(
+    client=student_store.client if student_store.is_available else None,
+    db=student_store.db if student_store.is_available else None,
+)
 progress_service = ProgressService()
 general_empathy_agent = GeneralEmpathyAgent(fallback_on_error=False)
 
@@ -600,59 +614,12 @@ def next_uncompleted_objective(skill_id, completed_ids):
 @rate_limit("register", default_limit=5, window_seconds=60, env_var="RATELIMIT_REGISTER_LIMIT")
 def register_student():
     body = request.get_json(silent=True) or {}
+    if body.get("screening") is not None and body.get("pre_skill") is not None:
+        return register_with_assessments()
 
-    username = (body.get("username") or "").strip().lower()
-    email = (body.get("email") or "").strip().lower()
-    gender = (body.get("gender") or "").strip()
-    password = body.get("password") or ""
-
-    for field, value in (("Email", email), ("Gender", gender), ("Username", username), ("Password", password)):
-        if not value:
-            return jsonify({"error": f"{field} is required"}), 400
-
-    if not re.fullmatch(r"[a-z0-9_]{3,30}", username):
-        return jsonify({
-            "error": "Username must be 3-30 characters and use only letters, numbers, or underscores."
-        }), 400
-
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        return jsonify({
-            "error": "Please provide a valid email address."
-        }), 400
-
-    if len(password) < 8:
-        return jsonify({
-            "error": "Password must contain at least 8 characters."
-        }), 400
-
-    if gender not in VALID_GENDERS:
-        return jsonify({"error": "Invalid gender"}), 400
-    try:
-        student = student_store.create_student(username, email, password, gender)
-
-        # Login token is returned immediately after registration.
-        stored_student = student_store.find_by_username(username)
-        token = create_access_token(stored_student)
-
-        response_user = {
-            **student,
-            "role": "student",
-        }
-        return jsonify({
-            "message": "Registration successful.",
-            "user": response_user,
-            "student": response_user,
-            "access_token": token,
-        }), 201
-
-    except DuplicateKeyError:
-        duplicate = "Email already exists" if student_store.find_by_email(email) else "Username already exists"
-        return jsonify({"error": duplicate}), 409
-
-    except PyMongoError:
-        return jsonify({
-            "error": "Could not create the student account."
-        }), 503
+    return jsonify({
+        "error": "Direct registration without screening and pre-skill assessment is not permitted. Please use /api/auth/register/complete."
+    }), 403
 
 
 def _clean_registration(body):
@@ -692,6 +659,7 @@ def _duplicate_error(username, email):
 
 
 @app.post("/api/auth/register/validate")
+@rate_limit("register_validate", default_limit=10, window_seconds=60, env_var="RATELIMIT_REGISTER_VALIDATE_LIMIT")
 def validate_registration():
     """Step 1 of sign-up: check the details, save nothing."""
     body = request.get_json(silent=True) or {}
@@ -1327,11 +1295,7 @@ def submit_safety_screening():
         return jsonify({"error": str(exc)}), 400
 
     try:
-        assessment_store.screening.replace_one(
-            {"student_id": g.student_id},
-            {"student_id": g.student_id, **result, "created_at": datetime.now(timezone.utc)},
-            upsert=True,
-        )
+        assessment_store.save_rescreening(g.student_id, result)
         store.save_screening_result(g.student_id, result)
         status = store.get_status(g.student_id)
         payload = _screening_status_response(status)
@@ -1516,6 +1480,43 @@ def student_progress(skill_id):
         }), 503
 
 
+def _grade_quiz_answers(questions, raw_answers):
+    """Grade quiz answers server-side against curriculum question answer keys."""
+    correct_count = 0
+    total_questions = len(questions)
+    for index, question in enumerate(questions):
+        if not isinstance(question, dict):
+            continue
+        expected = (
+            question.get("answer")
+            if question.get("answer") is not None
+            else question.get("correct_answer")
+            if question.get("correct_answer") is not None
+            else question.get("correctAnswer")
+        )
+        if expected is None:
+            continue
+        if isinstance(raw_answers, dict):
+            q_id = question.get("question_id")
+            if q_id is not None and q_id in raw_answers:
+                student_answer = raw_answers.get(q_id)
+            elif str(index) in raw_answers:
+                student_answer = raw_answers.get(str(index))
+            else:
+                student_answer = raw_answers.get(index)
+        else:
+            student_answer = raw_answers[index] if index < len(raw_answers) else None
+
+        if isinstance(student_answer, str) and isinstance(expected, str):
+            if student_answer.strip() == expected.strip():
+                correct_count += 1
+        elif student_answer == expected:
+            correct_count += 1
+
+    score = round((correct_count / total_questions) * 100) if total_questions else 0
+    return correct_count, total_questions, score
+
+
 @app.post("/api/progress/item-complete")
 @require_auth
 def complete_learning_item():
@@ -1631,13 +1632,31 @@ def complete_learning_item():
             "assigned_item_type": assigned_item_type,
         }), 400
 
-    if quiz_score is not None:
+    is_quiz = assigned_item_type == "quiz"
+    quiz_correct = None
+    quiz_total = None
+    if is_quiz:
+        questions = assigned_item.get("questions") or []
+        if not questions:
+            return jsonify({
+                "error": "This quiz does not contain any questions and cannot be graded.",
+                "completed": False,
+            }), 422
+        raw_answers = body.get("answers")
+        if raw_answers is None:
+            raw_answers = body.get("quiz_answers")
+        if not isinstance(raw_answers, (dict, list)):
+            return jsonify({
+                "error": "Quiz answers are required for server-side grading.",
+                "completed": False,
+            }), 422
+        quiz_correct, quiz_total, quiz_score = _grade_quiz_answers(questions, raw_answers)
+    elif quiz_score is not None:
         if isinstance(quiz_score, bool) or not isinstance(quiz_score, (int, float)):
             return jsonify({"error": "quiz_score must be a number."}), 400
         if quiz_score < 0 or quiz_score > 100:
             return jsonify({"error": "quiz_score must be between 0 and 100."}), 400
 
-    is_quiz = assigned_item_type == "quiz"
     try:
         objective_id = (assigned_objective or {}).get("objective_id")
         requirements = (
@@ -1647,12 +1666,6 @@ def complete_learning_item():
         )
         passing_score = requirements["quiz_passing_scores"].get(item_id)
         current = learning_store.get_progress(g.student_id, skill_id)
-
-        if is_quiz and quiz_score is None:
-            return jsonify({
-                "error": "A quiz score is required to record a quiz attempt.",
-                "completed": False,
-            }), 422
 
         if is_quiz and quiz_score < passing_score:
             progress = learning_store.record_quiz_attempt(
@@ -1765,6 +1778,7 @@ def complete_learning_item():
             ),
             "quiz_attempt_passed": attempt_passed,
             "passing_score": passing_score,
+            **({"quiz_score": quiz_score, "score": quiz_score, "quiz_correct": quiz_correct, "quiz_total": quiz_total} if is_quiz else {}),
             "objective_completed": bool(
                 objective_summary and objective_summary["completed"]
             ),

@@ -606,6 +606,12 @@ class EmpathyOrchestrator:
         state = None
         if conversation_id:
             state = self.state_manager.get_state(authenticated_student_id, conversation_id)
+            if state is None and authenticated_student_id and self.learning_store is not None:
+                state = self.state_manager.get_or_create_state(
+                    authenticated_student_id=authenticated_student_id,
+                    conversation_id=conversation_id,
+                )
+                self.state_manager.hydrate_from_learning_store(state, self.learning_store)
 
         return self.assessment_agent.execute(
             AssessmentInput(

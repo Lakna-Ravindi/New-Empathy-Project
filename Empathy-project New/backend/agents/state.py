@@ -676,6 +676,12 @@ class AgentStateManager:
                         state.add_turn_to_history("student", question)
                     if response:
                         state.add_turn_to_history("assistant", str(response))
+                    selected_skill = item.get("selected_skill") or {}
+                    if isinstance(selected_skill, dict) and selected_skill.get("id"):
+                        state.current_skill_id = selected_skill["id"]
+                    selected_obj = item.get("learning_objective") or {}
+                    if isinstance(selected_obj, dict) and (selected_obj.get("id") or selected_obj.get("objective_id")):
+                        state.current_objective_id = selected_obj.get("id") or selected_obj.get("objective_id")
         except Exception as err:
             logger.warning("Could not hydrate interaction history for %s: %s", student_id, err)
 

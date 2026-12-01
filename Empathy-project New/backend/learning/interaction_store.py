@@ -21,12 +21,12 @@ def is_production_mode() -> bool:
 class LearningStore:
     """Stores application data; it never makes learning decisions."""
 
-    def __init__(self, uri=None, database_name=None):
+    def __init__(self, uri=None, database_name=None, client=None, db=None):
         self.uri = uri or MONGODB_URI
         self.database_name = database_name or MONGODB_DATABASE
         self.is_available = False
-        self.client = None
-        self.db = None
+        self.client = client
+        self.db = db
         self.interactions = None
         self.progress = None
         self.evaluations = None
@@ -43,12 +43,13 @@ class LearningStore:
 
     def _connect(self):
         try:
-            self.client = MongoClient(
-                self.uri,
-                serverSelectionTimeoutMS=5000,
-            )
+            if self.client is None:
+                self.client = MongoClient(
+                    self.uri,
+                    serverSelectionTimeoutMS=5000,
+                )
             self.client.admin.command("ping")
-            self.db = self.client[self.database_name]
+            self.db = self.db if self.db is not None else self.client[self.database_name]
             self.interactions = self.db["learning_interactions"]
             self.progress = self.db["student_progress"]
             self.evaluations = self.db["controller_evaluations"]

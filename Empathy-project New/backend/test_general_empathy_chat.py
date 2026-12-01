@@ -130,14 +130,17 @@ def test_general_empathy_chat_calls_agent_without_learning_side_effects(client, 
         server.general_empathy_agent,
         "execute",
         return_value=mock_output,
-    ) as execute_mock, patch.object(server.learning_store, "save_interaction") as save_mock:
+    ) as execute_mock, patch.object(server.learning_store, "save_interaction") as save_mock, patch.object(server.learning_store, "complete_item") as complete_mock:
         response = client.post(
             "/api/general-empathy-chat",
             json={"message": "I feel hurt.", "history": history, "request_id": "req-123"},
         )
 
     assert response.status_code == 200
-    assert response.get_json() == {"response": "It makes sense that you feel hurt."}
+    assert response.get_json() == {
+        "response": "It makes sense that you feel hurt.",
+        "conversation_id": "default",
+    }
     execute_mock.assert_called_once()
     call_arg = execute_mock.call_args[0][0]
     assert isinstance(call_arg, GeneralEmpathyInput)
@@ -147,7 +150,10 @@ def test_general_empathy_chat_calls_agent_without_learning_side_effects(client, 
     assert call_arg.conversation_history == history
     assert call_arg.request_id == "req-123"
     assert call_arg.fallback_on_error is False
-    save_mock.assert_not_called()
+    save_mock.assert_called_once()
+    assert save_mock.call_args.kwargs["learning_context"]["status"] == "general_empathy"
+    assert save_mock.call_args.kwargs["learning_steps"] == []
+    complete_mock.assert_not_called()
 
 
 def test_client_supplied_student_id_cannot_override_jwt_identity(client, safety_store):
@@ -201,7 +207,10 @@ def test_normal_message_passes_safety_and_reaches_agent(client, safety_store):
         )
 
     assert response.status_code == 200
-    assert response.get_json() == {"response": "I hear you."}
+    assert response.get_json() == {
+        "response": "I hear you.",
+        "conversation_id": "default",
+    }
     execute_mock.assert_called_once()
     assert safety_store.recorded == []
     assert safety_store.count == 0

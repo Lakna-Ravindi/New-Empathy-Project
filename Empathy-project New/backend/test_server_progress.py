@@ -33,7 +33,15 @@ def _multi_item_structure():
         {"item_id": "content_test", "type": "text", "title": "Read the lesson"},
         {"item_id": "activity_test", "type": "activity", "title": "Try the activity"},
         {"item_id": "video_test", "type": "video", "title": "Watch the video"},
-        {"item_id": "quiz_test", "type": "quiz", "title": "Pass the quiz"},
+        {
+            "item_id": "quiz_test",
+            "type": "quiz",
+            "title": "Pass the quiz",
+            "questions": [
+                {"question_id": f"q_{i}", "question": f"Q{i}", "answer": "A"}
+                for i in range(10)
+            ],
+        },
     ]
     return {
         "chapters": [{
@@ -72,8 +80,11 @@ def _objective_rule_structure():
                             "item_id": "quiz_test",
                             "type": "quiz",
                             "title": "Check your understanding",
-                            "passing_score": 75,
-                            "questions": [{"question": "Q"}],
+                            "passing_score": 90,
+                            "questions": [
+                                {"question_id": f"q_{i}", "question": f"Q{i}", "answer": "A"}
+                                for i in range(10)
+                            ],
                         },
                     ],
                 },
@@ -330,7 +341,7 @@ def test_objective_completes_after_activity_and_quiz_without_content_or_video():
             "source": "chatbot",
         }
         if item_type == "quiz":
-            body["quiz_score"] = 90
+            body["answers"] = {f"q_{i}": ("A" if i < 9 else "B") for i in range(10)}
         response, status = call_completion(client, body, store, structure)
         assert status == 200
 
@@ -540,7 +551,7 @@ def test_failing_quiz_attempt_is_saved_without_completing_quiz_or_objective():
             "skill_id": "skill_test",
             "item_id": "quiz_test",
             "item_type": "quiz",
-            "quiz_score": 60,
+            "answers": {f"q_{i}": ("A" if i < 6 else "B") for i in range(10)},
         },
         store,
         _objective_rule_structure(),
@@ -582,7 +593,7 @@ def test_activity_complete_but_failed_quiz_keeps_objective_incomplete():
             "skill_id": "skill_test",
             "item_id": "quiz_test",
             "item_type": "quiz",
-            "quiz_score": 60,
+            "answers": {f"q_{i}": ("A" if i < 6 else "B") for i in range(10)},
         },
         store,
         structure,
@@ -603,7 +614,7 @@ def test_passing_quiz_without_activity_does_not_complete_objective():
             "skill_id": "skill_test",
             "item_id": "quiz_test",
             "item_type": "quiz",
-            "quiz_score": 90,
+            "answers": {f"q_{i}": ("A" if i < 9 else "B") for i in range(10)},
         },
         store,
         _objective_rule_structure(),
@@ -642,7 +653,7 @@ def test_completion_persists_across_requests_and_recommends_next_objective():
             "skill_id": "skill_test",
             "item_id": "quiz_test",
             "item_type": "quiz",
-            "quiz_score": 90,
+            "answers": {f"q_{i}": ("A" if i < 9 else "B") for i in range(10)},
         },
         store,
         structure,

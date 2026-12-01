@@ -14,9 +14,13 @@ from mongo_config import MONGODB_DATABASE, MONGODB_URI
 
 COLLECTIONS = (
     "users",
+    "revoked_tokens",
+    "rate_limits",
     "screening_results",
+    "safety_rescreenings",
     "pre_skill_assessments",
     "learning_interactions",
+    "conversations",
     "student_progress",
     "controller_evaluations",
     "safety_events",
@@ -67,6 +71,43 @@ def initialize_database() -> dict[str, object]:
             "learning_interactions": [
                 ([("student_id", ASCENDING), ("timestamp", DESCENDING)], {
                     "name": "ix_interactions_student_timestamp",
+                }),
+                ([("student_id", ASCENDING), ("conversation_id", ASCENDING), ("timestamp", DESCENDING)], {
+                    "name": "ix_interactions_student_conv_timestamp",
+                }),
+            ],
+            "conversations": [
+                ([("student_id", ASCENDING), ("conversation_id", ASCENDING)], {
+                    "unique": True,
+                    "name": "uq_conversations_student_conv",
+                }),
+                ([("student_id", ASCENDING), ("updated_at", DESCENDING)], {
+                    "name": "ix_conversations_student_updated",
+                }),
+            ],
+            "revoked_tokens": [
+                ([("expires_at", ASCENDING)], {
+                    "expireAfterSeconds": 0,
+                    "name": "idx_revoked_tokens_ttl",
+                }),
+                ([("token_hash", ASCENDING)], {
+                    "unique": True,
+                    "name": "uq_revoked_token_hash",
+                }),
+            ],
+            "rate_limits": [
+                ([("expires_at", ASCENDING)], {
+                    "expireAfterSeconds": 0,
+                    "name": "idx_rate_limits_ttl",
+                }),
+                ([("key", ASCENDING)], {
+                    "unique": True,
+                    "name": "uq_rate_limit_key",
+                }),
+            ],
+            "safety_rescreenings": [
+                ([("student_id", ASCENDING), ("rescreened_at", ASCENDING)], {
+                    "name": "ix_safety_rescreenings_student_time",
                 }),
             ],
             "student_progress": [
