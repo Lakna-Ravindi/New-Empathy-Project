@@ -45,7 +45,7 @@ def test_objective_validation_reports_all_canonical_objectives():
         item["mapping_status"] == "matched"
         for item in report["objective_validation"]
     )
-    assert len(report["progress_structure"]["objectives_without_actionable_items"]) == 45
+    assert len(report["progress_structure"]["objectives_without_actionable_items"]) == 33
 
 
 def test_activity_eligibility_has_49_and_50_percent_boundaries():

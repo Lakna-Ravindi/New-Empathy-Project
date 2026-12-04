@@ -87,18 +87,53 @@ class AgentResponseValidator:
         for step in steps:
             if isinstance(step, dict) and step.get("type") == "activity":
                 step_activity = step.get("activity")
+                extra_fields = {
+                    field: recommended_activity[field]
+                    for field in (
+                        "skill_id",
+                        "objective_id",
+                        "content",
+                        "activity_mode",
+                        "scenario",
+                        "instructions",
+                        "options",
+                        "feedback",
+                        "duration",
+                        "page",
+                        "interaction_type",
+                        "buckets",
+                        "items",
+                        "self_categorize",
+                        "body_parts",
+                        "sensations",
+                        "categories",
+                        "example_note",
+                        "steps",
+                        "prompts",
+                        "dialogue_lines",
+                        "breakdown_rows",
+                        "components",
+                        "statements",
+                        "question",
+                    )
+                    if recommended_activity.get(field) is not None
+                }
                 if isinstance(step_activity, dict):
-                    step["activity"] = {
+                    merged = {
+                        **extra_fields,
                         **step_activity,
                         "progress_item_id": progress_item_id,
                         "progress_item_type": recommended_activity.get("progress_item_type", "activity"),
                         "progress_objective_id": recommended_activity.get("progress_objective_id"),
                     }
+                    merged.pop("best_answer", None)
+                    step["activity"] = merged
                 elif step_activity is None:
                     step["activity"] = {
                         "id": recommended_activity.get("id", progress_item_id),
                         "title": recommended_activity.get("title", ""),
                         "type": recommended_activity.get("type", "activity"),
+                        **extra_fields,
                         "progress_item_id": progress_item_id,
                         "progress_item_type": recommended_activity.get("progress_item_type", "activity"),
                         "progress_objective_id": recommended_activity.get("progress_objective_id"),

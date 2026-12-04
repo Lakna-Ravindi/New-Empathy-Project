@@ -33,6 +33,12 @@ OBJECTIVE_CANONICAL_MAP: Dict[str, str] = {
     "obj_04_05": "obj_04_01",  # Self compassion importance -> Self compassion
     "obj_04_06": "obj_04_02",  # Practice self compassion -> Thinking traps & self compassion
     "obj_04_07": "obj_04_01",  # Cultivate compassion steps -> Self compassion
+    "obj_05_05": "obj_05_01",  # Practice tools to cultivate impartiality -> Common humanity
+    "obj_06_05": "obj_06_02",  # Thinking traps to forgiveness -> Forgiveness strategies
+    "obj_06_06": "obj_06_03",  # Strategies to cultivate gratitude -> Gratitude
+    "obj_07_05": "obj_07_01",  # Significance of empathic concern -> Empathy
+    "obj_07_06": "obj_07_02",  # Empathic distress strategies -> Types of empathy
+    "obj_08_05": "obj_08_01",  # Thinking traps to compassion -> Compassion
 }
 
 # Base output path
@@ -147,13 +153,39 @@ def retrieve_approved_seek_content(
                 effective_skill_id = cand_skill
 
     search_limit = max(limit * 3, 15) if objective_id else limit
-    results = semantic_search(cleaned_query, kb, limit=search_limit, skill_id=skill_id or effective_skill_id)
+    results = semantic_search(
+        cleaned_query,
+        kb,
+        limit=search_limit,
+        skill_id=skill_id or effective_skill_id,
+        objective_id=objective_id,
+    )
 
-    # Filter and format approved content chunks
+    # When objective_id is specified, also check skill-wide hits within the SAME approved skill
+    # so named activities/practices/reels (e.g. 5-4-3-2-1, Two Voices) tagged under a neighboring
+    # objective in the same skill are not hidden.
+    higher_hit_ids = set()
+    if objective_id and (effective_skill_id or skill_id):
+        target_sk = effective_skill_id or skill_id
+        skill_wide = semantic_search(cleaned_query, kb, limit=limit, skill_id=target_sk)
+        top_obj_score = max((float(r.get("score", 0.0)) for r in results), default=0.0)
+        seen_ids = {r.get("id") for r in results if r.get("id")}
+        higher_hits = [
+            r for r in skill_wide
+            if r.get("skill_id") == target_sk
+            and r.get("id") not in seen_ids
+            and float(r.get("score", 0.0)) > top_obj_score
+        ]
+        if higher_hits:
+            higher_hit_ids = {r.get("id") for r in higher_hits if r.get("id")}
+            results = higher_hits + list(results)
+
+    # Filter and format approved content chunks strictly belonging to skill_id and objective_id
     approved_chunks = []
     for item in results:
-        # If objective_id was specified, filter by objective
-        if objective_id and item.get("objective_id") and item.get("objective_id") != objective_id:
+        if effective_skill_id and item.get("skill_id") != effective_skill_id:
+            continue
+        if objective_id and item.get("objective_id") != objective_id and item.get("id") not in higher_hit_ids:
             continue
 
         chunk = {
@@ -166,32 +198,64 @@ def retrieve_approved_seek_content(
             "score": round(float(item.get("score", 0.0)), 4),
             "source": item.get("source", "SEEK_Learning.pdf"),
         }
+        if item.get("content_subtype"):
+            chunk["content_subtype"] = item["content_subtype"]
+        if item.get("structured_data") is not None:
+            chunk["structured_data"] = item["structured_data"]
         approved_chunks.append(chunk)
         if len(approved_chunks) >= limit:
             break
 
-    # When strict objective filtering produces zero results, retry retrieval within the same approved skill without the objective restriction
-    if not approved_chunks and objective_id:
+    # If KB had no semantic hits for this exact objective, check canonical learning_content in content_skills.json
+    if not approved_chunks and objective_id and (effective_skill_id or skill_id):
+        target_sk = effective_skill_id or skill_id
+        try:
+            for sk in get_content_skills():
+                if sk.get("skill_id") != target_sk:
+                    continue
+                for obj in sk.get("objectives", []) or []:
+                    if obj.get("objective_id") != objective_id:
+                        continue
+                    for lc in obj.get("learning_content", []) or []:
+                        if not isinstance(lc, dict) or not lc.get("item_id"):
+                            continue
+                        approved_chunks.append({
+                            "id": lc.get("item_id"),
+                            "title": lc.get("title", ""),
+                            "content": lc.get("content", ""),
+                            "page": lc.get("page"),
+                            "skill_id": target_sk,
+                            "objective_id": objective_id,
+                            "score": 0.5,
+                            "source": "SEEK_Learning.pdf",
+                        })
+                        if len(approved_chunks) >= limit:
+                            break
+                    break
+                break
+        except Exception:
+            pass
+
+    # When strict objective filtering still produces zero results, retry within the same approved skill only
+    if not approved_chunks and objective_id and (effective_skill_id or skill_id):
+        target_sk = effective_skill_id or skill_id
         logger.info(
             "Strict objective filtering for '%s' produced zero results. "
             "Retrying retrieval within approved skill '%s' without objective restriction.",
             objective_id,
-            effective_skill_id or skill_id,
+            target_sk,
         )
-        fallback_results = (
-            results if (skill_id or effective_skill_id)
-            else semantic_search(cleaned_query, kb, limit=limit, skill_id=effective_skill_id)
-        )
+        fallback_results = semantic_search(cleaned_query, kb, limit=limit, skill_id=target_sk)
         for item in fallback_results:
-            if effective_skill_id and item.get("skill_id") and item.get("skill_id") != effective_skill_id:
+            if item.get("skill_id") != target_sk:
                 continue
             chunk = {
                 "id": item.get("id"),
                 "title": item.get("title", ""),
                 "content": item.get("content", ""),
                 "page": item.get("page"),
-                "skill_id": item.get("skill_id") or effective_skill_id or skill_id,
-                "objective_id": item.get("objective_id") or objective_id,
+                "skill_id": item.get("skill_id"),
+                "objective_id": item.get("objective_id"),
                 "score": round(float(item.get("score", 0.0)), 4),
                 "source": item.get("source", "SEEK_Learning.pdf"),
             }
@@ -303,7 +367,29 @@ def get_learning_activity(
         "skill_id": normalized_skill,
         "objective_id": (parent_objective or {}).get("objective_id"),
     }
-    for field in ("scenario", "instructions", "options", "best_answer", "feedback", "duration"):
+    for field in (
+        "activity_mode",
+        "scenario",
+        "instructions",
+        "options",
+        "best_answer",
+        "feedback",
+        "duration",
+        "buckets",
+        "items",
+        "self_categorize",
+        "body_parts",
+        "sensations",
+        "categories",
+        "example_note",
+        "steps",
+        "prompts",
+        "dialogue_lines",
+        "breakdown_rows",
+        "components",
+        "statements",
+        "question",
+    ):
         if matched_item.get(field) is not None:
             result[field] = matched_item[field]
 

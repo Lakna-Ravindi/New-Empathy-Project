@@ -1,5 +1,6 @@
 # backend/server.py
 import json
+import logging
 import os
 import re
 from datetime import datetime, timezone
@@ -43,9 +44,12 @@ from registration_assessment import (
     score_screening,
 )
 from safety import (
+    SafetyGate,
     SafetyStore,
     detect_safety_risk,
+    is_access_restricted,
     safety_response,
+    status_payload,
     support_payload,
     validate_redflag_configuration,
 )
@@ -75,6 +79,15 @@ def is_greeting(text: str) -> bool:
 
 
 app = Flask(__name__)
+
+if os.getenv("CHATBOT_TRACE_LOGGING", "1").lower() in {"1", "true", "yes"}:
+    _agents_logger = logging.getLogger("agents")
+    _agents_logger.setLevel(logging.DEBUG)
+    if not logging.getLogger().handlers and not _agents_logger.handlers:
+        _trace_handler = logging.StreamHandler()
+        _trace_handler.setLevel(logging.DEBUG)
+        _trace_handler.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
+        _agents_logger.addHandler(_trace_handler)
 
 
 def configure_cors_origins() -> list[str]:
@@ -397,6 +410,34 @@ def attach_progress_item_id(learning_context):
         ),
         None,
     )
+    for field in (
+        "skill_id",
+        "objective_id",
+        "content",
+        "activity_mode",
+        "scenario",
+        "instructions",
+        "options",
+        "feedback",
+        "duration",
+        "interaction_type",
+        "buckets",
+        "items",
+        "self_categorize",
+        "body_parts",
+        "sensations",
+        "categories",
+        "example_note",
+        "steps",
+        "prompts",
+        "dialogue_lines",
+        "breakdown_rows",
+        "components",
+        "statements",
+        "question",
+    ):
+        if activity.get(field) is None and selected_item.get(field) is not None:
+            activity[field] = selected_item[field]
 
 
 def resolve_legacy_progress_ids(skill_id, item_id):
@@ -539,29 +580,21 @@ def _safety_store_or_error():
     return safety_store, None
 
 
+def _safety_gate():
+    return SafetyGate(safety_store)
+
+
+def _extract_request_id(body):
+    request_id = body.get("request_id") if isinstance(body, dict) else None
+    if not isinstance(request_id, str) or not request_id.strip():
+        request_id = request.headers.get("Idempotency-Key")
+    if not isinstance(request_id, str) or not request_id.strip() or len(request_id) > 200:
+        return str(uuid4())
+    return request_id.strip()
+
+
 def _screening_status_response(status):
-    payload = {
-        "safety": True,
-        "restriction_active": bool(status.get("restriction_active")),
-        "screening_required": bool(status.get("screening_required")),
-        "qualifying_event_count": status.get("qualifying_event_count", 0),
-        "restriction_started_at": status.get("restriction_started_at"),
-        "restriction_expires_at": status.get("restriction_expires_at"),
-        **support_payload(),
-    }
-    if payload["restriction_active"]:
-        payload["message"] = (
-            "Chatbot access is temporarily paused for your safety. "
-            "Please contact a qualified counsellor or emergency service if you need urgent help."
-        )
-    elif payload["screening_required"]:
-        payload["message"] = (
-            "Your 24-hour safety pause has ended. Please complete the screening assessment "
-            "before chatbot access can be restored."
-        )
-    else:
-        payload["message"] = "Chat access is available."
-    return payload
+    return status_payload(status)
 
 
 def get_skill_objectives(skill_id):
@@ -1047,47 +1080,17 @@ def general_empathy_chat():
                 "error": "Each history message must have a user or assistant role and non-empty content of 4000 characters or fewer."
             }), 400
 
-    # Safety screening: same restriction check, detector, and event recording
-    # as /api/learning-response. Flagged or restricted requests never reach the LLM.
+    # Centralized Safety Gate: intercepts before any agent/LLM processing.
     student_id = g.student_id
-    store, error = _safety_store_or_error()
-    if error:
-        return error
-    try:
-        status = store.get_status(student_id)
-    except PyMongoError:
-        return jsonify({"error": "Could not verify chatbot safety status."}), 503
-
-    if status.get("restriction_active") or status.get("screening_required"):
-        payload = _screening_status_response(status)
-        payload["error"] = (
-            "Chatbot access is temporarily restricted."
-            if status.get("restriction_active")
-            else "A screening assessment is required before chatbot access can be restored."
-        )
-        return jsonify(payload), 423
-
-    safety = detect_safety_risk(message)
-    if safety["qualifies"]:
-        request_id = body.get("request_id")
-        if not isinstance(request_id, str) or not request_id.strip():
-            request_id = request.headers.get("Idempotency-Key")
-        if not isinstance(request_id, str) or not request_id.strip() or len(request_id) > 200:
-            request_id = str(uuid4())
-        try:
-            event, status, _ = store.record_event(
-                student_id,
-                message,
-                safety,
-                request_id.strip(),
-            )
-            return jsonify(safety_response(event, status)), 200
-        except PyMongoError:
-            return jsonify({"error": "Could not save the safety event."}), 503
-
-    request_id = body.get("request_id")
-    if not isinstance(request_id, str) or not request_id.strip():
-        request_id = request.headers.get("Idempotency-Key")
+    request_id = _extract_request_id(body)
+    gate_payload, gate_status = _safety_gate().check_message(
+        student_id,
+        message,
+        request_id=request_id,
+        endpoint="/api/general-empathy-chat",
+    )
+    if gate_payload is not None:
+        return jsonify(gate_payload), gate_status
 
     conv_id = body.get("conversation_id")
     conversation_id = conv_id.strip() if isinstance(conv_id, str) and conv_id.strip() else "default"
@@ -1184,43 +1187,15 @@ def general_empathy_recommendations():
             }), 400
 
     student_id = g.student_id
-    store, error = _safety_store_or_error()
-    if error:
-        return error
-    try:
-        status = store.get_status(student_id)
-    except PyMongoError:
-        return jsonify({"error": "Could not verify chatbot safety status."}), 503
-
-    if status.get("restriction_active") or status.get("screening_required"):
-        payload = _screening_status_response(status)
-        payload["error"] = (
-            "Chatbot access is temporarily restricted."
-            if status.get("restriction_active")
-            else "A screening assessment is required before chatbot access can be restored."
-        )
-        return jsonify(payload), 423
-
-    # Scan user messages for safety escalation
-    for entry in history:
-        if entry.get("role") == "user":
-            safety = detect_safety_risk(entry["content"])
-            if safety["qualifies"]:
-                request_id = body.get("request_id")
-                if not isinstance(request_id, str) or not request_id.strip():
-                    request_id = request.headers.get("Idempotency-Key")
-                if not isinstance(request_id, str) or not request_id.strip() or len(request_id) > 200:
-                    request_id = str(uuid4())
-                try:
-                    event, status, _ = store.record_event(
-                        student_id,
-                        entry["content"],
-                        safety,
-                        request_id.strip(),
-                    )
-                    return jsonify(safety_response(event, status)), 200
-                except PyMongoError:
-                    return jsonify({"error": "Could not save the safety event."}), 503
+    request_id = _extract_request_id(body)
+    gate_payload, gate_status = _safety_gate().check_history(
+        student_id,
+        history,
+        request_id=request_id,
+        endpoint="/api/general-empathy-chat/recommendations",
+    )
+    if gate_payload is not None:
+        return jsonify(gate_payload), gate_status
 
     # Generate recommendations using LearningRecommendationService
     conv_id = body.get("conversation_id")
@@ -1300,10 +1275,72 @@ def submit_safety_screening():
         status = store.get_status(g.student_id)
         payload = _screening_status_response(status)
         payload["screening_tier"] = result["tier"]
-        payload["access_restored"] = result["tier"] != "red"
+        payload["access_restored"] = False
         return jsonify(payload), 200
     except PyMongoError:
         return jsonify({"error": "Could not save the screening result."}), 503
+
+
+@app.get("/api/safety/cases")
+@require_role("admin")
+def list_safety_cases():
+    store, error = _safety_store_or_error()
+    if error:
+        return error
+    include_resolved = request.args.get("include_resolved") == "true"
+    try:
+        cases = store.list_cases(include_resolved=include_resolved)
+        for case in cases:
+            sid = case["student_id"]
+            if student_store is not None and getattr(student_store, "users", None) is not None:
+                user_doc = student_store.users.find_one(
+                    {"student_id": sid},
+                    {"username": 1, "email": 1},
+                )
+                if user_doc:
+                    case["username"] = user_doc.get("username")
+            if getattr(assessment_store, "rescreenings", None) is not None:
+                outcomes = list(
+                    assessment_store.rescreenings.find(
+                        {"student_id": sid},
+                        {"tier": 1, "acute": 1, "created_at": 1, "_id": 0},
+                    ).sort("created_at", -1)
+                )
+                case["screening_outcomes"] = outcomes
+        support = support_payload()
+        return jsonify({
+            "cases": cases,
+            "counsellor_contacts_configured": support["counsellor_contacts_configured"],
+        }), 200
+    except PyMongoError:
+        return jsonify({"error": "Could not load safety cases."}), 503
+
+
+@app.post("/api/safety/resolve/<student_id>")
+@require_role("admin")
+def resolve_safety_restriction(student_id):
+    store, error = _safety_store_or_error()
+    if error:
+        return error
+    body = request.get_json(silent=True) or {}
+    notes = body.get("notes")
+    if notes is not None and not isinstance(notes, str):
+        return jsonify({"error": "Authorisation notes must be a string."}), 400
+    authorised_by = getattr(g, "user_id", None) or "admin"
+    try:
+        status = store.resolve_restriction(
+            student_id,
+            authorised_by=authorised_by,
+            notes=notes.strip() if isinstance(notes, str) and notes.strip() else None,
+        )
+        payload = _screening_status_response(status)
+        payload["access_restored"] = True
+        payload["resolved"] = True
+        return jsonify(payload), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 409
+    except PyMongoError:
+        return jsonify({"error": "Could not resolve safety restriction."}), 503
 
 
 @app.post("/api/learning-response")
@@ -1322,40 +1359,15 @@ def learning_response():
         }), 400
 
     student_id = g.student_id
-    store, error = _safety_store_or_error()
-    if error:
-        return error
-    try:
-        status = store.get_status(student_id)
-    except PyMongoError:
-        return jsonify({"error": "Could not verify chatbot safety status."}), 503
-
-    if status.get("restriction_active") or status.get("screening_required"):
-        payload = _screening_status_response(status)
-        payload["error"] = (
-            "Chatbot access is temporarily restricted."
-            if status.get("restriction_active")
-            else "A screening assessment is required before chatbot access can be restored."
-        )
-        return jsonify(payload), 423
-
-    safety = detect_safety_risk(question)
-    if safety["qualifies"]:
-        request_id = body.get("request_id")
-        if not isinstance(request_id, str) or not request_id.strip():
-            request_id = request.headers.get("Idempotency-Key")
-        if not isinstance(request_id, str) or not request_id.strip() or len(request_id) > 200:
-            request_id = str(uuid4())
-        try:
-            event, status, _ = store.record_event(
-                student_id,
-                question,
-                safety,
-                request_id.strip(),
-            )
-            return jsonify(safety_response(event, status)), 200
-        except PyMongoError:
-            return jsonify({"error": "Could not save the safety event."}), 503
+    request_id = _extract_request_id(body)
+    gate_payload, gate_status = _safety_gate().check_message(
+        student_id,
+        question,
+        request_id=request_id,
+        endpoint="/api/learning-response",
+    )
+    if gate_payload is not None:
+        return jsonify(gate_payload), gate_status
 
     raw_conv_id = body.get("conversation_id")
     conversation_id = (

@@ -86,7 +86,7 @@ def test_valid_completion_returns_exact_200_payload(clean_tool_registry, mock_st
     progress_state = {
         "student_id": "STU-001",
         "skill_id": "skill_01",
-        "completed_item_ids": ["activity_01_01"],
+        "completed_item_ids": ["activity_01_05_viva_bodymap"],
         "completed_objective_ids": [],
         "quiz_scores": {},
         "next_recommended_learning_objective": None,
@@ -128,7 +128,7 @@ def test_valid_completion_returns_exact_200_payload(clean_tool_registry, mock_st
     assert payload["student_id"] == "STU-001"
     assert payload["skill_id"] == "skill_01"
     assert "obj_01_01" in payload["completed_objective_ids"]
-    assert "activity_01_01" in payload["completed_item_ids"]
+    assert "activity_01_05_viva_bodymap" in payload["completed_item_ids"]
     assert payload["next_recommended_learning_objective"] is not None
     assert payload["next_recommended_learning_objective"]["id"] == "obj_01_05"
 
@@ -170,7 +170,7 @@ def test_missing_activity_returns_exact_422_payload(clean_tool_registry, mock_st
     assert payload["completed"] is False
     assert payload["objective_id"] == "obj_01_01"
     assert "activity" in payload["missing_completion_conditions"]
-    assert "activity_01_01" in payload["missing_item_ids"]
+    assert "activity_01_05_viva_bodymap" in payload["missing_item_ids"]
     assert "Complete the objective activity before completing this objective." in payload["error"]
 
 
@@ -182,7 +182,7 @@ def test_missing_quiz_returns_exact_422_payload(clean_tool_registry, mock_store_
     store.get_progress.return_value = {
         "student_id": "STU-001",
         "skill_id": "skill_01",
-        "completed_item_ids": ["activity_01_01"],
+        "completed_item_ids": ["activity_01_05_viva_bodymap"],
         "completed_objective_ids": [],
         "quiz_scores": {"quiz_01_01": 70.0},  # Below 90% threshold
     }
@@ -211,7 +211,7 @@ def test_missing_quiz_returns_exact_422_payload(clean_tool_registry, mock_store_
     assert payload["completed"] is False
     assert payload["objective_id"] == "obj_01_01"
     assert "quiz" in payload["missing_completion_conditions"]
-    assert "activity_01_01" in payload["completed_item_ids"]
+    assert "activity_01_05_viva_bodymap" in payload["completed_item_ids"]
     assert "Complete the objective activity and pass its quiz" in payload["error"]
 
 
@@ -223,7 +223,7 @@ def test_incorrect_quick_check_returns_422(clean_tool_registry, mock_store_and_s
     store.get_progress.return_value = {
         "student_id": "STU-001",
         "skill_id": "skill_01",
-        "completed_item_ids": ["activity_01_01"],
+        "completed_item_ids": ["activity_01_05_viva_bodymap"],
         "completed_objective_ids": [],
         "quiz_scores": {},
     }
@@ -262,7 +262,7 @@ def test_reflection_submission_returns_422(clean_tool_registry, mock_store_and_s
     store.get_progress.return_value = {
         "student_id": "STU-001",
         "skill_id": "skill_01",
-        "completed_item_ids": ["activity_01_01"],
+        "completed_item_ids": ["activity_01_05_viva_bodymap"],
         "completed_objective_ids": [],
         "quiz_scores": {"quiz_01_01": 100.0},
     }
@@ -325,7 +325,7 @@ def test_duplicate_completion_is_idempotent_200(clean_tool_registry, mock_store_
     existing_progress = {
         "student_id": "STU-001",
         "skill_id": "skill_01",
-        "completed_item_ids": ["activity_01_01", "quiz_01_01"],
+        "completed_item_ids": ["activity_01_05_viva_bodymap", "quiz_01_01"],
         "completed_objective_ids": ["obj_01_01"],
         "quiz_scores": {"quiz_01_01": 100.0},
         "next_recommended_learning_objective": {"id": "obj_01_05", "title": "Mindful Observation"},
@@ -426,7 +426,7 @@ def test_orchestrator_complete_objective_http_delegation(clean_tool_registry, mo
     progress_state = {
         "student_id": "STU-001",
         "skill_id": "skill_01",
-        "completed_item_ids": ["activity_01_01"],
+        "completed_item_ids": ["activity_01_05_viva_bodymap"],
         "completed_objective_ids": [],
         "quiz_scores": {},
         "next_recommended_learning_objective": None,

@@ -65,6 +65,7 @@ def build_knowledge_base():
     }
 
     objective_section = False
+    objective_ordinal = 0
 
 
     # -------------------------------
@@ -112,11 +113,13 @@ def build_knowledge_base():
                 "confidence",
                 0.5
             )
+            content_subtype = classification.get("content_subtype")
 
         else:
 
             node_type = classification
             confidence = 0.5
+            content_subtype = None
 
         if node_type in {"document_metadata", "metadata"}:
             continue
@@ -129,14 +132,20 @@ def build_knowledge_base():
 
         if node_type == "objective_heading":
             objective_section = True
+            objective_ordinal = 0
         elif objective_section and (
             node_type in {"chapter", "topic"}
             or (
                 is_bold_heading
                 and not text.lower().startswith("by the end")
             )
+            or (
+                node_type not in {"learning_objective", "objective_heading"}
+                and objective_ordinal > 0
+            )
         ):
             objective_section = False
+            stack["objective"] = None
         elif (
             not objective_section
             and node_type == "learning_objective"
@@ -156,6 +165,19 @@ def build_knowledge_base():
         node_id = f"node_{index:04d}"
 
 
+        if content_subtype and "content_subtype" not in block:
+            block["content_subtype"] = content_subtype
+
+        structured_data = {}
+        if block.get("table_rows") is not None:
+            structured_data["rows"] = block["table_rows"]
+        if block.get("visual_elements") is not None:
+            structured_data["visual_elements"] = block["visual_elements"]
+        if block.get("comment_id"):
+            structured_data["comment_id"] = block["comment_id"]
+        if structured_data:
+            block["structured_data"] = structured_data
+
         node = build_node(
             block,
             node_type,
@@ -165,6 +187,11 @@ def build_knowledge_base():
 
         if node is None:
             continue
+
+        node["section_order"] = index
+        if node_type == "learning_objective":
+            objective_ordinal += 1
+            node["objective_number"] = objective_ordinal
 
 
         # -------------------------------

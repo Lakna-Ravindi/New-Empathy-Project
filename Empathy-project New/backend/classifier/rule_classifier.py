@@ -23,6 +23,51 @@ def classify(block):
 
     is_bold = "bold" in font
 
+    source_kind = block.get("source_kind", "body")
+
+    if source_kind == "visual":
+        return {
+            "type": "content",
+            "confidence": 0.96,
+            "content_subtype": "visual_diagram",
+        }
+
+    if source_kind == "table":
+        is_drag_or_sort = any(
+            kw in text_lower
+            for kw in (
+                "statement to drag",
+                "correct bucket",
+                "correct column",
+                "correct type",
+                "tool or strategy",
+                "estimated people",
+                "4 baskets",
+            )
+        )
+        is_reel = "voice-over" in text_lower or ("time" in text_lower and "visual" in text_lower)
+        if is_drag_or_sort:
+            return {
+                "type": "activity",
+                "confidence": 0.95,
+                "content_subtype": "drag_and_drop",
+            }
+        return {
+            "type": "content",
+            "confidence": 0.94,
+            "content_subtype": "reel_script" if is_reel else "table",
+        }
+
+    if source_kind == "comment":
+        cid = block.get("comment_id", "")
+        if cid == "v2":
+            return {"type": "activity", "confidence": 0.92, "content_subtype": "sensation_check"}
+        if cid == "v3":
+            return {"type": "content", "confidence": 0.94, "content_subtype": "video_prompt"}
+        if cid == "v6":
+            return {"type": "practice", "confidence": 0.94, "content_subtype": "grounding_practice"}
+        return {"type": "content", "confidence": 0.92, "content_subtype": "scenario"}
+
     # ============================================================
     # 1. EMPTY / INVALID TEXT
     # ============================================================
@@ -110,7 +155,7 @@ def classify(block):
     # SEEK objectives commonly start with action verbs.
 
     explicit_objective = bool(re.match(
-        r"^(?:objective\s+\d+(?:\s*(?:&|and)\s*objective\s+\d+)?\s*[:.)-]\s*|\d+\s*[.)]\s+)",
+        r"^objective\s+\d+(?:\s*(?:&|and)\s*objective\s+\d+)?\s*[:.)-]\s*",
         text,
         re.IGNORECASE,
     ))
@@ -161,13 +206,25 @@ def classify(block):
         r"^test yourself$",
         r"^check your understanding$",
         r"^knowledge check$",
-        r"^self[- ]assessment$"
+        r"^self[- ]assessment$",
+        r"^questions with answers\b",
+        r"^after reels is played\b",
+        r"^q\d+\.",
     ]
 
     if any(re.search(pattern, text_lower) for pattern in assessment_patterns):
         return {
             "type": "assessment",
-            "confidence": 0.92
+            "confidence": 0.92,
+            "content_subtype": "drag_and_drop" if "drag" in text_lower else "quiz",
+        }
+
+    if text_lower.startswith(("dialogue", "dialog between", "insert a reel", "reel –", "reel -")):
+        subtype = "reel_script" if "reel" in text_lower else "dialogue"
+        return {
+            "type": "content",
+            "confidence": 0.94,
+            "content_subtype": subtype,
         }
 
     # ============================================================
@@ -245,8 +302,8 @@ def classify(block):
 
     if (
         is_bold
-        and 11 <= font_size <= 18
-        and 1 <= len(words) <= 8
+        and 8.0 <= font_size <= 18
+        and 1 <= len(words) <= 10
         and not text.endswith(".")
         and not text.endswith("?")
         and not text.endswith("!")

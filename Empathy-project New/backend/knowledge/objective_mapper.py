@@ -139,13 +139,28 @@ def _nearest_objective(node, nodes_by_id):
     return None
 
 
-def _score(node, objective):
-    node_tokens = _tokens(_node_text(node))
+def _nearest_topic(node, nodes_by_id):
+    current = node
+    visited = set()
+    while current and current.get("id") not in visited:
+        visited.add(current.get("id"))
+        if current.get("type") == "topic":
+            return current
+        current = nodes_by_id.get(current.get("parent_id"))
+    return None
+
+
+def _score_text_against_objective(text: str, objective: dict[str, Any]):
+    node_tokens = _tokens(text)
     title_tokens = _tokens(objective.get("objective_title", ""))
     concept_tokens = _tokens(" ".join(objective.get("key_concepts", [])))
     title_overlap = len(node_tokens & title_tokens)
     concept_overlap = len(node_tokens & concept_tokens)
     return title_overlap * 3 + concept_overlap, title_overlap, concept_overlap
+
+
+def _score(node, objective):
+    return _score_text_against_objective(_node_text(node), objective)
 
 
 def map_nodes_to_objectives(nodes, content_skills):
@@ -158,6 +173,15 @@ def map_nodes_to_objectives(nodes, content_skills):
         for objective in objectives
         if objective.get("objective_id")
     }
+    objectives_by_skill: dict[str, list[dict[str, Any]]] = {}
+    for objective in objectives:
+        sk = objective.get("skill_id")
+        if sk:
+            objectives_by_skill.setdefault(sk, []).append(objective)
+
+    chapter_obj_counter: dict[str, int] = {}
+
+    # First pass: resolve chapters, headings, and learning_objective nodes
     for node in nodes:
         node["skill_id"] = None
         node["objective_id"] = None
@@ -176,22 +200,43 @@ def map_nodes_to_objectives(nodes, content_skills):
             continue
 
         if node.get("type") == "learning_objective":
-            heading_number = _pdf_objective_number(node)
+            heading_number = _pdf_objective_number(node) or node.get("objective_number")
+            if heading_number is None and skill_id:
+                chapter_obj_counter[skill_id] = chapter_obj_counter.get(skill_id, 0) + 1
+                heading_number = chapter_obj_counter[skill_id]
             target_id = _objective_id_for_number(skill_id, heading_number)
             if target_id:
                 node["skill_id"] = skill_id
                 node["objective_id"] = target_id
                 node["match_status"] = "matched"
+                # Enrich objective title for downstream scoring if missing/different
+                if target_id in objectives_by_id:
+                    existing_title = objectives_by_id[target_id].get("objective_title", "")
+                    node_title = str(node.get("title") or node.get("content") or "").strip()
+                    if node_title and node_title.lower() not in existing_title.lower():
+                        objectives_by_id[target_id] = {
+                            **objectives_by_id[target_id],
+                            "objective_title": f"{existing_title} {node_title}".strip(),
+                        }
+                        for idx, obj in enumerate(objectives_by_skill.get(skill_id, [])):
+                            if obj.get("objective_id") == target_id:
+                                objectives_by_skill[skill_id][idx] = objectives_by_id[target_id]
             else:
                 node["skill_id"] = skill_id
                 node["match_status"] = "review"
             continue
 
+    # Second pass: resolve content/activity/practice/reflection/assessment nodes
+    for node in nodes:
+        if node.get("type") in ({"chapter", "learning_objective"} | NON_CONTENT_TYPES):
+            continue
+
+        skill_id = _skill_id_for_node(node, nodes_by_id, skills)
         parent_objective = _nearest_objective(node, nodes_by_id)
         if parent_objective:
             parent_skill = _skill_id_for_node(parent_objective, nodes_by_id, skills)
-            objective_number = _pdf_objective_number(parent_objective)
-            objective_id = _objective_id_for_number(parent_skill, objective_number)
+            objective_number = _pdf_objective_number(parent_objective) or parent_objective.get("objective_number")
+            objective_id = _objective_id_for_number(parent_skill, objective_number) or parent_objective.get("objective_id")
             if objective_id:
                 node["skill_id"] = parent_skill
                 node["objective_id"] = objective_id
@@ -200,6 +245,21 @@ def map_nodes_to_objectives(nodes, content_skills):
 
         if skill_id:
             node["skill_id"] = skill_id
+            skill_objs = objectives_by_skill.get(skill_id, [])
+            parent_topic = _nearest_topic(node, nodes_by_id)
+            combined_text = _node_text(node)
+            if parent_topic:
+                combined_text = f"{_node_text(parent_topic)} {combined_text}"
+            if skill_objs:
+                scored = [
+                    (_score_text_against_objective(combined_text, obj), obj)
+                    for obj in skill_objs
+                ]
+                best_tuple, best_obj = max(scored, key=lambda item: (item[0][0], item[0][1]))
+                if best_tuple[0] >= 3:
+                    node["objective_id"] = best_obj.get("objective_id")
+                    node["match_status"] = "matched"
+                    continue
             node["match_status"] = "review"
             continue
 

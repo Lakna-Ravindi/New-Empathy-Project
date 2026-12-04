@@ -58,14 +58,14 @@ def test_real_learning_store_valid_objective_completion(real_store_and_service):
         authenticated_student_id=student_id,
         authorizing_agent="assessment_agent",
         skill_id=skill_id,
-        item_id="activity_01_01",
+        item_id="activity_01_05_viva_bodymap",
         item_type="activity",
         learning_store=store,
         progress_service=service,
     )
     assert item_res["success"] is True
     assert item_res["mutation_performed"] is True
-    assert "activity_01_01" in item_res["completed_item_ids"]
+    assert "activity_01_05_viva_bodymap" in item_res["completed_item_ids"]
     # Objective must NOT be marked complete yet (activity only)
     assert objective_id not in item_res["completed_objective_ids"]
 
@@ -157,7 +157,7 @@ def test_real_learning_store_duplicate_completion_is_idempotent(real_store_and_s
         authenticated_student_id=student_id,
         authorizing_agent="assessment_agent",
         skill_id=skill_id,
-        item_id="activity_01_01",
+        item_id="activity_01_05_viva_bodymap",
         item_type="activity",
         learning_store=store,
         progress_service=service,
@@ -231,7 +231,7 @@ def test_real_learning_store_reflection_cannot_complete_objective(real_store_and
         authenticated_student_id=student_id,
         authorizing_agent="assessment_agent",
         skill_id=skill_id,
-        item_id="activity_01_01",
+        item_id="activity_01_05_viva_bodymap",
         item_type="activity",
         learning_store=store,
         progress_service=service,
@@ -290,7 +290,7 @@ def test_assessment_agent_with_real_learning_store_end_to_end(clean_tool_registr
         authenticated_student_id=student_id,
         authorizing_agent="assessment_agent",
         skill_id=skill_id,
-        item_id="activity_01_01",
+        item_id="activity_01_05_viva_bodymap",
         item_type="activity",
         learning_store=store,
         progress_service=service,

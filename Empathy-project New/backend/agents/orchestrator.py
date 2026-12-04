@@ -12,7 +12,8 @@ Coordinates:
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
+from uuid import uuid4
 
 from pymongo.errors import PyMongoError
 
@@ -98,6 +99,24 @@ class EmpathyOrchestrator:
         set_default_learning_store(lambda: self.learning_store)
         set_default_progress_service(lambda: self.progress_service)
 
+    @staticmethod
+    def _sanitize_client_activity(payload: Dict[str, Any]) -> None:
+        """Remove server-only best_answer before returning activity payloads to the client."""
+        if not isinstance(payload, dict):
+            return
+        lc = payload.get("learning_context")
+        if isinstance(lc, dict) and isinstance(lc.get("recommended_activity"), dict):
+            lc["recommended_activity"] = {
+                k: v for k, v in lc["recommended_activity"].items() if k != "best_answer"
+            }
+        steps = payload.get("steps")
+        if isinstance(steps, list):
+            for step in steps:
+                if isinstance(step, dict) and isinstance(step.get("activity"), dict):
+                    step["activity"] = {
+                        k: v for k, v in step["activity"].items() if k != "best_answer"
+                    }
+
     @property
     def learning_store(self) -> Any:
         if self.learning_store_getter:
@@ -144,12 +163,22 @@ class EmpathyOrchestrator:
 
         # 2. Get or create isolated state
         normalized_conversation_id = (conversation_id or "default").strip() or "default"
+        trace_id = (request_id or "").strip() if isinstance(request_id, str) and request_id.strip() else uuid4().hex[:12]
+        q_preview = question if len(question) <= 80 else f"{question[:80]}..."
         state = self.state_manager.get_or_create_state(
             authenticated_student_id=authenticated_student_id,
             conversation_id=normalized_conversation_id,
             answer_style=answer_style,
         )
         state.current_message = question
+        logger.debug(
+            "[CHATBOT_TRACE] REQUEST_RECEIVED trace_id=%s conversation_id=%s answer_style=%s stage=%s message=%r",
+            trace_id,
+            normalized_conversation_id,
+            answer_style,
+            state.current_learning_stage.value,
+            q_preview,
+        )
 
         # Populate history if provided from request context and state has empty history;
         # otherwise hydrate strictly from this conversation_id in LearningStore.
@@ -203,7 +232,7 @@ class EmpathyOrchestrator:
                 state.current_learning_stage = LearningStage.INITIALIZED
 
         # 3. Intent Classification
-        routing_decision = AgentRouter.classify_intent(question, state=state)
+        routing_decision = AgentRouter.classify_intent(question, state=state, trace_id=trace_id)
         intent = routing_decision["intent"]
         detected_emotion = routing_decision["detected_emotion"]
         route_target = routing_decision["route_target"]
@@ -211,6 +240,12 @@ class EmpathyOrchestrator:
 
         # Branch A: Greeting
         if intent == StudentIntent.GREETING.value:
+            logger.debug(
+                "[CHATBOT_TRACE] ORCHESTRATOR_DECISION trace_id=%s branch=greeting route_target=%s planner_executed=False support_agent=False tutor_agent=False general_empathy_agent=False reason=greeting_detected",
+                trace_id,
+                route_target,
+            )
+            logger.debug("[CHATBOT_TRACE] AGENT_SELECTED trace_id=%s agent=system", trace_id)
             greeting_text = (
                 "Hey! 👋 I'm here to help you explore empathy and build your skills. "
                 "What would you like to learn about today?"
@@ -244,133 +279,34 @@ class EmpathyOrchestrator:
                 and state.conversation_history[-1].get("content") == greeting_text
             ):
                 state.add_turn_to_history("assistant", greeting_text, extra={"active_agent": "system"})
+            logger.debug("[CHATBOT_TRACE] AGENT_COMPLETED trace_id=%s agent=system status=greeting", trace_id)
+            logger.debug("[CHATBOT_TRACE] REQUEST_COMPLETED trace_id=%s status_code=200 final_agent=system", trace_id)
             return greeting_payload, 200
 
         # Branch B: Pure Emotional Distress / Venting / General Empathy
         if route_target == "emotional_support_agent":
-            try:
-                try:
-                    if state.current_learning_stage in {LearningStage.INITIALIZED, LearningStage.INTENT_ROUTING}:
-                        state.transition_to(LearningStage.EMOTIONAL_SUPPORT, reason="Emotional support selected")
-                except Exception:
-                    state.current_learning_stage = LearningStage.EMOTIONAL_SUPPORT
-
-                support_message = None
-                role_name = "general_empathy_agent"
-                active_agent = "general_empathy_agent"
-
-                # 1. Execute GeneralEmpathyAgent if available
-                if self.general_empathy_agent is not None:
-                    try:
-                        ge_out: GeneralEmpathyOutput = self.general_empathy_agent.execute(
-                            GeneralEmpathyInput(
-                                student_id=student_id,
-                                authenticated_student_id=authenticated_student_id,
-                                current_message=question,
-                                conversation_history=state.conversation_history,
-                                request_id=request_id,
-                                fallback_on_error=True,
-                            ),
-                            state=state,
-                        )
-                        support_message = ge_out.response
-                        role_name = ge_out.role or "general_empathy_agent"
-                    except Exception as ge_err:
-                        logger.warning(
-                            "GeneralEmpathyAgent execution failed, falling back to EmotionalSupportAgent: %s",
-                            ge_err,
-                        )
-
-                # 2. Fallback to EmotionalSupportAgent if needed
-                if not support_message:
-                    support_out: EmotionalSupportOutput = self.support_agent.execute(
-                        EmotionalSupportInput(
-                            student_id=student_id,
-                            authenticated_student_id=authenticated_student_id,
-                            current_message=question,
-                            conversation_history=state.conversation_history,
-                            emotional_context=state.emotional_context,
-                        ),
-                        state=state,
-                    )
-                    support_message = support_out.support_message
-                    role_name = "emotional_support_agent"
-
-                response_dict = {
-                    "educational_response": support_message,
-                    "answer": support_message,
-                    "response": support_message,
-                    "active_agent": active_agent,
-                    "role": role_name,
-                    "conversation_id": state.conversation_id,
-                    "learning_context": {
-                        "student_question": question,
-                        "detected_emotion": detected_emotion,
-                        "status": "emotional_support",
-                        "skill": None,
-                        "topic": None,
-                        "answer_style": answer_style,
-                        "message": support_message,
-                    },
-                    "steps": [],
-                    "suggested_questions": [],
-                }
-                # Save interaction for conversational continuity (does NOT mutate student_progress)
-                try:
-                    try:
-                        interaction_id = self.learning_store.save_interaction(
-                            student_id=student_id,
-                            learning_context=response_dict["learning_context"],
-                            educational_response=support_message,
-                            learning_steps=[],
-                            conversation_id=state.conversation_id,
-                        )
-                    except TypeError:
-                        interaction_id = self.learning_store.save_interaction(
-                            student_id=student_id,
-                            learning_context=response_dict["learning_context"],
-                            educational_response=support_message,
-                            learning_steps=[],
-                        )
-                    response_dict["interaction_id"] = interaction_id
-                except PyMongoError:
-                    return {"error": "Could not save the learning interaction."}, 503
-                except Exception as save_err:
-                    logger.warning("Could not persist emotional interaction: %s", save_err)
-
-                if not state.conversation_history or not (
-                    state.conversation_history[-1].get("role") == "assistant"
-                    and state.conversation_history[-1].get("content") == support_message
-                ):
-                    state.add_turn_to_history("assistant", support_message, extra={"active_agent": active_agent})
-                try:
-                    state.transition_to(LearningStage.COMPLETED, reason="Emotional support turn completed")
-                except Exception:
-                    state.current_learning_stage = LearningStage.COMPLETED
-
-                return response_dict, 200
-
-            except Exception as err:
-                logger.error("Emotional support routing error: %s", err, exc_info=True)
+            logger.debug(
+                "[CHATBOT_TRACE] ORCHESTRATOR_DECISION trace_id=%s branch=emotional_support route_target=%s planner_executed=False support_agent=fallback_only tutor_agent=False general_empathy_agent=True reason=route_target_emotional_support",
+                trace_id,
+                route_target,
+            )
+            empathy_result = self._execute_general_empathy_branch(
+                student_id=student_id,
+                authenticated_student_id=authenticated_student_id,
+                question=question,
+                answer_style=answer_style,
+                detected_emotion=detected_emotion,
+                request_id=request_id,
+                state=state,
+                trace_id=trace_id,
+            )
+            if empathy_result is not None:
+                return empathy_result
+            logger.debug("[CHATBOT_TRACE] REQUEST_COMPLETED trace_id=%s status_code=503 final_agent=none reason=general_empathy_branch_none", trace_id)
+            return {"error": "The empathy-support service is currently unavailable."}, 503
 
         # Branch C: Curriculum Planning & Tutoring Instruction
         support_intro: Optional[str] = None
-        if route_target == "support_then_tutor":
-            try:
-                support_out = self.support_agent.execute(
-                    EmotionalSupportInput(
-                        student_id=student_id,
-                        authenticated_student_id=authenticated_student_id,
-                        current_message=question,
-                        conversation_history=state.conversation_history,
-                        emotional_context=state.emotional_context,
-                    ),
-                    state=state,
-                )
-                support_intro = support_out.empathetic_acknowledgment
-            except Exception as err:
-                logger.warning("Support intro generation failed: %s", err)
-
         try:
             # 4a. Planning
             planner_out: LearningPlannerOutput = self.planner_agent.execute(
@@ -381,9 +317,110 @@ class EmpathyOrchestrator:
                     current_skill_id=state.current_skill_id,
                 ),
                 state=state,
+                trace_id=trace_id,
             )
 
+            planner_status = getattr(planner_out, "status", "learning_path_selected")
+            if planner_status == "clarification_needed":
+                clarification_text = (
+                    (planner_out.metadata or {}).get("clarification_question")
+                    or "Could you clarify which SEEK empathy skill or topic you'd like to explore?"
+                )
+                try:
+                    state.transition_to(LearningStage.COMPLETED, reason="Clarification requested")
+                except Exception:
+                    state.current_learning_stage = LearningStage.COMPLETED
+                clarify_payload = {
+                    "educational_response": clarification_text,
+                    "answer": clarification_text,
+                    "response": clarification_text,
+                    "active_agent": "learning_planner_agent",
+                    "role": "learning_planner_agent",
+                    "conversation_id": state.conversation_id,
+                    "learning_context": {
+                        "message": clarification_text,
+                        "student_question": question,
+                        "detected_emotion": planner_out.detected_emotion or detected_emotion,
+                        "status": "clarification_needed",
+                        "skill": None,
+                        "topic": None,
+                        "alternative_skill_ids": (planner_out.metadata or {}).get("alternative_skill_ids", []),
+                        "answer_style": answer_style,
+                    },
+                    "steps": [],
+                    "suggested_questions": [],
+                }
+                if not state.conversation_history or not (
+                    state.conversation_history[-1].get("role") == "assistant"
+                    and state.conversation_history[-1].get("content") == clarification_text
+                ):
+                    state.add_turn_to_history("assistant", clarification_text, extra={"active_agent": "learning_planner_agent"})
+                return clarify_payload, 200
+
+            if (
+                planner_status == "no_match"
+                or not (planner_out.skill or {}).get("id")
+                or not (planner_out.learning_objective or {}).get("id")
+            ):
+                logger.debug(
+                    "[CHATBOT_TRACE] ORCHESTRATOR_DECISION trace_id=%s branch=general_empathy_on_no_match route_target=%s support_then_tutor=%s planner_executed=True planner_status=%s support_agent=skipped tutor_agent=skipped general_empathy_agent=True reason=planner_no_match",
+                    trace_id,
+                    route_target,
+                    route_target == "support_then_tutor",
+                    planner_status,
+                )
+                empathy_result = self._execute_general_empathy_branch(
+                    student_id=student_id,
+                    authenticated_student_id=authenticated_student_id,
+                    question=question,
+                    answer_style=answer_style,
+                    detected_emotion=planner_out.detected_emotion or detected_emotion,
+                    request_id=request_id,
+                    state=state,
+                    trace_id=trace_id,
+                )
+                if empathy_result is not None:
+                    return empathy_result
+                logger.debug("[CHATBOT_TRACE] REQUEST_COMPLETED trace_id=%s status_code=503 final_agent=none reason=general_empathy_branch_none", trace_id)
+                return {"error": "The empathy-support service is currently unavailable."}, 503
+
+            logger.debug(
+                "[CHATBOT_TRACE] ORCHESTRATOR_DECISION trace_id=%s branch=curriculum_tutoring route_target=%s support_then_tutor=%s planner_executed=True planner_status=%s skill_id=%s objective_id=%s support_agent=%s tutor_agent=True general_empathy_agent=False reason=valid_seek_path",
+                trace_id,
+                route_target,
+                route_target == "support_then_tutor",
+                planner_status,
+                planner_out.skill["id"],
+                planner_out.learning_objective["id"],
+                route_target == "support_then_tutor",
+            )
+
+            if route_target == "support_then_tutor":
+                logger.debug("[CHATBOT_TRACE] AGENT_SELECTED trace_id=%s agent=EmotionalSupportAgent role=support_intro", trace_id)
+                try:
+                    support_out = self.support_agent.execute(
+                        EmotionalSupportInput(
+                            student_id=student_id,
+                            authenticated_student_id=authenticated_student_id,
+                            current_message=question,
+                            conversation_history=state.conversation_history,
+                            emotional_context=state.emotional_context,
+                        ),
+                        state=state,
+                    )
+                    support_intro = support_out.empathetic_acknowledgment
+                    logger.debug("[CHATBOT_TRACE] AGENT_COMPLETED trace_id=%s agent=EmotionalSupportAgent is_fallback=%s", trace_id, support_out.is_fallback)
+                except Exception as err:
+                    logger.warning("Support intro generation failed: %s", err)
+                    logger.debug("[CHATBOT_TRACE] AGENT_FAILED trace_id=%s agent=EmotionalSupportAgent error=%s", trace_id, type(err).__name__)
+
             # 4b. Tutoring
+            logger.debug(
+                "[CHATBOT_TRACE] AGENT_SELECTED trace_id=%s agent=TutorAgent skill_id=%s objective_id=%s",
+                trace_id,
+                planner_out.skill["id"],
+                planner_out.learning_objective["id"],
+            )
             tutor_out: TutorOutput = self.tutor_agent.execute(
                 TutorInput(
                     student_id=student_id,
@@ -397,6 +434,13 @@ class EmpathyOrchestrator:
                     support_intro=support_intro,
                 ),
                 state=state,
+            )
+            logger.debug(
+                "[CHATBOT_TRACE] AGENT_COMPLETED trace_id=%s agent=TutorAgent skill_id=%s objective_id=%s is_fallback=%s",
+                trace_id,
+                tutor_out.skill_id,
+                tutor_out.objective_id,
+                tutor_out.is_fallback,
             )
 
             # 4c. Response formatting and validation
@@ -473,17 +517,176 @@ class EmpathyOrchestrator:
                     assistant_content,
                     extra={"active_agent": "tutor_agent"},
                 )
+            logger.debug(
+                "[CHATBOT_TRACE] REQUEST_COMPLETED trace_id=%s status_code=200 final_agent=TutorAgent skill_id=%s objective_id=%s",
+                trace_id,
+                planner_out.skill["id"],
+                planner_out.learning_objective["id"],
+            )
+            self._sanitize_client_activity(response_payload)
             return response_payload, 200
 
         except Exception as err:
             logger.error("Agent orchestration encountered error, executing fallback: %s", err, exc_info=True)
-            return self._execute_fallback(
+            logger.debug(
+                "[CHATBOT_TRACE] ORCHESTRATOR_DECISION trace_id=%s branch=fallback reason=orchestration_exception error=%s",
+                trace_id,
+                type(err).__name__,
+            )
+            logger.debug("[CHATBOT_TRACE] AGENT_SELECTED trace_id=%s agent=PedagogicalFallback", trace_id)
+            fallback_payload, fallback_status = self._execute_fallback(
                 student_id,
                 question,
                 answer_style,
                 support_intro=support_intro,
                 conversation_id=state.conversation_id,
             )
+            logger.debug(
+                "[CHATBOT_TRACE] REQUEST_COMPLETED trace_id=%s status_code=%s final_agent=PedagogicalFallback",
+                trace_id,
+                fallback_status,
+            )
+            return fallback_payload, fallback_status
+
+    def _execute_general_empathy_branch(
+        self,
+        student_id: str,
+        authenticated_student_id: str,
+        question: str,
+        answer_style: str,
+        detected_emotion: str,
+        request_id: Optional[str],
+        state: AgentState,
+        trace_id: Optional[str] = None,
+    ) -> Optional[Tuple[Dict[str, Any], int]]:
+        """Executes the GeneralEmpathyAgent / EmotionalSupportAgent flow and persists the turn."""
+        try:
+            try:
+                if state.current_learning_stage in {LearningStage.INITIALIZED, LearningStage.INTENT_ROUTING}:
+                    state.transition_to(LearningStage.EMOTIONAL_SUPPORT, reason="Emotional support selected")
+            except Exception:
+                state.current_learning_stage = LearningStage.EMOTIONAL_SUPPORT
+
+            support_message = None
+            role_name = "general_empathy_agent"
+            active_agent = "general_empathy_agent"
+
+            # 1. Execute GeneralEmpathyAgent if available
+            if self.general_empathy_agent is not None:
+                logger.debug("[CHATBOT_TRACE] AGENT_SELECTED trace_id=%s agent=GeneralEmpathyAgent", trace_id or "-")
+                try:
+                    ge_out: GeneralEmpathyOutput = self.general_empathy_agent.execute(
+                        GeneralEmpathyInput(
+                            student_id=student_id,
+                            authenticated_student_id=authenticated_student_id,
+                            current_message=question,
+                            conversation_history=state.conversation_history[-20:],
+                            request_id=request_id,
+                            fallback_on_error=True,
+                        ),
+                        state=state,
+                    )
+                    support_message = ge_out.response
+                    role_name = ge_out.role or "general_empathy_agent"
+                    logger.debug(
+                        "[CHATBOT_TRACE] AGENT_COMPLETED trace_id=%s agent=GeneralEmpathyAgent is_fallback=%s",
+                        trace_id or "-",
+                        ge_out.is_fallback,
+                    )
+                except Exception as ge_err:
+                    logger.warning(
+                        "GeneralEmpathyAgent execution failed, falling back to EmotionalSupportAgent: %s",
+                        ge_err,
+                    )
+                    logger.debug(
+                        "[CHATBOT_TRACE] AGENT_FAILED trace_id=%s agent=GeneralEmpathyAgent error=%s fallback=EmotionalSupportAgent",
+                        trace_id or "-",
+                        type(ge_err).__name__,
+                    )
+
+            # 2. Fallback to EmotionalSupportAgent if needed
+            if not support_message:
+                logger.debug("[CHATBOT_TRACE] AGENT_SELECTED trace_id=%s agent=EmotionalSupportAgent", trace_id or "-")
+                support_out: EmotionalSupportOutput = self.support_agent.execute(
+                    EmotionalSupportInput(
+                        student_id=student_id,
+                        authenticated_student_id=authenticated_student_id,
+                        current_message=question,
+                        conversation_history=state.conversation_history[-20:],
+                        emotional_context=state.emotional_context,
+                    ),
+                    state=state,
+                )
+                support_message = support_out.support_message
+                role_name = "emotional_support_agent"
+                logger.debug(
+                    "[CHATBOT_TRACE] AGENT_COMPLETED trace_id=%s agent=EmotionalSupportAgent is_fallback=%s",
+                    trace_id or "-",
+                    support_out.is_fallback,
+                )
+
+            response_dict = {
+                "educational_response": support_message,
+                "answer": support_message,
+                "response": support_message,
+                "active_agent": active_agent,
+                "role": role_name,
+                "conversation_id": state.conversation_id,
+                "learning_context": {
+                    "student_question": question,
+                    "detected_emotion": detected_emotion,
+                    "status": "emotional_support",
+                    "skill": None,
+                    "topic": None,
+                    "answer_style": answer_style,
+                    "message": support_message,
+                },
+                "steps": [],
+                "suggested_questions": [],
+            }
+            # Save interaction for conversational continuity (does NOT mutate student_progress)
+            try:
+                try:
+                    interaction_id = self.learning_store.save_interaction(
+                        student_id=student_id,
+                        learning_context=response_dict["learning_context"],
+                        educational_response=support_message,
+                        learning_steps=[],
+                        conversation_id=state.conversation_id,
+                    )
+                except TypeError:
+                    interaction_id = self.learning_store.save_interaction(
+                        student_id=student_id,
+                        learning_context=response_dict["learning_context"],
+                        educational_response=support_message,
+                        learning_steps=[],
+                    )
+                response_dict["interaction_id"] = interaction_id
+            except PyMongoError:
+                return {"error": "Could not save the learning interaction."}, 503
+            except Exception as save_err:
+                logger.warning("Could not persist emotional interaction: %s", save_err)
+
+            if not state.conversation_history or not (
+                state.conversation_history[-1].get("role") == "assistant"
+                and state.conversation_history[-1].get("content") == support_message
+            ):
+                state.add_turn_to_history("assistant", support_message, extra={"active_agent": active_agent})
+            try:
+                state.transition_to(LearningStage.COMPLETED, reason="Emotional support turn completed")
+            except Exception:
+                state.current_learning_stage = LearningStage.COMPLETED
+
+            logger.debug(
+                "[CHATBOT_TRACE] REQUEST_COMPLETED trace_id=%s status_code=200 final_agent=%s",
+                trace_id or "-",
+                role_name,
+            )
+            return response_dict, 200
+
+        except Exception as err:
+            logger.error("Emotional support routing error: %s", err, exc_info=True)
+            return None
 
     def _execute_fallback(
         self,
