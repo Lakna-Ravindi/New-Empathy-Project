@@ -28,7 +28,13 @@ class MongoCollectionStub:
 
     @staticmethod
     def matches(document, query):
-        return all(document.get(key) == value for key, value in query.items())
+        for key, value in query.items():
+            if isinstance(value, dict) and "$ne" in value:
+                if document.get(key) == value["$ne"]:
+                    return False
+            elif document.get(key) != value:
+                return False
+        return True
 
     def find_one(self, query):
         return next((doc.copy() for doc in self.documents if self.matches(doc, query)), None)
@@ -47,23 +53,37 @@ class MongoCollectionStub:
     def update_one(self, query, update, upsert=False, **_kwargs):
         document = next((doc for doc in self.documents if self.matches(doc, query)), None)
         if document is None and upsert:
-            document = {key: value for key, value in query.items()}
+            document = {
+                key: value for key, value in query.items()
+                if not isinstance(value, dict)
+            }
             self.documents.append(document)
         if document is None:
             return None
         for key, value in update.get("$inc", {}).items():
             document[key] = document.get(key, 0) + value
         document.update(update.get("$set", {}))
+        for key, value in update.get("$push", {}).items():
+            document.setdefault(key, []).append(value)
         for key, value in update.get("$setOnInsert", {}).items():
             document.setdefault(key, value)
+
+    def update_many(self, query, update, **_kwargs):
+        for document in self.documents:
+            if self.matches(document, query):
+                document.update(update.get("$set", {}))
 
     def count_documents(self, query):
         return sum(self.matches(document, query) for document in self.documents)
 
     def find_one_and_update(self, query, update, upsert=False, **_kwargs):
         document = next((doc for doc in self.documents if self.matches(doc, query)), None)
+        if document is None and not upsert:
+            return None
         self.update_one(query, update, upsert=upsert)
-        return document.copy() if document is not None else self.find_one(query)
+        if document is not None:
+            return document.copy()
+        return self.find_one({"student_id": query["student_id"]}) if "student_id" in query else None
 
 
 class MongoDatabaseStub:
@@ -329,12 +349,17 @@ def _screening_answers(red=False):
     }
 
 
-def test_screening_pass_restores_access_and_red_result_keeps_screening_required():
+def test_screening_pass_records_completion_and_requires_authorisation():
     original_store = server.safety_store
     original_assessment = server.assessment_store
-    store = SafetyStoreStub()
-    store.count = 3
-    store.screening_required = True
+    database = MongoDatabaseStub()
+    store = SafetyStore(database)
+    risk = detect_safety_risk("I want to kill myself.")
+    for index in range(3):
+        store.record_event("student-1", "I want to kill myself.", risk, f"req-{index}")
+    database["student_safety_status"].documents[0]["restriction_expires_at"] = (
+        datetime.now(timezone.utc) - timedelta(minutes=1)
+    )
     assessment = Mock()
     server.safety_store = store
     server.assessment_store = assessment
@@ -345,18 +370,26 @@ def test_screening_pass_restores_access_and_red_result_keeps_screening_required(
             server.g.student_id = "student-1"
             response, status = server.submit_safety_screening.__wrapped__()
         assert status == 200
-        assert response.get_json()["access_restored"] is True
-        assert store.screening_required is False
+        payload = response.get_json()
+        assert payload["access_restored"] is False
+        assert payload["screening_completed"] is True
+        assert payload["screening_required"] is False
+        assert payload["authorisation_status"] == "pending"
+        assert payload["access_restricted"] is True
 
-        store.screening_required = True
+        # Admin authorised resolution restores access
         with server.app.test_request_context(
-            "/api/safety/screening", method="POST", json=_screening_answers(red=True)
+            "/api/safety/resolve/student-1", method="POST", json={"notes": "Counsellor cleared"}
         ):
-            server.g.student_id = "student-1"
-            response, status = server.submit_safety_screening.__wrapped__()
-        assert status == 200
-        assert response.get_json()["access_restored"] is False
-        assert store.screening_required is True
+            server.g.user_id = "admin-1"
+            server.g.user_role = "admin"
+            res_response, res_status = server.resolve_safety_restriction.__wrapped__("student-1")
+        assert res_status == 200
+        res_payload = res_response.get_json()
+        assert res_payload["access_restored"] is True
+        assert res_payload["authorisation_status"] == "approved"
+        assert res_payload["access_restricted"] is False
+        assert res_payload["qualifying_event_count"] == 0
     finally:
         server.safety_store = original_store
         server.assessment_store = original_assessment
@@ -381,9 +414,14 @@ def test_safety_state_persists_across_store_reinitialization_and_expires():
     assert expired["restriction_active"] is False
     assert expired["screening_required"] is True
     restarted_store.save_screening_result("student-1", {"tier": "green"})
-    restored = restarted_store.get_status("student-1")
-    assert restored["restriction_active"] is False
-    assert restored["screening_required"] is False
+    pending = restarted_store.get_status("student-1")
+    assert pending["restriction_active"] is False
+    assert pending["screening_required"] is False
+    assert pending["screening_completed"] is True
+    assert pending["authorisation_status"] == "pending"
+    restored = restarted_store.resolve_restriction("student-1", authorised_by="admin-1")
+    assert restored["authorisation_status"] == "approved"
+    assert restored["qualifying_event_count"] == 0
 
 
 def test_counter_failure_reconciles_persisted_event():

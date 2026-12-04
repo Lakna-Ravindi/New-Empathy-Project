@@ -11,9 +11,19 @@ Classifies incoming student messages into actionable intent categories:
 
 from __future__ import annotations
 
+import logging
 import re
 from enum import Enum
 from typing import Any, Dict, Optional
+
+logger = logging.getLogger(__name__)
+
+
+def _preview_message(text: str, limit: int = 80) -> str:
+    cleaned = " ".join((text or "").split())
+    if len(cleaned) <= limit:
+        return cleaned
+    return f"{cleaned[:limit]}..."
 
 from agents.prompts.general_empathy_prompts import is_no_advice_requested
 from learning.pedagogical_controller import (
@@ -72,19 +82,44 @@ class AgentRouter:
         return False
 
     @staticmethod
-    def classify_intent(message: str, state: Optional[Any] = None) -> Dict[str, Any]:
+    def classify_intent(
+        message: str,
+        state: Optional[Any] = None,
+        trace_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """Classifies student utterance into intent, emotion, and target agent route."""
         text = (message or "").strip()
         cleaned = normalize_text(text)
 
+        def _finalize(result: Dict[str, Any]) -> Dict[str, Any]:
+            route = result.get("route_target")
+            if route == "greeting":
+                category = "greeting"
+            elif route == "emotional_support_agent":
+                category = "general_empathy"
+            else:
+                category = "seek_learning"
+            logger.debug(
+                "[CHATBOT_TRACE] ROUTER_RESULT trace_id=%s message=%r intent=%s route_target=%s category=%s detected_emotion=%s confidence=%s has_seek_concept=%s",
+                trace_id or "-",
+                _preview_message(text),
+                result.get("intent"),
+                route,
+                category,
+                result.get("detected_emotion"),
+                result.get("confidence"),
+                result.get("has_seek_concept"),
+            )
+            return result
+
         # 1. Check for greeting
         if AgentRouter.is_greeting(text):
-            return {
+            return _finalize({
                 "intent": StudentIntent.GREETING.value,
                 "detected_emotion": "calm",
                 "route_target": "greeting",
                 "confidence": 1.0,
-            }
+            })
 
         # 2. Extract emotion and meaningful terms
         detected_emotion = detect_emotion(text)
@@ -135,6 +170,18 @@ class AgentRouter:
             )
         )
 
+        # Semantic curriculum check (covers SEEK topics not in legacy keyword lists, e.g. in-group bias, sympathetic joy)
+        if not has_no_advice and (not curriculum_query or not has_seek_concept):
+            try:
+                from learning.semantic_intent import identify_seek_intent
+                sem_intent = identify_seek_intent(text, use_gemini=False)
+                if sem_intent.get("status") == "learning_path_selected":
+                    if sem_intent.get("intent_type") in {"seek_learning", "mixed_support_and_learning"} and float(sem_intent.get("confidence") or 0.0) >= 0.58:
+                        has_seek_concept = True
+                        curriculum_query = True
+            except Exception as sem_err:
+                logger.debug("Router semantic intent check skipped: %s", sem_err)
+
         # Context-aware state evaluation
         if state is not None:
             stage = getattr(state, "current_learning_stage", None)
@@ -155,53 +202,53 @@ class AgentRouter:
 
             # If student is in tutoring/assessment and answers a quick check
             elif stage_val in {"tutoring", "assessment"} and cleaned in {"true", "false", "yes", "no", "a", "b", "c", "d"}:
-                return {
+                return _finalize({
                     "intent": StudentIntent.PRACTICE_CHECK.value,
                     "detected_emotion": detected_emotion,
                     "route_target": "tutor_agent",
                     "has_seek_concept": True,
                     "confidence": 0.98,
-                }
+                })
 
         # 3. Routing heuristic
         if has_no_advice:
-            return {
+            return _finalize({
                 "intent": StudentIntent.EMOTIONAL_DISTRESS.value,
                 "detected_emotion": detected_emotion,
                 "route_target": "emotional_support_agent",
                 "has_seek_concept": has_seek_concept,
                 "confidence": 0.95,
-            }
+            })
         elif has_distress and curriculum_query:
             # Dual intent: distress + learning readiness -> support intro with tutorial
-            return {
+            return _finalize({
                 "intent": StudentIntent.EMOTIONAL_DISTRESS.value,
                 "detected_emotion": detected_emotion,
                 "route_target": "support_then_tutor",
                 "has_seek_concept": has_seek_concept,
                 "confidence": 0.85,
-            }
+            })
         elif has_distress:
-            return {
+            return _finalize({
                 "intent": StudentIntent.EMOTIONAL_DISTRESS.value,
                 "detected_emotion": detected_emotion,
                 "route_target": "emotional_support_agent",
                 "has_seek_concept": has_seek_concept,
                 "confidence": 0.9,
-            }
+            })
         elif curriculum_query:
-            return {
+            return _finalize({
                 "intent": StudentIntent.CURRICULUM_INQUIRY.value,
                 "detected_emotion": detected_emotion,
                 "route_target": "tutor_agent",
                 "has_seek_concept": has_seek_concept,
                 "confidence": 0.95,
-            }
+            })
         else:
-            return {
+            return _finalize({
                 "intent": StudentIntent.GENERAL_CHAT.value,
                 "detected_emotion": detected_emotion,
                 "route_target": "emotional_support_agent",
                 "has_seek_concept": False,
                 "confidence": 0.75,
-            }
+            })

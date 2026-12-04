@@ -57,13 +57,14 @@ class LearningPlannerInput:
 @dataclass
 class LearningPlannerOutput:
     """Structured output for LearningPlannerAgent."""
-    skill: Dict[str, Any]
-    learning_objective: Dict[str, Any]
+    skill: Optional[Dict[str, Any]]
+    learning_objective: Optional[Dict[str, Any]]
     recommended_activity: Optional[Dict[str, Any]]
     relevant_chunks: List[Dict[str, Any]]
     recommended_next_action: str
     detected_emotion: str
     pending_objectives_count: int
+    status: str = "learning_path_selected"
     metadata: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
@@ -75,6 +76,7 @@ class LearningPlannerOutput:
             "recommended_next_action": self.recommended_next_action,
             "detected_emotion": self.detected_emotion,
             "pending_objectives_count": self.pending_objectives_count,
+            "status": self.status,
             "metadata": self.metadata,
         }
 
@@ -97,6 +99,7 @@ class LearningPlannerAgent(BaseAgent):
         self,
         input_data: LearningPlannerInput,
         state: Optional[AgentState] = None,
+        trace_id: Optional[str] = None,
     ) -> LearningPlannerOutput:
         """Executes curriculum planning and objective selection."""
         if not isinstance(input_data, LearningPlannerInput):
@@ -108,6 +111,14 @@ class LearningPlannerAgent(BaseAgent):
         question = (input_data.student_question or "").strip()
         if not question:
             raise AgentExecutionError("student_question cannot be empty.")
+
+        q_preview = question if len(question) <= 80 else f"{question[:80]}..."
+        logger.debug(
+            "[CHATBOT_TRACE] PLANNER_STARTED trace_id=%s current_skill_id=%s question=%r",
+            trace_id or "-",
+            input_data.current_skill_id,
+            q_preview,
+        )
 
         # Update state stage if provided
         if state:
@@ -146,13 +157,60 @@ class LearningPlannerAgent(BaseAgent):
         try:
             kb = get_knowledge_base()
             prog_struct = get_progress_structure()
-            km = get_keyword_skill_map()
             decision = process_student_question(
                 question,
                 kb,
-                highlighted_keywords=km,
                 progress_structure=prog_struct,
+                use_semantic_intent=True,
             )
+            if decision and decision.get("status") == "no_match":
+                logger.debug(
+                    "[CHATBOT_TRACE] PLANNER_RESULT trace_id=%s status=%s skill_id=%s objective_id=%s next_action=%s",
+                    trace_id or "-",
+                    "no_match",
+                    None,
+                    None,
+                    "no_match",
+                )
+                return LearningPlannerOutput(
+                    skill=None,
+                    learning_objective=None,
+                    recommended_activity=None,
+                    relevant_chunks=[],
+                    recommended_next_action="no_match",
+                    detected_emotion=detected_emotion,
+                    pending_objectives_count=len(pending_objectives),
+                    status="no_match",
+                    metadata={
+                        "overall_completed_percentage": student_progress.get("overall_completed_percentage", 0),
+                        "intent_classification": decision.get("intent_classification"),
+                    },
+                )
+            if decision and decision.get("status") == "clarification_needed":
+                logger.debug(
+                    "[CHATBOT_TRACE] PLANNER_RESULT trace_id=%s status=%s skill_id=%s objective_id=%s next_action=%s",
+                    trace_id or "-",
+                    "clarification_needed",
+                    None,
+                    None,
+                    "clarify_intent",
+                )
+                return LearningPlannerOutput(
+                    skill=None,
+                    learning_objective=None,
+                    recommended_activity=None,
+                    relevant_chunks=[],
+                    recommended_next_action="clarify_intent",
+                    detected_emotion=detected_emotion,
+                    pending_objectives_count=len(pending_objectives),
+                    status="clarification_needed",
+                    metadata={
+                        "overall_completed_percentage": student_progress.get("overall_completed_percentage", 0),
+                        "clarification_question": decision.get("message"),
+                        "alternative_skill_ids": decision.get("alternative_skill_ids", []),
+                        "intent_classification": decision.get("intent_classification"),
+                    },
+                )
             if decision and decision.get("status") == "learning_path_selected":
                 skill_info = decision.get("skill") or {}
                 obj_info = decision.get("learning_objective") or {}
@@ -166,40 +224,10 @@ class LearningPlannerAgent(BaseAgent):
                     matched_skill_id = s_id
                     matched_skill_title = skill_info.get("title", "")
                 if o_id in ALL_CANONICAL_OBJECTIVE_IDS:
-                    canonical_o_id = OBJECTIVE_CANONICAL_MAP.get(o_id, o_id)
-                    matched_objective_id = canonical_o_id
+                    matched_objective_id = o_id
                 activity = decision.get("recommended_activity")
         except Exception as proc_err:
             logger.debug("process_student_question in planner encountered an issue: %s", proc_err)
-
-        # Validate decision against student question concepts and curriculum evidence
-        normalized_q = question.lower().replace("-", " ")
-        if matched_skill_id:
-            if (
-                "empathy" in normalized_q
-                and "self compassion" not in normalized_q
-                and matched_skill_id != "skill_07"
-            ):
-                logger.warning(
-                    "Planner detected skill mismatch: empathy question assigned to %s; correcting to skill_07.",
-                    matched_skill_id,
-                )
-                matched_skill_id = "skill_07"
-                matched_objective_id = "obj_07_01"
-                matched_skill_title = "Skill 7: Empathic Concern"
-                activity = None
-            elif (
-                ("self compassion" in normalized_q or "self-compassion" in normalized_q)
-                and matched_skill_id != "skill_04"
-            ):
-                logger.warning(
-                    "Planner detected skill mismatch: self-compassion question assigned to %s; correcting to skill_04.",
-                    matched_skill_id,
-                )
-                matched_skill_id = "skill_04"
-                matched_objective_id = "obj_04_04"
-                matched_skill_title = "Skill 4: Self-Compassion"
-                activity = None
 
         if not matched_skill_id or not matched_objective_id:
             try:
@@ -271,7 +299,7 @@ class LearningPlannerAgent(BaseAgent):
         if not target_skill_title:
             target_skill_title = active_skill_info.get("title", "")
 
-        # 4. Retrieve relevant SEEK chunks and approved activity via controlled tools
+        # 4. Retrieve relevant SEEK chunks and approved activity strictly within selected skill & objective
         relevant_chunks = self.call_tool(
             "retrieve_approved_seek_content",
             query=question,
@@ -279,14 +307,11 @@ class LearningPlannerAgent(BaseAgent):
             objective_id=target_objective_id,
             limit=5,
         )
-
-        if not relevant_chunks:
-            # Fallback to unconstrained retrieval within approved curriculum
-            relevant_chunks = self.call_tool(
-                "retrieve_approved_seek_content",
-                query=question,
-                limit=5,
-            )
+        # Validate that all returned chunks belong to target_skill_id
+        relevant_chunks = [
+            c for c in (relevant_chunks or [])
+            if c.get("skill_id") == target_skill_id
+        ]
 
         if not activity:
             try:
@@ -297,6 +322,22 @@ class LearningPlannerAgent(BaseAgent):
                 )
             except Exception as err:
                 logger.debug("Planner did not locate specific activity: %s", err)
+        elif isinstance(activity, dict) and (
+            activity.get("scenario") is None
+            or activity.get("options") is None
+            or activity.get("instructions") is None
+        ):
+            try:
+                enriched = self.call_tool(
+                    "get_learning_activity",
+                    skill_id=target_skill_id,
+                    objective_id=target_objective_id,
+                    activity_id=activity.get("id"),
+                )
+                if isinstance(enriched, dict):
+                    activity = {**enriched, **{k: v for k, v in activity.items() if v is not None}}
+            except Exception as err:
+                logger.debug("Planner could not enrich activity %s: %s", activity.get("id"), err)
 
         recommended_action = (
             "proceed_to_activity" if activity else "introduce_concept_and_check"
@@ -325,5 +366,16 @@ class LearningPlannerAgent(BaseAgent):
             state.recommended_next_action = {"action": recommended_action}
             state.metadata["recommended_activity"] = activity
             state.metadata["detected_terms"] = sorted(get_terms(question))
+
+        logger.debug(
+            "[CHATBOT_TRACE] PLANNER_RESULT trace_id=%s status=%s skill_id=%s objective_id=%s activity_id=%s chunks=%d next_action=%s",
+            trace_id or "-",
+            output.status,
+            target_skill_id,
+            target_objective_id,
+            (activity or {}).get("id") if isinstance(activity, dict) else None,
+            len(relevant_chunks),
+            recommended_action,
+        )
 
         return output

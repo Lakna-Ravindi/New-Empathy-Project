@@ -225,7 +225,9 @@ class ProgressService:
             item_type = str(item.get("type") or "").lower()
             if item_type in {"activity", "practice", "reflection"}:
                 activity_item_ids.append(item_id)
-            elif item_type in {"quiz", "assessment"}:
+            elif item_type in {"quiz", "assessment"} and (
+                item.get("questions") is None or len(item.get("questions")) > 0
+            ):
                 quiz_passing_scores[item_id] = (
                     ProgressService.DEFAULT_QUIZ_PASSING_SCORE
                 )
@@ -240,9 +242,15 @@ class ProgressService:
         requirements = cls.completion_requirements(objective)
         completed_item_ids = set(completed_item_ids or [])
         quiz_scores = quiz_scores or {}
-        activity_completed = any(
-            item_id in completed_item_ids
-            for item_id in requirements["activity_item_ids"]
+        has_activities = bool(requirements["activity_item_ids"])
+        has_quizzes = bool(requirements["quiz_passing_scores"])
+        activity_completed = (
+            any(
+                item_id in completed_item_ids
+                for item_id in requirements["activity_item_ids"]
+            )
+            if has_activities
+            else has_quizzes
         )
         passed_quiz_ids = {
             item_id
@@ -252,7 +260,7 @@ class ProgressService:
             and not isinstance(quiz_scores.get(item_id), bool)
             and quiz_scores[item_id] >= passing_score
         }
-        quiz_passed = bool(passed_quiz_ids)
+        quiz_passed = bool(passed_quiz_ids) if has_quizzes else has_activities
         progress_item_ids = {
             item.get("item_id")
             for item in objective.get("items", [])

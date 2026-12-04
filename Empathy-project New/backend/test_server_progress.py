@@ -781,7 +781,7 @@ def test_skill_four_complete_action_receives_authored_activity_metadata():
         server.progress_service.get_structure(),
     )
 
-    assert context["skill"]["id"] in {"node_0213", "node_0147"}
+    assert context["skill"]["skill_id"] == "skill_04"
     assert context["learning_objective"]["objective_id"] == "obj_04_01"
     assert context["recommended_activity"]["id"] == "activity_04_01"
 

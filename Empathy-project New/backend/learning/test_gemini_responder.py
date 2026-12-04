@@ -420,6 +420,63 @@ class GeminiResponderTests(unittest.TestCase):
         self.assertIsNone(result["steps"][2]["activity"])
         self.assertEqual(client_class.return_value.models.generate_content.call_count, 3)
 
+    def test_step4_short_lead_in_without_trailing_punctuation_is_accepted(self):
+        from learning.gemini_responder import _parse_response
+        payload = json.dumps({
+            "answer": "The Kind and Firm dialogue shows how compassion pairs care with boundaries.",
+            "suggested_questions": [
+                "How does Tharushi respond to Kasun?",
+                "Why is compassion not a weakness?",
+                "What does it mean to be kind and firm?",
+            ],
+            "steps": [
+                {"step": 1, "type": "direct_answer", "content": "Setting boundaries can still be compassionate."},
+                {"step": 2, "type": "learning_objective", "content": "Compassion is not passivity."},
+                {"step": 3, "type": "activity", "content": "Review the Kind and Firm dialogue.", "activity": None},
+                {
+                    "step": 4,
+                    "type": "practice_check",
+                    "content": "Check your understanding of the Kind and Firm dialogue",
+                    "question_type": "true_false",
+                    "question": "Being kind and firm means caring for someone while still holding fair boundaries.",
+                    "options": ["True", "False"],
+                    "correct_answer": True,
+                },
+            ],
+        })
+        parsed = _parse_response(payload, selected_activity=None, allow_empty_suggestions=True)
+        self.assertEqual(
+            parsed["steps"][3]["content"],
+            "Check your understanding of the Kind and Firm dialogue.",
+        )
+
+    def test_step4_genuinely_truncated_lead_in_still_raises(self):
+        from learning.gemini_responder import _parse_response
+        payload = json.dumps({
+            "answer": "The Kind and Firm dialogue shows how compassion pairs care with boundaries.",
+            "suggested_questions": [
+                "How does Tharushi respond?",
+                "Why is compassion not a weakness?",
+                "What does it mean to be kind and firm?",
+            ],
+            "steps": [
+                {"step": 1, "type": "direct_answer", "content": "Setting boundaries can still be compassionate."},
+                {"step": 2, "type": "learning_objective", "content": "Compassion is not passivity."},
+                {"step": 3, "type": "activity", "content": "Review the dialogue.", "activity": None},
+                {
+                    "step": 4,
+                    "type": "practice_check",
+                    "content": "Check your understanding of the",
+                    "question_type": "true_false",
+                    "question": "Being kind and firm means caring for someone while still holding fair boundaries.",
+                    "options": ["True", "False"],
+                    "correct_answer": True,
+                },
+            ],
+        })
+        with self.assertRaises(ValueError):
+            _parse_response(payload, selected_activity=None, allow_empty_suggestions=True)
+
 
 if __name__ == "__main__":
     unittest.main()

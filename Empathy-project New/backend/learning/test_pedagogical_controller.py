@@ -353,9 +353,10 @@ class PedagogicalControllerTests(unittest.TestCase):
             self.knowledge_base,
             self.keyword_map,
         )
-        skill_ids = {item["skill"]["id"] for item in context["matched_skills"]}
-        self.assertTrue(any(sid in {"node_0001", "node_0004"} for sid in skill_ids))
-        self.assertTrue(any(sid in {"node_0147", "node_0407", "node_0213", "node_0454"} for sid in skill_ids))
+        canonical_skill_ids = {item["skill"]["skill_id"] for item in context["matched_skills"]}
+        self.assertIn("skill_07", canonical_skill_ids)
+        self.assertIn("skill_08", canonical_skill_ids)
+        self.assertNotIn("skill_01", canonical_skill_ids)
         self.assertIn("compassion", context["detected_keywords"])
 
     def test_direct_keywords_are_separate_from_alias_expansion(self):
@@ -710,6 +711,95 @@ class PedagogicalControllerTests(unittest.TestCase):
             ],
             next_objective["objective_id"],
         )
+
+
+class Phase2SkillIdentificationRegressionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.knowledge_base = load_fixture("knowledge_base.json")
+        cls.keyword_map = load_fixture("keyword_skill_map.json")
+        cls.progress_structure = load_fixture("progress_structure.json")
+
+    def test_phase2_curriculum_skill_identification(self):
+        cases = [
+            ("What is emotional awareness?", "skill_03"),
+            ("How can I develop emotional awareness?", "skill_03"),
+            ("What is ethical mindfulness?", "skill_02"),
+            ("How can I practise mindfulness?", "skill_02"),
+            ("How can I practise compassion?", "skill_08"),
+            ("What is self-compassion?", "skill_04"),
+            ("What is impartiality?", "skill_05"),
+            ("Why should I treat people equally?", "skill_05"),
+            ("What is forgiveness and gratitude?", "skill_06"),
+            ("How can I show empathic concern?", "skill_07"),
+        ]
+        for query, expected_skill in cases:
+            with self.subTest(query=query):
+                decision = process_student_question(
+                    query,
+                    self.knowledge_base,
+                    self.keyword_map,
+                    progress_structure=self.progress_structure,
+                )
+                self.assertEqual(decision["status"], "learning_path_selected")
+                self.assertEqual(decision["skill"]["skill_id"], expected_skill)
+
+    def test_phase2_router_and_mixed_intent_scenarios(self):
+        from agents.router import AgentRouter
+
+        r_stress = AgentRouter.classify_intent("I am stressed about my exams.")
+        self.assertEqual(r_stress["route_target"], "emotional_support_agent")
+
+        r_listen = AgentRouter.classify_intent("I just want someone to listen.")
+        self.assertEqual(r_listen["route_target"], "emotional_support_agent")
+
+        r_equal = AgentRouter.classify_intent("Why should I treat people equally?")
+        self.assertEqual(r_equal["route_target"], "tutor_agent")
+
+        r_mixed = AgentRouter.classify_intent(
+            "I am stressed about exams. What is self-compassion?"
+        )
+        self.assertEqual(r_mixed["route_target"], "support_then_tutor")
+        decision = process_student_question(
+            "I am stressed about exams. What is self-compassion?",
+            self.knowledge_base,
+            self.keyword_map,
+            progress_structure=self.progress_structure,
+        )
+        self.assertEqual(decision["skill"]["skill_id"], "skill_04")
+
+    def test_ambiguous_tied_skills_return_clarification_instead_of_alphabetical_tiebreak(self):
+        decision = process_student_question(
+            "Tell me about in-group bias.",
+            self.knowledge_base,
+            [
+                {
+                    "keyword": "In-Group Bias",
+                    "mapping_status": "review",
+                    "concept_role": "supporting",
+                    "source_node_id": "node_0427",
+                    "source_node_type": "content",
+                    "source_node_title": "1. In-Group Bias:",
+                    "skill_id": "skill_07",
+                    "skill": "Skill 7: Empathic Concern",
+                    "objective_id": "obj_07_03",
+                },
+                {
+                    "keyword": "In-Group Bias",
+                    "mapping_status": "review",
+                    "concept_role": "supporting",
+                    "source_node_id": "node_0470",
+                    "source_node_type": "content",
+                    "source_node_title": "3. In-Group Bias:",
+                    "skill_id": "skill_08",
+                    "skill": "Skill 8: Compassion",
+                    "objective_id": "obj_08_05",
+                },
+            ],
+            progress_structure=self.progress_structure,
+        )
+        self.assertEqual(decision["status"], "no_match")
+        self.assertTrue(decision.get("clarification_needed"))
 
 
 if __name__ == "__main__":
