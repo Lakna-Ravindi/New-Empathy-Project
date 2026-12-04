@@ -796,9 +796,10 @@ class LearningStore:
                         "completed_objective_ids"
                     ].append(objective_id)
 
-            progress[
-                "next_recommended_learning_objective"
-            ] = next_objective
+            if next_objective is not None:
+                progress[
+                    "next_recommended_learning_objective"
+                ] = next_objective
 
             progress["updated_at"] = now
 
@@ -928,18 +929,28 @@ class LearningStore:
     def _objective_requirements_met(requirements, completed_item_ids, quiz_scores):
         completed_item_ids = set(completed_item_ids or [])
         quiz_scores = quiz_scores or {}
-        activity_completed = any(
-            item_id in completed_item_ids
-            for item_id in requirements.get("activity_item_ids", [])
+        activity_item_ids = requirements.get("activity_item_ids", [])
+        quiz_passing_scores = requirements.get("quiz_passing_scores", {})
+        has_activities = bool(activity_item_ids)
+        has_quizzes = bool(quiz_passing_scores)
+        activity_completed = (
+            any(
+                item_id in completed_item_ids
+                for item_id in activity_item_ids
+            )
+            if has_activities
+            else has_quizzes
         )
-        quiz_passed = any(
-            item_id in completed_item_ids
-            and isinstance(quiz_scores.get(item_id), (int, float))
-            and not isinstance(quiz_scores.get(item_id), bool)
-            and quiz_scores[item_id] >= required_score
-            for item_id, required_score in requirements.get(
-                "quiz_passing_scores", {}
-            ).items()
+        quiz_passed = (
+            any(
+                item_id in completed_item_ids
+                and isinstance(quiz_scores.get(item_id), (int, float))
+                and not isinstance(quiz_scores.get(item_id), bool)
+                and quiz_scores[item_id] >= required_score
+                for item_id, required_score in quiz_passing_scores.items()
+            )
+            if has_quizzes
+            else has_activities
         )
         return activity_completed and quiz_passed
 
@@ -1072,9 +1083,10 @@ class LearningStore:
                     "completed_objective_ids"
                 ].append(objective_id)
 
-            progress[
-                "next_recommended_learning_objective"
-            ] = next_objective
+            if next_objective is not None:
+                progress[
+                    "next_recommended_learning_objective"
+                ] = next_objective
 
             progress["updated_at"] = now
 

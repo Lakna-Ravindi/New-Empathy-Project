@@ -85,25 +85,39 @@ WORD_FORM_NORMALIZATIONS = {
     "emotions": "emotion",
     "feelings": "feeling",
     "managing": "manage",
+    "practise": "practice",
+    "practising": "practice",
+    "practicing": "practice",
+    "equally": "equal",
+    "equality": "equal",
+    "treating": "treat",
 }
 
 MEANINGFUL_CONCEPTS = {
     "anxiety", "anxious", "anger", "angry", "calm", "compassion", "compassionate",
-    "dysregulation", "emotional", "emotion", "emotions", "empathy", "forgiveness", "forgive", "forgiving", "forgives", "forgiven",
-    "grounding", "mindfulness", "regulation", "resilient", "self",
+    "dysregulation", "emotional", "emotion", "emotions", "empathy", "empathic", "concern",
+    "forgiveness", "forgive", "forgiving", "forgives", "forgiven",
+    "grounding", "resourcing", "mindfulness", "regulation", "resilient", "self",
     "stress", "tracking", "spark", "forest", "fire", "thoughts",
-    "awareness", "attention", "heedfulness", "sensations",
-    "affective", "cognitive",
-    "parasympathetic", "suffering", "happiness", "body", "literacy",
+    "awareness", "attention", "stability", "heedfulness", "sensations", "metacognitive",
+    "affective", "cognitive", "contagion", "distress",
+    "parasympathetic", "sympathetic", "nervous", "system",
+    "suffering", "happiness", "body", "literacy",
     "mental", "states", "beneficial", "harmful", "afflictive",
-    "impartiality", "bias", "gratitude", "naikan", "joy",
+    "impartiality", "bias", "prejudice", "stereotypes", "essentialism",
+    "equal", "fair", "fairness", "treat",
+    "gratitude", "trait", "naikan", "interdependence", "joy",
     "humanity", "humankind", "human", "stuck", "puppy", "wandering",
     "filtering", "impulse", "impulsive", "common",
     "manage", "feeling", "feelings", "sympathy", "sympathetic",
+    "thinking", "traps", "hedonic", "treadmill", "unrealistic", "expectations",
+    "superiority", "inferiority", "perfectionism", "worldly", "concerns",
+    "reductive", "attribution", "noticing", "agency", "wishing", "aspiring", "engaged",
 }
 
 EXPLICIT_CONCEPT_PHRASES = {
     "emotional regulation",
+    "emotional awareness",
     "resilient zone",
     "stuck on high",
     "stuck on low",
@@ -111,26 +125,44 @@ EXPLICIT_CONCEPT_PHRASES = {
     "body literacy",
     "self compassion",
     "beneficial mental states",
+    "harmful mental states",
     "ethical mindfulness",
+    "attention stability",
+    "metacognitive awareness",
     "common humanity",
+    "in group bias",
+    "out group bias",
     "human beings",
     "share in common",
     "shared human",
     "shared experiences",
     "empathic concern",
+    "empathic distress",
+    "emotional contagion",
     "cognitive empathy",
     "affective empathy",
     "sympathetic joy",
     "naikan practice",
+    "trait gratitude",
     "playful puppy",
     "wandering mind",
     "selective filtering",
+    "spark to forest fire",
     "space between",
     "forgiveness",
+    "thinking traps",
+    "hedonic treadmill",
+    "unrealistic expectations",
+    "eight worldly concerns",
     "three components of compassion",
     "components of compassion",
     "three levels of compassion",
     "levels of compassion",
+    "wishing compassion",
+    "aspiring compassion",
+    "engaged compassion",
+    "sense of agency",
+    "noticing suffering",
     "manage my emotions",
     "manage emotions",
     "understand another person's feelings",
@@ -221,8 +253,16 @@ def score_text(text, query_terms):
     return len(exact_matches.union(related_matches))
 
 
+CONCEPT_ROLE_WEIGHTS = {
+    "primary": 200,
+    "supporting": 60,
+    "related": 20,
+    "incidental": 0,
+}
+
+
 def keyword_match_score(keyword, question, detected_terms, query_terms):
-    """Score a mapping keyword without making every alias an exact match."""
+    """Score a mapping keyword, prioritizing multi-word exact concept matches."""
     keyword_text = normalize_keyword(keyword)
     keyword_terms = get_terms(keyword_text)
     question_terms = get_terms(question)
@@ -245,20 +285,30 @@ def keyword_match_score(keyword, question, detected_terms, query_terms):
     if not direct_match and not expanded_match and not partial_concept_match:
         return 0
 
-    score = len(keyword_terms.intersection(detected_terms)) * 100
-    if partial_concept_match and not direct_match:
+    if direct_match:
+        # Multi-word explicit concepts (e.g. "emotional awareness") outrank
+        # generic single-word concepts (e.g. "awareness").
+        per_term_weight = 150 if len(keyword_terms) >= 2 else 100
+        score = len(keyword_terms.intersection(detected_terms)) * per_term_weight
+    elif partial_concept_match:
         score = len(direct_concepts) * 80
+    else:
+        score = 0
     if expanded_match and not direct_match:
         score += len(keyword_terms.intersection(query_terms)) * 10
     return score
 
 
-def is_relevant_mapping_keyword(keyword, source_node_type=None):
+def is_relevant_mapping_keyword(keyword, source_node_type=None, concept_role=None):
     """Reject extracted content sentences masquerading as mapping keywords."""
     normalized_keyword = normalize_keyword(keyword)
     terms = get_terms(keyword)
     meaningful_terms = terms.intersection(MEANINGFUL_CONCEPTS)
-    if not meaningful_terms or len(terms) > 4:
+    if not meaningful_terms or len(terms) > 5:
+        return False
+    if concept_role in CONCEPT_ROLE_WEIGHTS:
+        return True
+    if len(terms) > 4:
         return False
     if len(terms) == 1:
         return True
@@ -281,7 +331,11 @@ def find_skill_mapping(question, keyword_skill_map):
     seen = set()
 
     for item in keyword_skill_map:
-        if item.get("mapping_status") != "mapped":
+        concept_role = item.get("concept_role")
+        # Incidental mentions must never determine the primary learning skill.
+        if concept_role == "incidental":
+            continue
+        if item.get("mapping_status") != "mapped" and concept_role not in {"supporting", "related"}:
             continue
 
         score = keyword_match_score(
@@ -297,6 +351,7 @@ def find_skill_mapping(question, keyword_skill_map):
         if not is_relevant_mapping_keyword(
             normalized_keyword,
             item.get("source_node_type"),
+            concept_role=concept_role,
         ):
             continue
         key = (
@@ -310,9 +365,14 @@ def find_skill_mapping(question, keyword_skill_map):
         seen.add(key)
         mapping = dict(item)
         mapping["keyword"] = normalized_keyword
-        mapping["_relevance_score"] = score + score_text(
-            f"{item.get('source_node_title', '')} {item.get('skill', '')}",
-            query_terms,
+        role_bonus = CONCEPT_ROLE_WEIGHTS.get(concept_role, 100 if item.get("mapping_status") == "mapped" else 0)
+        mapping["_relevance_score"] = (
+            score
+            + role_bonus
+            + score_text(
+                f"{item.get('source_node_title', '')} {item.get('skill', '')}",
+                query_terms,
+            )
         )
         mappings.append(mapping)
 
@@ -705,6 +765,11 @@ def rank_learning_objectives(
                 and objective_id == "obj_02_02"
             ):
                 score += 40
+            if (
+                ("equal" in query_terms or "impartiality" in query_terms or "fairness" in query_terms)
+                and objective_id == "obj_05_02"
+            ):
+                score += 40
             return score
 
         return sorted(
@@ -928,6 +993,32 @@ def node_summary(node):
             summary["title"] = summary["content"]
     if node.get("interaction_type"):
         summary["interaction_type"] = node["interaction_type"]
+    if node.get("type") in {"practice", "activity", "reflection"}:
+        for field in (
+            "activity_mode",
+            "scenario",
+            "instructions",
+            "options",
+            "best_answer",
+            "feedback",
+            "duration",
+            "buckets",
+            "items",
+            "self_categorize",
+            "body_parts",
+            "sensations",
+            "categories",
+            "example_note",
+            "steps",
+            "prompts",
+            "dialogue_lines",
+            "breakdown_rows",
+            "components",
+            "statements",
+            "question",
+        ):
+            if node.get(field) is not None:
+                summary[field] = node[field]
     return summary
 
 
@@ -1124,9 +1215,15 @@ def _direct_skill_groups(question, knowledge_base, highlighted_keywords=None):
             score += 150
         if curr_skill_id == "skill_02" and any(p in normalized_question for p in ["puppy", "wandering mind", "playful puppy"]):
             score += 150
-        if curr_skill_id == "skill_03" and any(p in normalized_question for p in ["selective filtering", "filtering", "space between"]):
+        if curr_skill_id == "skill_03" and (
+            "emotional awareness" in normalized_question
+            or any(p in normalized_question for p in ["selective filtering", "filtering", "space between"])
+        ):
             score += 150
-        if curr_skill_id == "skill_05" and any(p in normalized_question for p in ["common humanity", "share in common", "human beings", "all human", "impartiality", "in group out group", "in-group"]):
+        if curr_skill_id == "skill_05" and (
+            any(p in normalized_question for p in ["common humanity", "share in common", "human beings", "all human", "impartiality", "in group out group", "in-group", "treat people equally", "treat everyone identically", "fairness"])
+            or "equal" in query_terms
+        ):
             score += 150
         if query_terms and query_terms.issubset(get_terms(chapter.get("title", ""))):
             score += 50
@@ -1264,7 +1361,21 @@ def _filter_skill_groups_by_query_intent(groups, normalized_question, knowledge_
         ]
         if matched:
             return matched
-    elif any(p in normalized_question for p in ["common humanity", "share in common", "human beings", "all human", "impartiality"]):
+    elif "emotional awareness" in normalized_question:
+        matched = [
+            g for g in groups
+            if curriculum_skill_id(g.get("skill_id"), knowledge_base, nodes_by_id) == "skill_03"
+        ]
+        if matched:
+            return matched
+    elif "ethical mindfulness" in normalized_question:
+        matched = [
+            g for g in groups
+            if curriculum_skill_id(g.get("skill_id"), knowledge_base, nodes_by_id) == "skill_02"
+        ]
+        if matched:
+            return matched
+    elif any(p in normalized_question for p in ["common humanity", "share in common", "human beings", "all human", "impartiality", "treat people equally", "treat everyone identically"]):
         matched = [
             g for g in groups
             if curriculum_skill_id(g.get("skill_id"), knowledge_base, nodes_by_id) == "skill_05"
@@ -1280,12 +1391,13 @@ def process_student_question(
     knowledge_base,
     highlighted_keywords=None,
     progress_structure=None,
+    use_semantic_intent=False,
 ):
     """
     Main Pedagogical Controller function.
 
     Student question
-      → identify keywords / skill
+      → identify intent / skill (semantic intent when use_semantic_intent=True)
       → select learning objective
       → select activity
       → return a structured learning decision
@@ -1296,6 +1408,172 @@ def process_student_question(
         for node in knowledge_base
         if node.get("id")
     }
+
+    has_canonical_seek_kb = any(
+        isinstance(node, dict)
+        and node.get("type") == "chapter"
+        and node.get("skill_id") in CANONICAL_OBJECTIVE_IDS
+        for node in knowledge_base
+    )
+    if use_semantic_intent and has_canonical_seek_kb:
+        from learning.semantic_intent import identify_seek_intent
+
+        intent_result = identify_seek_intent(
+            question,
+            knowledge_base=knowledge_base,
+        )
+        intent_status = intent_result.get("status")
+        if intent_status == "no_match":
+            return {
+                "status": "no_match",
+                "student_question": question,
+                "intent_type": intent_result.get("intent_type"),
+                "learning_objective": None,
+                "recommended_activity": None,
+                "question_relevant_content": [],
+                "recommendations": [],
+                "intent_classification": intent_result,
+                "message": (
+                    "I could not find approved SEEK content that addresses that "
+                    "question. Please ask about a related learning topic."
+                ),
+            }
+        if intent_status == "clarification_needed":
+            return {
+                "status": "clarification_needed",
+                "clarification_needed": True,
+                "student_question": question,
+                "intent_type": intent_result.get("intent_type"),
+                "learning_objective": None,
+                "recommended_activity": None,
+                "question_relevant_content": [],
+                "recommendations": [],
+                "alternative_skill_ids": intent_result.get("alternative_skill_ids", []),
+                "intent_classification": intent_result,
+                "message": intent_result.get("clarification_question") or (
+                    "Could you clarify which SEEK skill you would like to learn about?"
+                ),
+            }
+
+        selected_skill_id = intent_result.get("selected_skill_id")
+        selected_objective_id = intent_result.get("selected_objective_id")
+        if (
+            selected_skill_id in CANONICAL_OBJECTIVE_IDS
+            and selected_objective_id
+            and selected_objective_id in set(CANONICAL_OBJECTIVE_IDS[selected_skill_id].values())
+        ):
+            chapter_node = next(
+                (
+                    node for node in knowledge_base
+                    if node.get("type") == "chapter" and node.get("skill_id") == selected_skill_id
+                ),
+                None,
+            )
+            chapter_id = chapter_node["id"] if chapter_node else selected_skill_id
+            skill_title = (chapter_node or {}).get("title") or selected_skill_id
+            objective_node = next(
+                (
+                    node for node in knowledge_base
+                    if node.get("type") == "learning_objective"
+                    and node.get("skill_id") == selected_skill_id
+                    and node.get("objective_id") == selected_objective_id
+                ),
+                None,
+            ) or nodes_by_id.get(selected_objective_id)
+
+            query_terms = expand_terms(question)
+            activities = rank_learning_activities(
+                chapter_id,
+                objective_node,
+                knowledge_base,
+                nodes_by_id,
+                query_terms,
+                progress_structure,
+            )
+            activity = activities[0] if activities else None
+
+            # Objective-strict content retrieval
+            semantic_chunks = semantic_search(
+                question,
+                knowledge_base,
+                limit=QUESTION_RELEVANT_CONTENT_LIMIT,
+                skill_id=selected_skill_id,
+                objective_id=selected_objective_id,
+            )
+            question_relevant_content = _deduplicate_content([
+                {
+                    "id": item["id"],
+                    "type": item.get("type", "content"),
+                    "title": item.get("title", ""),
+                    "content": item.get("content", ""),
+                    "page": item.get("page"),
+                    "skill_id": selected_skill_id,
+                    "objective_id": selected_objective_id,
+                }
+                for item in semantic_chunks
+                if item.get("skill_id") == selected_skill_id
+                and item.get("objective_id") == selected_objective_id
+            ])
+
+            if not question_relevant_content:
+                ranked_content = rank_question_relevant_content(
+                    chapter_id,
+                    knowledge_base,
+                    nodes_by_id,
+                    query_terms,
+                    preferred_objective_id=selected_objective_id,
+                )
+                question_relevant_content = [
+                    c for c in ranked_content
+                    if (nodes_by_id.get(c.get("id")) or {}).get("skill_id") == selected_skill_id
+                    and (nodes_by_id.get(c.get("id")) or {}).get("objective_id") == selected_objective_id
+                ]
+
+            skill_payload = {
+                "id": chapter_id,
+                "skill_id": selected_skill_id,
+                "title": skill_title,
+            }
+            obj_payload = node_summary(objective_node) or {
+                "id": selected_objective_id,
+                "objective_id": selected_objective_id,
+                "title": selected_objective_id,
+            }
+            act_payload = node_summary(activity)
+            rec_entry = {
+                "skill": skill_payload,
+                "relevance_score": round(float(intent_result.get("confidence") or 0.0) * 100, 2),
+                "matched_keywords": [],
+                "source_nodes": [],
+                "mappings": [],
+                "learning_objective": obj_payload,
+                "recommended_activity": act_payload,
+                "activity_selection_reason": (
+                    "selected_relevant_activity" if act_payload else "no_relevant_activity_for_selected_skill_and_question"
+                ),
+                "recommended_learning_items": [
+                    node_summary(node) for node in activities[:3]
+                ],
+            }
+            return {
+                "status": "learning_path_selected",
+                "student_question": question,
+                "detected_emotion": detect_emotion(question),
+                "learning_confirmation_required": not requests_actionable_help(question),
+                "detected_terms": sorted(query_terms),
+                "detected_keywords": [],
+                "matched_keywords": [],
+                "matched_skills": [rec_entry],
+                "recommendations": [rec_entry],
+                "matched_keyword": None,
+                "skill": skill_payload,
+                "topic": {"id": None, "title": None},
+                "learning_objective": obj_payload,
+                "recommended_activity": act_payload,
+                "question_relevant_content": question_relevant_content,
+                "source_page": question_relevant_content[0].get("page") if question_relevant_content else None,
+                "intent_classification": intent_result,
+            }
     has_mapping_records = any(
         isinstance(item, dict) and "mapping_status" in item
         for item in highlighted_keywords or []
@@ -1474,6 +1752,26 @@ def process_student_question(
             knowledge_base,
             nodes_by_id,
         )
+        question_terms_set = get_terms(question)
+        has_exact_multiword = any(
+            len(get_terms(m.get("keyword", ""))) >= 2
+            and get_terms(m.get("keyword", "")).issubset(question_terms_set)
+            for m in group["mappings"]
+        )
+        skill_title_terms = get_terms(group.get("skill", ""))
+        has_title_match = bool(
+            question_terms_set.intersection(MEANINGFUL_CONCEPTS).intersection(skill_title_terms)
+        )
+        role_ranks = {
+            "primary": 0,
+            "supporting": 1,
+            "related": 2,
+            "incidental": 4,
+        }
+        best_role_rank = min(
+            (role_ranks.get(m.get("concept_role"), 3) for m in group["mappings"]),
+            default=3,
+        )
         recommendations.append({
             "skill": {
                 "id": group["skill_id"],
@@ -1483,6 +1781,14 @@ def process_student_question(
             "relevance_score": (
                 group["score"]
                 + objective_score
+            ),
+            "_rank_key": (
+                0 if has_exact_multiword else 1,
+                0 if has_title_match else 1,
+                best_role_rank,
+                - (group["score"] + objective_score),
+                not bool(objective),
+                not bool(activity),
             ),
             "matched_keywords": sorted(k for k in group["matched_keywords"] if k),
             "source_nodes": group["source_nodes"],
@@ -1499,19 +1805,70 @@ def process_student_question(
             ],
         })
 
-    recommendations.sort(
-        key=lambda item: (
-            -item["relevance_score"],
-            not bool(item["learning_objective"]),
-            not bool(item["recommended_activity"]),
-            item["skill"]["id"],
+    recommendations.sort(key=lambda item: item["_rank_key"])
+
+    if len(recommendations) > 1:
+        top, second = recommendations[0], recommendations[1]
+        is_multi_skill_query = (
+            "empathy" in normalized_question
+            and "compassion" in normalized_question
+            and "self" not in normalized_question
         )
-    )
+        # Only treat as genuinely ambiguous when the top two distinct skills tie
+        # across specificity, title match, concept role, and relevance score.
+        if (
+            not is_multi_skill_query
+            and top["_rank_key"][:5] == second["_rank_key"][:5]
+            and top["skill"]["skill_id"] != second["skill"]["skill_id"]
+        ):
+            for item in recommendations:
+                item.pop("_rank_key", None)
+            candidate_titles = [
+                r["skill"]["title"]
+                for r in recommendations[:3]
+                if r["relevance_score"] == top["relevance_score"]
+            ]
+            return {
+                "status": "no_match",
+                "clarification_needed": True,
+                "student_question": question,
+                "learning_objective": None,
+                "recommended_activity": None,
+                "question_relevant_content": [],
+                "recommendations": recommendations,
+                "message": (
+                    "Your question could apply to multiple SEEK skills: "
+                    + ", ".join(candidate_titles)
+                    + ". Which skill would you like to explore?"
+                ),
+            }
+
+    for item in recommendations:
+        item.pop("_rank_key", None)
+
     primary = recommendations[0]
+    primary_canonical_skill = primary["skill"].get("skill_id")
     selected_objective_id = (
         (primary.get("learning_objective") or {}).get("objective_id")
         or (primary.get("learning_objective") or {}).get("id")
     )
+    if (
+        primary_canonical_skill in CANONICAL_OBJECTIVE_IDS
+        and selected_objective_id
+        and selected_objective_id not in set(CANONICAL_OBJECTIVE_IDS[primary_canonical_skill].values())
+    ):
+        return {
+            "status": "no_match",
+            "student_question": question,
+            "learning_objective": None,
+            "recommended_activity": None,
+            "question_relevant_content": [],
+            "recommendations": [],
+            "message": (
+                "I could not validate a matching SEEK skill and objective for "
+                "that question. Please clarify which skill you want to learn."
+            ),
+        }
     question_relevant_content = rank_question_relevant_content(
         primary["skill"]["id"],
         knowledge_base,
