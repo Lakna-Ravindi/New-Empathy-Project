@@ -274,13 +274,22 @@ def build_content_progress_structure(skills: Iterable[dict[str, Any]]) -> dict[s
                 "required_item_ids": required_item_ids,
             })
 
-        chapters.append({
+        chapter_entry: dict[str, Any] = {
             "chapter_id": skill.get("skill_id"),
             "title": skill.get("skill_title", ""),
             "description": skill.get("description", ""),
             "objectives": objectives,
             "unassigned_items": [],
-        })
+        }
+        skill_quiz = skill.get("quiz") or skill.get("final_quiz")
+        if isinstance(skill_quiz, dict) and skill_quiz.get("item_id"):
+            quiz_item = _content_item(skill_quiz, "quiz")
+            if quiz_item is not None:
+                quiz_item["skill_id"] = skill.get("skill_id")
+                chapter_entry["quiz"] = quiz_item
+                chapter_entry["final_quiz"] = quiz_item
+                item_types.add("quiz")
+        chapters.append(chapter_entry)
 
     actionable_item_count = sum(
         len(objective["items"])

@@ -20,7 +20,8 @@ def activity_metadata(activity):
 class ProgressService:
     """Build objective, skill, and overall progress summaries."""
 
-    DEFAULT_QUIZ_PASSING_SCORE = 90
+    DEFAULT_QUIZ_PASSING_SCORE = 80
+    SKILL_QUIZ_PROGRESS_WEIGHT = 10.0
     ACTIVITY_ELIGIBILITY_PERCENT = 50
 
     def __init__(self, structure_path=None, structure=None):
@@ -381,7 +382,8 @@ class ProgressService:
                     ],
                 })
 
-            skill_progress = self._average(objective_percentages)
+            objectives_progress = self._average(objective_percentages)
+            skill_progress = objectives_progress
             skill_quiz = chapter.get("quiz") or chapter.get("final_quiz")
             final_quiz_summary = None
             skill_completed = (
@@ -399,18 +401,27 @@ class ProgressService:
                     and not isinstance(fq_score, bool)
                     and fq_score >= fq_passing
                 )
+                completable_objectives = [
+                    o for o in objectives if o.get("required_item_ids")
+                ]
                 all_obj_done = (
-                    all(o["completed"] for o in objectives) if objectives else False
+                    all(o["completed"] for o in completable_objectives)
+                    if completable_objectives
+                    else (all(o["completed"] for o in objectives) if objectives else False)
                 )
                 skill_completed = all_obj_done and fq_passed
-                if not skill_completed:
-                    skill_progress = min(skill_progress, 90.0)
-                else:
-                    skill_progress = 100.0
+                quiz_weight = self.SKILL_QUIZ_PROGRESS_WEIGHT
+                objectives_weight = (100.0 - quiz_weight) / 100.0
+                skill_progress = round(
+                    objectives_progress * objectives_weight
+                    + (quiz_weight if fq_passed else 0.0),
+                    1,
+                )
                 final_quiz_summary = {
                     "item_id": fq_id,
                     "title": skill_quiz.get("title", "Final Quiz"),
                     "passing_score": fq_passing,
+                    "progress_weight": quiz_weight,
                     "unlocked": all_obj_done,
                     "passed": fq_passed,
                     "score": fq_score,

@@ -194,7 +194,11 @@ def _normalize_skill(skill, index):
     elif not isinstance(raw_quizzes, list):
         raw_quizzes = []
     quizzes = [
-        _item_with_id(item, f"quiz_{skill_number}_{item_index:02d}")
+        _item_with_id(
+            item,
+            (item.get("item_id") if isinstance(item, dict) else None)
+            or f"quiz_{skill_number}_{item_index:02d}",
+        )
         for item_index, item in enumerate(raw_quizzes, 1)
     ]
 
@@ -2001,7 +2005,7 @@ def complete_learning_item():
             )
             if not (pre_skill and pre_skill.get("final_quiz", {}).get("unlocked")):
                 return jsonify({
-                    "error": "Complete all mandatory learning activities across all five objectives before taking the final quiz.",
+                    "error": "Complete all required learning objectives in this skill before taking the quiz.",
                     "completed": False,
                 }), 403
 
