@@ -1,0 +1,3525 @@
+[
+  {
+    "skill_id": "skill_01",
+    "skill_title": "Calming the Body and Mind",
+    "description": "Developing body literacy and mastering somatic regulation techniques to maintain autonomic equilibrium within the resilient zone.",
+    "key_concepts": [
+      "Body Literacy",
+      "Resilient Zone",
+      "Dysregulation",
+      "Sympathetic Nervous System",
+      "Parasympathetic Nervous System",
+      "Tracking",
+      "Grounding",
+      "Resourcing"
+    ],
+    "objectives": [
+      {
+        "objective_id": "obj_01_01",
+        "objective_title": "Identify and name physical body sensations associated with various emotional states.",
+        "learning_content": [],
+        "activities": [
+          {
+            "item_id": "activity_01_05_viva_bodymap",
+            "type": "activity",
+            "activity_mode": "body_map_sensation",
+            "interaction_type": "combined",
+            "title": "Nadeesha's Viva Voce – Body Sensation Check",
+            "duration": "5 minutes",
+            "scenario": "You are sitting outside the examination room, final-year engineering behind you and one conversation between you and your degree. Then your name is called. As you stand, you notice your hands have gone cold and clammy. Your heart is pounding hard enough that you can feel it in your chest. Your mind keeps replaying a single line from your thesis, and you are afraid you will forget it the moment you need it. You think they are simply “exam nerves,” a vague, unpleasant cloud you have always tried to push through rather than understand. So you do what you have always done: you tighten your grip on your notes, tell yourself to stay calm, and walk in. Inside, the panel looks up, and the first question arrives. You begin to answer, but your words tangle and you stumble over the opening. For a moment your mind goes completely blank. The line you rehearsed has vanished, and the silence feels enormous. Then, You take a breath, restart your sentence, and recover, though you are still shaken and aware of your racing pulse. Does this resonates with you?? If yes where in your body you felt the difference ? (insert the image and ask them to mark the area or body parts that is ...",
+            "instructions": "Where in your body did you feel the difference? Select the body areas and sensations that resonate with you.",
+            "body_parts": [
+              "Hands (cold and clammy)",
+              "Chest / Heart (pounding hard / racing pulse)",
+              "Head / Mind (replaying a single line / blank)",
+              "Eyes (dilated pupils)",
+              "Stomach (slowed digestion / butterflies)",
+              "Sweat glands / Skin",
+              "Bladder"
+            ],
+            "sensations": [
+              "Increases heart rate to pump more blood to muscles",
+              "Dilates pupils to improve vision",
+              "Slows digestion to conserve energy",
+              "Stimulates sweat glands to cool the body",
+              "Relaxes the bladder",
+              "Heightens alertness for quicker reactions"
+            ],
+            "example_note": "Imagine walking alone at night and hearing footsteps behind you. Your SNS immediately kicks in. You feel alert, your heart races, and your body gets ready to respond. Even non-life-threatening events like exams or public speaking can trigger this response. This is the same with you when facing the viva.",
+            "category": "activity"
+          }
+        ],
+        "videos": [
+          {
+            "item_id": "video_01_01",
+            "type": "video",
+            "title": "Introduction to Body Literacy",
+            "duration": null,
+            "url": "/Videos/calming-body-mind.mp4.mp4",
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": null,
+        "required_items": [
+          "video_01_01"
+        ]
+      },
+      {
+        "objective_id": "obj_01_05",
+        "objective_title": "Identify the right vocabulary to name the different sensations in the body.",
+        "learning_content": [],
+        "activities": [],
+        "videos": [],
+        "quiz": null,
+        "reflection": null,
+        "required_items": []
+      },
+      {
+        "objective_id": "obj_01_02",
+        "objective_title": "Define the resilient zone and recognize signs of hyper-arousal and hypo-arousal dysregulation.",
+        "learning_content": [],
+        "activities": [
+          {
+            "item_id": "activity_01_02",
+            "type": "activity",
+            "title": "What Would You Do?",
+            "duration": "5 minutes",
+            "instructions": "Read the situation and choose the response that shows the most empathy.",
+            "scenario": "Your friend is sitting alone and looks upset. When you ask if everything is okay, they say, 'I don't want to talk about it.'",
+            "options": [
+              {
+                "id": "A",
+                "text": "You should tell me what's wrong."
+              },
+              {
+                "id": "B",
+                "text": "Okay. If you ever feel like talking, I'm here for you."
+              },
+              {
+                "id": "C",
+                "text": "You shouldn't be upset about it."
+              }
+            ],
+            "best_answer": "B",
+            "feedback": {
+              "correct": "Good choice! You respected your friend's feelings and gave them space while showing that you are available to support them.",
+              "A": "Not quite. Asking someone to explain themselves can make them feel pressured. Try giving them space while letting them know you are available.",
+              "C": "Not quite. Telling someone how they should feel can dismiss their emotions. Try acknowledging their feelings instead."
+            },
+            "category": "activity"
+          }
+        ],
+        "videos": [],
+        "quiz": null,
+        "reflection": null,
+        "required_items": [
+          "content_01_02",
+          "activity_01_02",
+          "video_01_02"
+        ]
+      },
+      {
+        "objective_id": "obj_01_06",
+        "objective_title": "Recognize when you are out of the resilience zone.",
+        "learning_content": [],
+        "activities": [],
+        "videos": [],
+        "quiz": null,
+        "reflection": null,
+        "required_items": []
+      },
+      {
+        "objective_id": "obj_01_03",
+        "objective_title": "Distinguish between the alerting functions of the sympathetic nervous system and the calming functions of the parasympathetic nervous system.",
+        "learning_content": [],
+        "activities": [
+          {
+            "item_id": "activity_01_03_baskets",
+            "type": "activity",
+            "activity_mode": "multi_bucket_drag_drop",
+            "interaction_type": "practical",
+            "title": "Four Baskets – When Do You Need It?",
+            "duration": "5 minutes",
+            "instructions": "When do you need it? Place each calming tool into the basket that best fits when you would use it.",
+            "self_categorize": true,
+            "buckets": [
+              "Basket 1. Right now",
+              "Basket 2. Before an event",
+              "Basket 3. Every day",
+              "Basket 4. After a hard day"
+            ],
+            "items": [
+              {
+                "id": "b1",
+                "text": "Slow exhale breathing",
+                "reason": "Breathe in for about 4 counts and out for about 6. The longer exhale engages the vagus nerve and slows your heart rate."
+              },
+              {
+                "id": "b2",
+                "text": "5-4-3-2-1 senses check",
+                "reason": "Notice 5 things you can see, 4 you can touch, 3 you can hear, 2 you can smell and 1 you can taste."
+              },
+              {
+                "id": "b3",
+                "text": "Feet down, shoulders loose, warm your palms",
+                "reason": "Gives your attention something concrete to focus on besides a pounding heart."
+              },
+              {
+                "id": "b4",
+                "text": "Muscle relaxation",
+                "reason": "Helps release physical tension stored in the body."
+              },
+              {
+                "id": "b5",
+                "text": "Short walk",
+                "reason": "Gentle movement helps discharge stress energy."
+              },
+              {
+                "id": "b6",
+                "text": "Regular exercise",
+                "reason": "Supports daily nervous system regulation."
+              },
+              {
+                "id": "b7",
+                "text": "Stretching or yoga",
+                "reason": "Maintains physical and mental balance."
+              },
+              {
+                "id": "b8",
+                "text": "Steady sleep routine",
+                "reason": "Strengthens baseline resilience and recovery."
+              },
+              {
+                "id": "b9",
+                "text": "Less caffeine",
+                "reason": "Reduces baseline sympathetic nervous system activation."
+              },
+              {
+                "id": "b10",
+                "text": "Name the feeling",
+                "reason": "Telling yourself 'this is my stress response, not a sign I'm unprepared' shifts you from reacting to observing."
+              },
+              {
+                "id": "b11",
+                "text": "Reframe the panel",
+                "reason": "Helps put evaluation stress in perspective."
+              }
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_01_03",
+          "question": "How can understanding your body's nervous-system responses help you respond to stress?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_01_03",
+          "activity_01_03",
+          "video_01_03"
+        ]
+      },
+      {
+        "objective_id": "obj_01_04",
+        "objective_title": "Apply tracking, grounding, and resourcing techniques to restore emotional balance during stress.",
+        "learning_content": [],
+        "activities": [
+          {
+            "item_id": "activity_01_04",
+            "type": "activity",
+            "title": "Grounding Practices (incl. 5-4-3-2-1 Check)",
+            "duration": "10 minutes",
+            "steps": [
+              "Grounding Practice 1: Find a comfortable position (chair, cushion, or leaning against a wall). Bring attention to the part of your body in contact with another object (back against chair, feet on floor, hands on lap) and rest on pleasant or neutral sensations.",
+              "Grounding Practice 2: Press your feet into the floor, drop your shoulders, unclench your jaw and hands, and rub your palms together to warm them. This gives your attention something concrete to focus on besides the pounding heart.",
+              "Grounding Practice 3 (5-4-3-2-1 check): Notice 5 things you can see, 4 you can touch, 3 you can hear, 2 you can smell and 1 you can taste. This pulls your mind out of worst-case thinking."
+            ],
+            "activity_mode": "guided_practice_steps",
+            "interaction_type": "combined",
+            "instructions": "Practice each grounding technique below and record your 5-4-3-2-1 sensory check.",
+            "prompts": [
+              "5 things you can see",
+              "4 things you can touch",
+              "3 things you can hear",
+              "2 things you can smell",
+              "1 thing you can taste"
+            ],
+            "category": "grounding_practice"
+          },
+          {
+            "item_id": "activity_01_06_resourcing",
+            "type": "activity",
+            "activity_mode": "guided_practice_steps",
+            "interaction_type": "combined",
+            "title": "Build Your Own Resource",
+            "duration": "5 minutes",
+            "instructions": "A Resource is any person, place, thing, memory, or part of yourself that makes you feel calm, pleasant, peaceful, strong, or resilient.",
+            "steps": [
+              "Think of a resource – it could be a place you loved visiting in the past, a person you like the most, or even an activity you enjoy doing.",
+              "Picture it in vivid detail. Try to use as many senses as you can (colors, textures, sounds, tastes, etc.).",
+              "As you do this, notice the various sensations in your body. Focus on the pleasant or neutral sensations.",
+              "Write down the sensations you notice in your journal."
+            ],
+            "prompts": [
+              "What resource did you choose, and what sensations did you notice in your body?"
+            ],
+            "category": "activity"
+          },
+          {
+            "item_id": "activity_01_07_tracking",
+            "type": "activity",
+            "activity_mode": "guided_practice_steps",
+            "interaction_type": "combined",
+            "title": "Tracking Activity",
+            "duration": "5 minutes",
+            "instructions": "Tracking involves noticing or paying attention to what is happening inside your body at the present moment.",
+            "steps": [
+              "1. Sit in a comfortable position.",
+              "2. Once you are ready, place the palms of your hands together and keep rubbing them back and forth.",
+              "3. Now, observe what you are experiencing on the inside of your body; can you identify the pleasant or neutral sensations in your body?",
+              "4. See if you can identify sensations rather than emotions or thoughts.",
+              "5. Make a note of the different sensations you are experiencing."
+            ],
+            "prompts": [
+              "What pleasant or neutral physical sensations did you notice?"
+            ],
+            "category": "tracking"
+          }
+        ],
+        "videos": [],
+        "quiz": null,
+        "reflection": null,
+        "required_items": [
+          "content_01_04",
+          "activity_01_04",
+          "video_01_04"
+        ]
+      }
+    ],
+    "definitions": [
+      {
+        "term": "Body Literacy",
+        "definition": "The ability to perceive, interpret, and name physical body sensations to understand underlying emotional states."
+      },
+      {
+        "term": "Resilient Zone",
+        "definition": "A state of nervous system equilibrium where an individual can process emotions effectively and make clear decisions under stress."
+      },
+      {
+        "term": "Dysregulation",
+        "definition": "A state where stress pushes the autonomic nervous system out of balance, resulting in hyper-arousal (stuck on high) or hypo-arousal (stuck on low)."
+      },
+      {
+        "term": "Sympathetic Nervous System",
+        "definition": "The branch of the autonomic nervous system responsible for activating the fight, flight, or freeze threat-response mechanism."
+      },
+      {
+        "term": "Parasympathetic Nervous System",
+        "definition": "The branch of the autonomic nervous system that mediates relaxation, recovery, and bodily restoration."
+      },
+      {
+        "term": "Tracking",
+        "definition": "Intentionally observing present physical sensations and labeling them as pleasant, unpleasant, or neutral."
+      },
+      {
+        "term": "Grounding",
+        "definition": "Directing attention to the physical contact between the body and a supportive external surface to foster stability."
+      },
+      {
+        "term": "Resourcing",
+        "definition": "Vividly recalling a sensory-rich positive memory, person, or place to induce calming physiological states."
+      }
+    ],
+    "examples": [
+      {
+        "context": "Academic Presentation",
+        "scenario": "A student experiences cold hands and shallow breathing before speaking publicly. They press their feet firmly into the floor to ground their body and stabilize their voice."
+      },
+      {
+        "context": "Commute Stress",
+        "scenario": "A driver encounters sudden vehicle trouble on the highway. Noticing a racing pulse and tight chest, they recognize early dysregulation before shouting at surrounding motorists."
+      },
+      {
+        "context": "Exam Anxiety",
+        "scenario": "An examinee feels overwhelmed during a test and visualizes a calm mountain retreat to activate parasympathetic relaxation and recover focus."
+      }
+    ],
+    "instructions": [
+      "Observe present bodily sensations without attempting to change or judge them.",
+      "Categorize observed sensations using descriptive sensation words rather than emotional labels.",
+      "Establish physical grounding by bringing awareness to solid points of contact when feeling dysregulated.",
+      "Engage all five senses when summoning a mental resource to maximize physiological calming."
+    ],
+    "reflection": [
+      "How do your physical body sensations shift when transitioning from a stressful thought to a grounded state?",
+      "Which specific sensory anchor provides you with the most rapid sense of physical stability?"
+    ],
+    "resources": [
+      {
+        "resource_id": "resource_01_01",
+        "title": "Sensation Vocabulary Chart",
+        "type": "Handout",
+        "description": "Reference list of precise anatomical and sensory descriptor words."
+      }
+    ],
+    "summary": "Skill 1 establishes body literacy as the foundational tool for emotional regulation, teaching tracking, grounding, and resourcing to maintain equilibrium within the resilient zone.",
+    "quiz": {
+      "item_id": "quiz_01_final",
+      "type": "quiz",
+      "title": "Skill 1 — Calming the Body and Mind",
+      "instructions": "Choose one answer for each question.",
+      "passing_score": 80,
+      "questions": [
+        {
+          "question_id": "q_01_01",
+          "question": "A student notices a tight stomach before both an exam and a sports final. They remember feeling worried before the exam and excited before the final. What would best help them interpret the sensation the next time it happens?",
+          "options": [
+            "Compare its intensity with how strongly they felt before the exam.",
+            "Consider the current situation and notice what else they are feeling.",
+            "Use whichever emotion accompanied the sensation the last time it occurred.",
+            "Wait to see how the event turns out before naming the emotion."
+          ],
+          "answer": "Consider the current situation and notice what else they are feeling.",
+          "explanation": "The same physical sensation can accompany different emotions. The current situation provides clues to its meaning."
+        },
+        {
+          "question_id": "q_01_02",
+          "question": "After a difficult group discussion, a normally talkative student becomes quiet. Which observation most strongly suggests that the student has moved below their resilient zone?",
+          "options": [
+            "They take time to reflect and then explain what upset them.",
+            "They feel disappointed and spend a few minutes reviewing the feedback.",
+            "They notice tension in their shoulders and feel an urge to argue.",
+            "They feel numb, struggle to follow the conversation, and stop taking part."
+          ],
+          "answer": "They feel numb, struggle to follow the conversation, and stop taking part.",
+          "explanation": "Numbness, difficulty following the conversation, and withdrawal are signs of being below the resilient zone."
+        },
+        {
+          "question_id": "q_01_03",
+          "question": "Which pattern best illustrates a flexible nervous system response to a stressful event?",
+          "options": [
+            "Alertness rises when action is needed, and the body settles once the situation is safe.",
+            "The body stays relaxed throughout the event, even when a quick response is needed.",
+            "Alertness rises when the event starts and stays high long after it has ended.",
+            "The body shifts between tension and fatigue while the situation calls for steady attention."
+          ],
+          "answer": "Alertness rises when action is needed, and the body settles once the situation is safe.",
+          "explanation": "A flexible response helps the body become alert when needed and recover when the situation is safe."
+        },
+        {
+          "question_id": "q_01_04",
+          "question": "While practising tracking, a student notices a painful ache in their neck and a faint, neutral tingling in their palms. Which instruction best follows the exercise?",
+          "options": [
+            "Focus on the ache because it gives the strongest signal about their current state.",
+            "Picture the neck relaxing and use that image to replace the unpleasant sensation.",
+            "Acknowledge the ache and gently rest attention on the tingling in their palms.",
+            "Identify the emotion behind the ache before deciding which sensation to focus on."
+          ],
+          "answer": "Acknowledge the ache and gently rest attention on the tingling in their palms.",
+          "explanation": "Tracking involves noticing present sensations and resting attention on one that feels pleasant or neutral."
+        },
+        {
+          "question_id": "q_01_05",
+          "question": "Case study: While waiting to give a presentation, Kavindi feels unsettled. She has a scarf that reminds her of a peaceful train journey, and she is sitting in a chair with firm back support. She wants to practise resourcing first and grounding second. Which sequence matches her plan?",
+          "options": [
+            "Feel the scarf against her hand → recall the sound of the train.",
+            "Recall the rhythm of the train → feel her back supported by the chair.",
+            "Notice warmth in her hands → picture the view from the train.",
+            "Imagine leaning against the train seat → recall a conversation from the journey."
+          ],
+          "answer": "Recall the rhythm of the train → feel her back supported by the chair.",
+          "explanation": "Recalling the peaceful journey is resourcing. Feeling the chair’s direct support is grounding."
+        }
+      ]
+    }
+  },
+  {
+    "skill_id": "skill_02",
+    "skill_title": "Ethical Mindfulness",
+    "description": "Aligning speech, actions, and attention with core values through heedfulness, mindfulness, and metacognitive awareness.",
+    "key_concepts": [
+      "Ethical Mindfulness",
+      "Heedfulness",
+      "Mindfulness",
+      "Awareness",
+      "Attention Stability",
+      "Metacognitive Awareness",
+      "Pause Before You Post"
+    ],
+    "objectives": [
+      {
+        "objective_id": "obj_02_01",
+        "objective_title": "Define ethical mindfulness and its role in value-aligned decision-making under pressure.",
+        "learning_content": [],
+        "activities": [
+          {
+            "item_id": "activity_02_01",
+            "type": "activity",
+            "title": "Reflect on Ethical Mindfulness (Mindfulness & Attention)",
+            "duration": "5 minutes",
+            "steps": [
+              "Visualize a playful puppy on a leash representing the wandering mind.",
+              "Identify the ball held by the owner as your present object of focus.",
+              "Practice recognizing the exact moment the mind strays and gently guiding it back to the target task."
+            ],
+            "activity_mode": "structured_prompts",
+            "interaction_type": "reflective",
+            "instructions": "Read each scenario from the curriculum and write how you would apply mindfulness and awareness.",
+            "prompts": [
+              "You desperately want to spend your savings on a new gadget you don’t really need. How will you apply mindfulness to this situation?",
+              "You are participating in a team activity and notice that you are suddenly becoming overly aggressive and competitive. How will you apply awareness here?"
+            ],
+            "category": "reflection"
+          },
+          {
+            "item_id": "activity_02_05_moment_handled_differently",
+            "type": "activity",
+            "activity_mode": "guided_practice_steps",
+            "interaction_type": "reflective",
+            "optional": true,
+            "title": "A Moment I Wish I Had Handled Differently",
+            "duration": "5 minutes",
+            "instructions": "Reflect on an everyday situation where your words or actions did not reflect your personal values. You do not need to share anything private or sensitive—write only what you are comfortable sharing, or skip the reflection boxes if you prefer.",
+            "steps": [
+              "Think quietly of a situation where your words or actions did not match the values you believe in."
+            ],
+            "prompts": [
+              {
+                "prompt": "What happened in that situation?",
+                "optional": true
+              },
+              {
+                "prompt": "How did you respond at that moment?",
+                "optional": true
+              },
+              {
+                "prompt": "Did your response reflect the values you believe in?",
+                "optional": true
+              },
+              {
+                "prompt": "If you could handle that situation again, what would you do differently?",
+                "optional": true
+              }
+            ],
+            "category": "activity"
+          },
+          {
+            "item_id": "Video-Based_Activity_02_01",
+            "type": "activity",
+            "display_category": "Video-Based Activity",
+            "requires_video": "video_02_01",
+            "title": "Pause Before You Post – Drag and Drop",
+            "duration": "5 minutes",
+            "instructions": "After watching the 'Pause Before You Post' reel, drag the correct answer into each question.",
+            "questions": [
+              {
+                "id": "q_02_reel_01",
+                "question": "Q1. Which part of the reel shows heedfulness?",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "Nimali types a calm comment"
+                  },
+                  {
+                    "id": "B",
+                    "text": "Her thumb freezes because she notices the danger of the comment"
+                  },
+                  {
+                    "id": "C",
+                    "text": "She puts her phone away for the day"
+                  },
+                  {
+                    "id": "D",
+                    "text": "She deletes the meme"
+                  }
+                ],
+                "correct_option": "B",
+                "explanation": "Heedfulness is the moment of noticing that your words could cause harm, before you act."
+              },
+              {
+                "id": "q_02_reel_02",
+                "question": "Q2. When Nimali thinks of \"Kindness. Respect.\", she is practising:",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "Awareness"
+                  },
+                  {
+                    "id": "B",
+                    "text": "Heedfulness"
+                  },
+                  {
+                    "id": "C",
+                    "text": "Mindfulness"
+                  },
+                  {
+                    "id": "D",
+                    "text": "Attention stability"
+                  }
+                ],
+                "correct_option": "C",
+                "explanation": "She is bringing her value to mind, which is how SEEK defines mindfulness."
+              },
+              {
+                "id": "q_02_reel_03",
+                "question": "Q3. Why does she re-read each word while typing the new comment?",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "To correct spelling"
+                  },
+                  {
+                    "id": "B",
+                    "text": "To practise awareness of what she is saying in the present moment"
+                  },
+                  {
+                    "id": "C",
+                    "text": "To copy another comment"
+                  },
+                  {
+                    "id": "D",
+                    "text": "To make it longer"
+                  }
+                ],
+                "correct_option": "B",
+                "explanation": "Even with heedfulness and mindfulness, we can still cause harm if we are not aware of what we are saying right now."
+              }
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [
+          {
+            "item_id": "video_02_01",
+            "type": "video",
+            "title": "Pause Before You Post",
+            "description": "A 60-second reel with Nimali showing heedfulness, mindfulness, and awareness in one everyday moment.",
+            "duration": "1 minute",
+            "url": "/Videos/Skill%202.mp4",
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_02_01",
+          "question": "In what recurring daily situation do you notice a gap between your core values and your immediate verbal reactions?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "activity_02_01",
+          "video_02_01",
+          "Video-Based_Activity_02_01"
+        ]
+      },
+      {
+        "objective_id": "obj_02_02",
+        "objective_title": "Explain the three core components of ethical mindfulness: heedfulness, mindfulness, and awareness.",
+        "learning_content": [],
+        "activities": [
+          {
+            "item_id": "activity_02_02",
+            "type": "activity",
+            "title": "Reflect on Heedfulness (Social Media Scenario)",
+            "duration": "5 minutes",
+            "steps": [
+              "Contemplate the ancient metaphor of carrying a full bowl of hot oil with total precision.",
+              "Identify one daily situation where impulsive speech risks causing harm.",
+              "Write down a specific boundary to exercise heedful restraint in that scenario."
+            ],
+            "activity_mode": "structured_prompts",
+            "interaction_type": "reflective",
+            "instructions": "Apply heedfulness to the scenario below.",
+            "prompts": [
+              "You’re scrolling through social media and see a post that makes you angry. You feel like leaving a harsh comment. How will you use heedfulness in this situation?"
+            ],
+            "category": "reflection"
+          },
+          {
+            "item_id": "activity_02_03_sorting",
+            "type": "activity",
+            "activity_mode": "multi_bucket_drag_drop",
+            "interaction_type": "practical",
+            "title": "Ethical Mindfulness 12-Statement Sorting",
+            "duration": "8 minutes",
+            "instructions": "Drag each statement into the correct bucket: Heedfulness, Mindfulness, or Awareness.",
+            "buckets": [
+              "Heedfulness",
+              "Mindfulness",
+              "Awareness"
+            ],
+            "items": [
+              {
+                "id": "em_1",
+                "text": "I notice my hands shaking and I'm about to send an angry text.",
+                "correct_bucket": "Heedfulness",
+                "reason": "Notices the danger before acting"
+              },
+              {
+                "id": "em_2",
+                "text": "I remind myself that I value honesty, so I won't copy my friend's answers.",
+                "correct_bucket": "Mindfulness",
+                "reason": "Recalls a value to guide behaviour"
+              },
+              {
+                "id": "em_3",
+                "text": "While talking, I realise my voice has become louder and sharper.",
+                "correct_bucket": "Awareness",
+                "reason": "Monitors words and tone in the moment"
+              },
+              {
+                "id": "em_4",
+                "text": "I see that a joke I'm about to tell could embarrass a classmate.",
+                "correct_bucket": "Heedfulness",
+                "reason": "Recognises potential harm in advance"
+              },
+              {
+                "id": "em_5",
+                "text": "Before replying to my lecturer, I recall that I want to be respectful even when I disagree.",
+                "correct_bucket": "Mindfulness",
+                "reason": "Keeps a value in mind under pressure"
+              },
+              {
+                "id": "em_6",
+                "text": "I notice that right now I'm rushing and not really listening to my teammate.",
+                "correct_bucket": "Awareness",
+                "reason": "Present-moment awareness of one's behaviour"
+              },
+              {
+                "id": "em_7",
+                "text": "I feel an urge to post a harsh comment and stop to think about who it might hurt.",
+                "correct_bucket": "Heedfulness",
+                "reason": "Restraint around something recognised as dangerous"
+              },
+              {
+                "id": "em_8",
+                "text": "I write 'integrity' on a card and keep it on my desk before the exam.",
+                "correct_bucket": "Mindfulness",
+                "reason": "Intentional reminder of a value"
+              },
+              {
+                "id": "em_9",
+                "text": "Halfway through the meeting I catch myself interrupting people.",
+                "correct_bucket": "Awareness",
+                "reason": "Catches the behaviour as it happens"
+              },
+              {
+                "id": "em_10",
+                "text": "I realise that gossiping about my roommate could damage her trust in me.",
+                "correct_bucket": "Heedfulness",
+                "reason": "Sees the harm before it occurs"
+              },
+              {
+                "id": "em_11",
+                "text": "When tempted to take a shortcut on my report, I recall I want to be someone who can be trusted.",
+                "correct_bucket": "Mindfulness",
+                "reason": "Value brought to mind at the point of temptation"
+              },
+              {
+                "id": "em_12",
+                "text": "As I type this message, I check whether my tone is kind.",
+                "correct_bucket": "Awareness",
+                "reason": "Ongoing monitoring while acting"
+              }
+            ],
+            "category": "activity"
+          },
+          {
+            "item_id": "activity_02_06_pause_remember_notice",
+            "type": "activity",
+            "activity_mode": "guided_practice_steps",
+            "interaction_type": "reflective",
+            "optional": true,
+            "title": "Pause, Remember, Notice",
+            "duration": "5 minutes",
+            "instructions": "Imagine this situation: During a group project, a classmate makes a negative comment about your work in front of others and you feel angry. Walk through the three components of ethical mindfulness before responding.",
+            "steps": [
+              "Pause before speaking or sending a reply.",
+              "Consider Heedfulness, Mindfulness, and Awareness in the prompts below (you may skip the personal reflection starters if you prefer)."
+            ],
+            "prompts": [
+              "Heedfulness: What potential harm could your immediate reaction cause?",
+              "Mindfulness: What personal value should you remember before responding?",
+              "Awareness: What are you thinking, feeling, and about to say right now?",
+              {
+                "prompt": "Personal reflection — I need to be careful about...",
+                "optional": true
+              },
+              {
+                "prompt": "Personal reflection — I want to remember my value of...",
+                "optional": true
+              },
+              {
+                "prompt": "Personal reflection — At this moment, I notice that...",
+                "optional": true
+              }
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [],
+        "quiz": null,
+        "reflection": null,
+        "required_items": [
+          "activity_02_02"
+        ]
+      },
+      {
+        "objective_id": "obj_02_03",
+        "objective_title": "Analyze how metacognitive awareness stabilizes attention and prevents cognitive wandering.",
+        "learning_content": [
+          {
+            "item_id": "content_02_03_attention_stability",
+            "type": "text",
+            "title": "Attention Stability and Metacognitive Awareness",
+            "content": "The significance of attention stability can be understood through the concept of metacognitive awareness, which involves being aware of where our attention is at any given moment. Imagine your mind is like a playful puppy. Just like a puppy that runs around, our mind tends to wander, jumping from one thought to another. This can create problems, especially when we need to focus on studying or working, and our mind is instead worrying about the future or thinking about the past.\n\nIn this metaphor, the puppy is on a leash, and its owner holds a ball in her hand. The ball represents our object of attention—what we are trying to focus on. The leash is like our capacity for mindfulness or attention, helping us keep our focus on the ball. When the puppy begins to roam or move away from the owner, she recognizes this and calls the puppy back, reminding it to stay focused on the ball.\n\nSimilarly, when our mind starts to wander, we need metacognition (also called introspective awareness) to recognize when we have drifted away from our focus. By being aware of our wandering mind, we can gently bring our attention back to the task at hand. This practice helps us maintain attention stability, ensuring that we stay focused and aligned with our goals and values.\n\nEthical mindfulness combines heedfulness, mindfulness, and awareness to help us act in ways that are consistent with our values, even when our mind tries to wander. By practicing attention stability, we can improve our ability to stay focused, make better decisions, and avoid actions that might harm ourselves or others.",
+            "category": "text"
+          }
+        ],
+        "activities": [
+          {
+            "item_id": "activity_02_07_bring_attention_back",
+            "type": "activity",
+            "activity_mode": "guided_practice_steps",
+            "interaction_type": "combined",
+            "optional": true,
+            "title": "Bring Your Attention Back",
+            "duration": "3 minutes",
+            "instructions": "Complete this guided one-minute attention stability exercise, then reflect on what you noticed.",
+            "steps": [
+              "Sit comfortably and relax your shoulders.",
+              "Choose an object of attention, such as your breathing or a sound around you.",
+              "Notice where your attention is.",
+              "When your mind wanders, recognize it without judging yourself.",
+              "Gently bring your attention back.",
+              "Repeat for approximately one minute."
+            ],
+            "prompts": [
+              "What did you choose to focus on?",
+              "Did your mind wander?",
+              "How did you recognize that your attention had shifted?",
+              "What helped you bring your attention back?"
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [],
+        "quiz": null,
+        "reflection": null,
+        "required_items": []
+      },
+      {
+        "objective_id": "obj_02_04",
+        "objective_title": "Demonstrate value-aligned behavioral choices across personal and professional scenarios.",
+        "learning_content": [],
+        "activities": [
+          {
+            "item_id": "activity_02_08_one_activity_full_attention",
+            "type": "activity",
+            "activity_mode": "guided_practice_steps",
+            "interaction_type": "combined",
+            "optional": true,
+            "title": "One Activity, Full Attention",
+            "duration": "10 minutes",
+            "instructions": "Select one daily activity—eating a meal, walking to class, listening to a friend, studying a lesson, or washing dishes—and practice doing it with intentional attention.",
+            "steps": [
+              "Choose one daily activity: Eating a meal, Walking to class, Listening to a friend, Studying a lesson, or Washing dishes.",
+              "Set an intention to give this single activity your full attention for a few minutes.",
+              "Notice the sensory details (sights, sounds, movement, or words) while doing it.",
+              "Whenever your attention drifts to other thoughts or your phone, gently return to the activity."
+            ],
+            "prompts": [
+              "Which activity did you choose? (Eating a meal / Walking to class / Listening to a friend / Studying a lesson / Washing dishes)",
+              "What distractions did you notice?",
+              "How did you bring your attention back?",
+              "How did being mindful change your experience?"
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_02_04",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": []
+      },
+      {
+        "objective_id": "obj_02_05",
+        "objective_title": "Analyze scenarios to determine how ethical mindfulness can influence outcomes.",
+        "learning_content": [],
+        "activities": [
+          {
+            "item_id": "activity_02_04_late_assignment",
+            "type": "activity",
+            "display_category": "Video-Based Activity",
+            "requires_video": "video_02_02",
+            "activity_mode": "interactive_dialogue",
+            "interaction_type": "practical",
+            "title": "Late Assignment Submission",
+            "duration": "5 minutes",
+            "instructions": "Based on the Late Assignment Submission video, identify which ethical mindfulness component (Heedfulness, Mindfulness, or Awareness) is demonstrated in each key moment.",
+            "components": [
+              "Heedfulness",
+              "Mindfulness",
+              "Awareness"
+            ],
+            "breakdown_rows": [
+              {
+                "id": "moment_heedfulness",
+                "moment": "\"My chest is tight. I want to snap at her. Wait.\"",
+                "component": "Heedfulness",
+                "detail": "Notices the urge and the potential harm before acting."
+              },
+              {
+                "id": "moment_mindfulness",
+                "moment": "\"I value fairness and this friendship.\"",
+                "component": "Mindfulness",
+                "detail": "Recalls the value that should guide the reply."
+              },
+              {
+                "id": "moment_awareness",
+                "moment": "\"My voice was getting sharp. Slow down.\"",
+                "component": "Awareness",
+                "detail": "Monitors tone and words in the present moment and adjusts."
+              }
+            ],
+            "category": "activity"
+          },
+          {
+            "item_id": "activity_02_09_before_you_react",
+            "type": "activity",
+            "activity_mode": "structured_prompts",
+            "interaction_type": "reflective",
+            "optional": true,
+            "title": "Before You React",
+            "duration": "10 minutes",
+            "instructions": "Read each of the three realistic student scenarios below and reflect on how ethical mindfulness can guide your response.\n\nScenario A – Academic pressure: A friend offers you leaked examination answers before an important examination.\nScenario B – Friendship conflict: A close friend shares something embarrassing about you in a group chat, and you feel like retaliating.\nScenario C – Group project: Another student makes a mistake, and you feel frustrated and want to blame them publicly.",
+            "prompts": [
+              "Scenario A (Academic pressure — leaked exam answers): What is your immediate reaction?",
+              "Scenario A (Academic pressure): What potential harm could your reaction cause?",
+              "Scenario A (Academic pressure): What values should guide your decision?",
+              "Scenario A (Academic pressure): How could ethical mindfulness influence your response and its outcome?",
+              "Scenario B (Friendship conflict — embarrassing message in group chat): What is your immediate reaction?",
+              "Scenario B (Friendship conflict): What potential harm could your reaction cause?",
+              "Scenario B (Friendship conflict): What values should guide your decision?",
+              "Scenario B (Friendship conflict): How could ethical mindfulness influence your response and its outcome?",
+              "Scenario C (Group project — teammate's mistake): What is your immediate reaction?",
+              "Scenario C (Group project): What potential harm could your reaction cause?",
+              "Scenario C (Group project): What values should guide your decision?",
+              "Scenario C (Group project): How could ethical mindfulness influence your response and its outcome?"
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [
+          {
+            "item_id": "video_02_02",
+            "type": "video",
+            "title": "Late Assignment Submission",
+            "description": "Dialog between team members: Dilan (group leader) and Kavindi (group member). Dilan: \"Kavindi, it's ten o'clock. Where is your section?\" Watch how heedfulness, mindfulness, and awareness influence the outcome.",
+            "duration": null,
+            "url": "/Videos/video_02_02.mp4",
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_02_05",
+          "display_category": "Video-Based Activity",
+          "requires_video": "video_02_02",
+          "title": "Video-Based Reflection – Applying Awareness",
+          "question": "You are participating in a team activity and notice that you are suddenly becoming overly aggressive and competitive. How will you apply awareness here?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "video_02_02",
+          "activity_02_04_late_assignment"
+        ]
+      }
+    ],
+    "definitions": [
+      {
+        "term": "Ethical Mindfulness",
+        "definition": "The ability to maintain core values and personal integrity while speaking and acting under stress or external pressure."
+      },
+      {
+        "term": "Heedfulness",
+        "definition": "A state of active caution and restraint regarding thoughts, speech, or actions that could cause harm to self or others."
+      },
+      {
+        "term": "Mindfulness",
+        "definition": "Intentionally holding core values and positive behaviors in working memory to guide present conduct."
+      },
+      {
+        "term": "Awareness",
+        "definition": "Real-time consciousness of one's immediate speech, actions, and mental states in the present moment."
+      },
+      {
+        "term": "Attention Stability",
+        "definition": "The capacity to maintain continuous focus on a chosen object or task without distraction."
+      },
+      {
+        "term": "Metacognitive Awareness",
+        "definition": "The ability to monitor mental processes and recognize when attention has drifted from its intended focus."
+      }
+    ],
+    "examples": [
+      {
+        "context": "Workplace Criticism",
+        "scenario": "Upon receiving harsh feedback from a supervisor, an employee pauses, refrains from defensive outbursts, and responds constructively in alignment with professional respect."
+      },
+      {
+        "context": "Interpersonal Hurt",
+        "scenario": "When a friend makes an insensitive remark, an individual pauses to recall their value of preserving the friendship rather than reacting with impulsive insults."
+      },
+      {
+        "context": "Academic Integrity",
+        "scenario": "Facing time pressure during an examination, a student applies ethical mindfulness to maintain honesty rather than resorting to unethical shortcuts."
+      }
+    ],
+    "instructions": [
+      "Identify potential psychological hazards or impulsive habits before entering challenging situations.",
+      "Keep core ethical principles actively present in mind when communicating under stress.",
+      "Monitor ongoing verbal and physical conduct in real time to prevent accidental harm.",
+      "Employ metacognitive awareness to detect mental wandering and redirect focus promptly."
+    ],
+    "reflection": [
+      "In what recurring daily situation do you notice a gap between your core values and your immediate verbal reactions?",
+      "How does recognizing mind-wandering in real time alter your ability to complete demanding tasks?"
+    ],
+    "resources": [
+      {
+        "resource_id": "resource_02_01",
+        "title": "Ethical Decision Framework",
+        "type": "Diagram",
+        "description": "Flowchart illustrating the interaction of heedfulness, mindfulness, and awareness."
+      },
+      {
+        "resource_id": "resource_02_02",
+        "title": "Metacognitive Training Guide",
+        "type": "Practice Sheet",
+        "description": "Daily tracking log for monitoring attention stability during work or study sessions."
+      }
+    ],
+    "summary": "Skill 2 integrates heedfulness, mindfulness, and real-time awareness to stabilize attention and uphold ethical values during high-pressure situations.",
+    "quiz": {
+      "item_id": "quiz_02_final",
+      "type": "quiz",
+      "title": "Skill 2 — Ethical Mindfulness",
+      "instructions": "Choose one answer for each question.",
+      "passing_score": 80,
+      "questions": [
+        {
+          "question_id": "q_02_01",
+          "question": "During a disagreement, four group members respond calmly. Which response best demonstrates ethical mindfulness?",
+          "options": [
+            "Accepting the proposal to ease tension, despite having a concern about its impact.",
+            "Raising the concern respectfully because fairness matters, even if others may disagree.",
+            "Waiting for the most experienced member to speak before deciding what to say.",
+            "Offering a compromise because it seems like the quickest way to end the discussion."
+          ],
+          "answer": "Raising the concern respectfully because fairness matters, even if others may disagree.",
+          "explanation": "The group member acts on their value of fairness even when speaking up feels uncomfortable."
+        },
+        {
+          "question_id": "q_02_02",
+          "question": "Nethum is about to correct a classmate’s mistake in the group chat. Which reflection most directly shows heedfulness?",
+          "options": [
+            "“My attention has shifted from the mistake to a disagreement we had yesterday.”",
+            "“I value being honest when someone’s mistake could affect the group’s work.”",
+            "“My reply is beginning to sound sharper than I intended when I started typing.”",
+            "“A public correction could embarrass my classmate when a private message would work.”"
+          ],
+          "answer": "“A public correction could embarrass my classmate when a private message would work.”",
+          "explanation": "Nethum considers the potential harm of a public correction before he acts."
+        },
+        {
+          "question_id": "q_02_03",
+          "question": "A student commits to sharing credit for group work. During a presentation, they notice they are taking credit for a teammate’s idea. They bring their commitment to fairness to mind and name the teammate. Which pair describes the first two mental steps, in order?",
+          "options": [
+            "Awareness → mindfulness",
+            "Mindfulness → heedfulness",
+            "Heedfulness → awareness",
+            "Mindfulness → awareness"
+          ],
+          "answer": "Awareness → mindfulness",
+          "explanation": "The student first notices what they are saying, then recalls the value they want to uphold."
+        },
+        {
+          "question_id": "q_02_04",
+          "question": "A student keeps getting distracted by tomorrow’s plans while checking a set of calculations. Which habit best develops attention stability through metacognitive awareness?",
+          "options": [
+            "Start the calculations again whenever they discover an error in their work.",
+            "Set a timer and check their progress when each work period ends.",
+            "Notice when their mind moves to tomorrow’s plans and return to the calculation.",
+            "Make a complete plan for tomorrow before attempting the remaining calculations."
+          ],
+          "answer": "Notice when their mind moves to tomorrow’s plans and return to the calculation.",
+          "explanation": "The student notices where their attention has gone and brings it back to the task."
+        },
+        {
+          "question_id": "q_02_05",
+          "question": "Case study: Ama is the class representative. A student privately tells her they felt humiliated by a joke made in class. Other classmates urge Ama to forward the private message to the group chat so they can discuss it. Ama wants to take the concern seriously and respect the student’s privacy. Which response best reflects ethical mindfulness?",
+          "options": [
+            "Post a summary in the group chat without naming the student and invite classmates to comment.",
+            "Check what the student is comfortable sharing and agree on how to raise the concern.",
+            "Speak to the person who made the joke and explain how the student described the incident.",
+            "Ask the group to discuss general standards for jokes and see whether the issue comes up."
+          ],
+          "answer": "Check what the student is comfortable sharing and agree on how to raise the concern.",
+          "explanation": "Ama takes the concern seriously and involves the student in deciding what can be shared."
+        }
+      ]
+    }
+  },
+  {
+    "skill_id": "skill_03",
+    "skill_title": "Emotional Awareness",
+    "description": "Observing internal emotional dynamics moment by moment to distinguish between beneficial and harmful mental states using the Spark to Forest Fire model.",
+    "key_concepts": [
+      "Emotional Awareness",
+      "Beneficial Mental States",
+      "Harmful Mental States",
+      "Spark to Forest Fire Model",
+      "Selective Filtering"
+    ],
+    "objectives": [
+      {
+        "objective_id": "obj_03_01",
+        "objective_title": "Define emotional awareness and distinguish between beneficial and harmful mental states.",
+        "learning_content": [
+          {
+            "item_id": "content_03_01",
+            "type": "text",
+            "title": "Core Principles of Emotional Awareness - Objective 1",
+            "content": "Observing internal emotional dynamics moment by moment to distinguish between beneficial and harmful mental states using the Spark to Forest Fire model. Key objective: Define emotional awareness and distinguish between beneficial and harmful mental states."
+          }
+        ],
+        "activities": [
+          {
+            "item_id": "activity_03_01",
+            "type": "activity",
+            "title": "Beneficial or Harmful Mental State Sorting",
+            "duration": "5 minutes",
+            "steps": [
+              "Select a recent event where an emotional reaction escalated unexpectedly.",
+              "Identify the Precondition (e.g., fatigue), Event, Perception Database, Trigger (Spark), Response, and Action.",
+              "Pinpoint the exact point where Selective Filtering could have extinguished the spark."
+            ],
+            "activity_mode": "multi_bucket_drag_drop",
+            "interaction_type": "practical",
+            "instructions": "Sort each mental state into Beneficial or Harmful.",
+            "buckets": [
+              "Beneficial",
+              "Harmful"
+            ],
+            "items": [
+              {
+                "id": "ms_1",
+                "text": "Gratitude",
+                "correct_bucket": "Beneficial",
+                "reason": "Leads toward happiness and better relationships"
+              },
+              {
+                "id": "ms_2",
+                "text": "Resentment",
+                "correct_bucket": "Harmful",
+                "reason": "Distorts reality and leads to bitterness"
+              },
+              {
+                "id": "ms_3",
+                "text": "Forgiveness",
+                "correct_bucket": "Beneficial",
+                "reason": "Linked to greater happiness and better relations"
+              },
+              {
+                "id": "ms_4",
+                "text": "Jealousy",
+                "correct_bucket": "Harmful",
+                "reason": "Leads to unhappiness and poorer relationships"
+              },
+              {
+                "id": "ms_5",
+                "text": "Generosity",
+                "correct_bucket": "Beneficial",
+                "reason": "Leads toward happiness, away from suffering"
+              },
+              {
+                "id": "ms_6",
+                "text": "Stinginess",
+                "correct_bucket": "Harmful",
+                "reason": "Linked to less happiness and poorer relations"
+              },
+              {
+                "id": "ms_7",
+                "text": "Prejudice",
+                "correct_bucket": "Harmful",
+                "reason": "Distorts reality and leads to suffering"
+              },
+              {
+                "id": "ms_8",
+                "text": "Contentment",
+                "correct_bucket": "Beneficial",
+                "reason": "Opposite of a lack of satisfaction, which reduces happiness"
+              }
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [
+          {
+            "item_id": "video_03_01",
+            "type": "video",
+            "title": "Overview of Emotional Awareness - Part 1",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_03_01",
+          "question": "What common physical preconditions (e.g., lack of sleep, hunger) make you most susceptible to emotional triggers?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_03_01",
+          "activity_03_01",
+          "video_03_01"
+        ]
+      },
+      {
+        "objective_id": "obj_03_05",
+        "objective_title": "Explain the importance of emotional awareness.",
+        "learning_content": [
+          {
+            "item_id": "content_03_05",
+            "type": "text",
+            "title": "Core Principles of Emotional Awareness - Objective 5",
+            "content": "Observing internal emotional dynamics moment by moment to distinguish between beneficial and harmful mental states using the Spark to Forest Fire model. Key objective: Explain the importance of emotional awareness."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_03_05",
+            "type": "video",
+            "title": "Overview of Emotional Awareness - Part 5",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_03_05",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_03_05",
+          "video_03_05"
+        ]
+      },
+      {
+        "objective_id": "obj_03_06",
+        "objective_title": "Identify afflictive and beneficial mental states.",
+        "learning_content": [
+          {
+            "item_id": "content_03_06",
+            "type": "text",
+            "title": "Core Principles of Emotional Awareness - Objective 6",
+            "content": "Observing internal emotional dynamics moment by moment to distinguish between beneficial and harmful mental states using the Spark to Forest Fire model. Key objective: Identify afflictive and beneficial mental states."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_03_06",
+            "type": "video",
+            "title": "Overview of Emotional Awareness - Part 6",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_03_06",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_03_06",
+          "video_03_06"
+        ]
+      },
+      {
+        "objective_id": "obj_03_02",
+        "objective_title": "Explain the stages of emotional escalation using the Spark to Forest Fire model.",
+        "learning_content": [
+          {
+            "item_id": "content_03_02",
+            "type": "text",
+            "title": "Core Principles of Emotional Awareness - Objective 2",
+            "content": "Observing internal emotional dynamics moment by moment to distinguish between beneficial and harmful mental states using the Spark to Forest Fire model. Key objective: Explain the stages of emotional escalation using the Spark to Forest Fire model."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_03_02",
+            "type": "video",
+            "title": "Overview of Emotional Awareness - Part 2",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_03_02",
+          "question": "How can inserting a three-second pause between a trigger and your reaction alter the outcome of a confrontation?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_03_02",
+          "video_03_02"
+        ]
+      },
+      {
+        "objective_id": "obj_03_03",
+        "objective_title": "Apply selective filtering to create cognitive space between emotional triggers and behavioral actions.",
+        "learning_content": [
+          {
+            "item_id": "content_03_03",
+            "type": "text",
+            "title": "Core Principles of Emotional Awareness - Objective 3",
+            "content": "Observing internal emotional dynamics moment by moment to distinguish between beneficial and harmful mental states using the Spark to Forest Fire model. Key objective: Apply selective filtering to create cognitive space between emotional triggers and behavioral actions."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_03_03",
+            "type": "video",
+            "title": "Overview of Emotional Awareness - Part 3",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_03_03",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_03_03",
+          "video_03_03"
+        ]
+      },
+      {
+        "objective_id": "obj_03_04",
+        "objective_title": "Identify personal triggers and preconditions to cultivate greater emotional stability.",
+        "learning_content": [
+          {
+            "item_id": "content_03_04",
+            "type": "text",
+            "title": "Core Principles of Emotional Awareness - Objective 4",
+            "content": "Observing internal emotional dynamics moment by moment to distinguish between beneficial and harmful mental states using the Spark to Forest Fire model. Key objective: Identify personal triggers and preconditions to cultivate greater emotional stability."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_03_04",
+            "type": "video",
+            "title": "Overview of Emotional Awareness - Part 4",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_03_04",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_03_04",
+          "video_03_04"
+        ]
+      }
+    ],
+    "definitions": [
+      {
+        "term": "Emotional Awareness",
+        "definition": "The continuous monitoring of internal psychological states to differentiate constructive emotions from destructive impulses."
+      },
+      {
+        "term": "Beneficial Mental States",
+        "definition": "Attitudes and emotional orientations (e.g., gratitude, generosity) that promote personal well-being and social harmony."
+      },
+      {
+        "term": "Harmful Mental States",
+        "definition": "Psychological conditions (e.g., resentment, envy, anger) that distort reality and generate suffering for oneself and others."
+      },
+      {
+        "term": "Spark to Forest Fire Model",
+        "definition": "A framework illustrating how a minor emotional precondition escalates through triggers into destructive behavioral outbursts."
+      },
+      {
+        "term": "Selective Filtering",
+        "definition": "The intentional intervention during emotional arousal where an individual chooses constructive responses over automatic reactions."
+      }
+    ],
+    "examples": [
+      {
+        "context": "Morning Spill Incident",
+        "scenario": "A student running late spills tea on their attire. Recognizing the trigger prevents anger from escalating into an all-day hostile mood toward family members."
+      },
+      {
+        "context": "Constructive Meeting",
+        "scenario": "A professional notices rising frustration during a heated debate and applies a brief pause to prevent an aggressive verbal conflict."
+      }
+    ],
+    "instructions": [
+      "Observe mental states as temporary psychological events rather than permanent aspects of identity.",
+      "Classify emerging emotions as either beneficial or harmful based on their long-term outcomes.",
+      "Identify early physical and cognitive indicators of emotional escalation.",
+      "Utilize grounding techniques during the selective filtering window to choose value-aligned responses."
+    ],
+    "reflection": [
+      "What common physical preconditions (e.g., lack of sleep, hunger) make you most susceptible to emotional triggers?",
+      "How can inserting a three-second pause between a trigger and your reaction alter the outcome of a confrontation?"
+    ],
+    "resources": [
+      {
+        "resource_id": "resource_03_01",
+        "title": "Atlas of Emotions Map",
+        "type": "Infographic",
+        "description": "Visual breakdown of emotional families, triggers, and response pathways."
+      },
+      {
+        "resource_id": "resource_03_02",
+        "title": "Selective Filtering Worksheet",
+        "type": "Practice Template",
+        "description": "Step-by-step log for analyzing emotional escalation chains in daily life."
+      }
+    ],
+    "summary": "Skill 3 develops real-time emotional awareness and utilizes the Spark to Forest Fire model to intervene early through selective filtering.",
+    "quiz": {
+      "item_id": "quiz_03_final",
+      "type": "quiz",
+      "title": "Skill 3 — Emotional Awareness",
+      "instructions": "Choose one answer for each question.",
+      "passing_score": 80,
+      "questions": [
+        {
+          "question_id": "q_03_01",
+          "question": "After receiving a lower mark than expected, a student thinks, “I’ll never improve.” Which response best helps them examine whether the thought is temporary?",
+          "options": [
+            "Review previous marks to decide how much evidence supports the thought.",
+            "Notice the thought now and check whether it changes as the disappointment eases.",
+            "Replace the thought with a more encouraging statement and return to studying.",
+            "Ask a classmate whether they had a similar reaction to their mark."
+          ],
+          "answer": "Notice the thought now and check whether it changes as the disappointment eases.",
+          "explanation": "Observing the thought over time helps the student see whether it changes with their emotional state."
+        },
+        {
+          "question_id": "q_03_02",
+          "question": "A teammate apologises for missing a rehearsal. Which reflection best shows the student shifting from resentment toward a beneficial mental state?",
+          "options": [
+            "“I feel better knowing the rest of the group agrees that I was right.”",
+            "“I’ll feel more comfortable once they promise it will never happen again.”",
+            "“I can appreciate the apology and explain what would help us next time.”",
+            "“I’ll move on now and wait to see whether they make another mistake.”"
+          ],
+          "answer": "“I can appreciate the apology and explain what would help us next time.”",
+          "explanation": "Appreciating the apology and discussing what would help supports the relationship."
+        },
+        {
+          "question_id": "q_03_03",
+          "question": "After a busy morning, Nethum receives a short message asking him to see his tutor. He reads it as a warning because similar messages at school usually meant he was in trouble. His shoulders tense. Which detail best illustrates the role of his perception database?",
+          "options": [
+            "The pressure he was already feeling after a busy morning.",
+            "The request from his tutor to come in for a meeting.",
+            "The tension in his shoulders after he reads the message.",
+            "The earlier experiences that shape how he interprets the request."
+          ],
+          "answer": "The earlier experiences that shape how he interprets the request.",
+          "explanation": "Past experiences shape the meaning Nethum gives the tutor’s message."
+        },
+        {
+          "question_id": "q_03_04",
+          "question": "A student leaves a frustrating meeting and spends the afternoon replaying one comment. Later, a routine question from a roommate irritates them. What best explains how the first event affects the later interaction in the Spark to Forest Fire model?",
+          "options": [
+            "The roommate’s question changes what the student remembers about the meeting.",
+            "Revisiting the first event keeps the frustration active as the day continues.",
+            "Leaving the meeting turns the original frustration into a separate emotional response.",
+            "The later irritation shows that both conversations were equally stressful at the time."
+          ],
+          "answer": "Revisiting the first event keeps the frustration active as the day continues.",
+          "explanation": "Replaying the comment keeps the frustration going, so it can affect a later interaction."
+        },
+        {
+          "question_id": "q_03_05",
+          "question": "Case study: During a group presentation, Ama sees a teammate skip a slide she worked hard on. She feels her face warm and starts to think the teammate left it out on purpose. She has a few seconds before taking over. Which response best uses selective filtering to manage the urge to accuse her teammate?",
+          "options": [
+            "Say the omission bothered her as soon as she takes the microphone.",
+            "Silently rehearse how she will challenge her teammate after the presentation.",
+            "Pause, feel her feet on the floor, and continue with her assigned section.",
+            "Ask the teammate why they skipped the slide before she begins speaking."
+          ],
+          "answer": "Pause, feel her feet on the floor, and continue with her assigned section.",
+          "explanation": "Ama uses the pause to ground herself and choose how to act before speaking."
+        }
+      ]
+    }
+  },
+  {
+    "skill_id": "skill_04",
+    "skill_title": "Self-Compassion",
+    "description": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being.",
+    "key_concepts": [
+      "Self-Compassion",
+      "Thinking Traps",
+      "Hedonic Treadmill",
+      "Unrealistic Expectations",
+      "Superiority Bias",
+      "Inferiority Bias",
+      "Perfectionism",
+      "Eight Worldly Concerns"
+    ],
+    "objectives": [
+      {
+        "objective_id": "obj_04_01",
+        "objective_title": "Define self-compassion as the recognition of intrinsic self-worth independent of external conditions.",
+        "learning_content": [
+          {
+            "item_id": "content_04_01",
+            "type": "text",
+            "title": "Core Principles of Self-Compassion - Objective 1",
+            "content": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being. Key objective: Define self-compassion as the recognition of intrinsic self-worth independent of external conditions."
+          }
+        ],
+        "activities": [
+          {
+            "item_id": "activity_04_01",
+            "type": "activity",
+            "title": "Self-Compassion Journaling – Two Voices",
+            "duration": "8 minutes",
+            "steps": [
+              "Write a supportive, encouraging letter to a friend facing a major personal failure.",
+              "Read the letter aloud, directing the supportive tone and words toward yourself.",
+              "Journal the emotional shifts experienced when receiving your own supportive words."
+            ],
+            "activity_mode": "structured_prompts",
+            "interaction_type": "reflective",
+            "instructions": "Notice the difference between your inner critic and a self-compassionate voice after a setback.",
+            "prompts": [
+              "Recall a recent setback. What did your harsh inner critic say?",
+              "Now write what a self-compassionate voice would say—talk to yourself like someone you care about."
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [
+          {
+            "item_id": "video_04_01",
+            "type": "video",
+            "title": "Overview of Self-Compassion - Part 1",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_04_01",
+          "question": "Which of the Eight Worldly Concerns exerts the strongest influence over your daily stress levels?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_04_01",
+          "activity_04_01",
+          "video_04_01"
+        ]
+      },
+      {
+        "objective_id": "obj_04_02",
+        "objective_title": "Identify common cognitive distortions, including the hedonic treadmill, perfectionism, and self-biases.",
+        "learning_content": [
+          {
+            "item_id": "content_04_02",
+            "type": "text",
+            "title": "Core Principles of Self-Compassion - Objective 2",
+            "content": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being. Key objective: Identify common cognitive distortions, including the hedonic treadmill, perfectionism, and self-biases."
+          }
+        ],
+        "activities": [
+          {
+            "item_id": "activity_04_02",
+            "type": "activity",
+            "title": "Hedonic Treadmill Activity",
+            "duration": "8 minutes",
+            "steps": [
+              "List three major goals currently creating stress in your life.",
+              "Classify each item as either a healthy aspiration or a rigid expectation.",
+              "Reframe rigid expectations into flexible growth targets."
+            ],
+            "activity_mode": "structured_prompts",
+            "interaction_type": "reflective",
+            "instructions": "Reflect on how chasing things we want affects lasting happiness.",
+            "prompts": [
+              "1. List three things you wanted a lot in the last two years (for example, a new phone, a high grade, a position in a club, or a purchase).",
+              "2. How long did the excitement last after you got each one?",
+              "3. What did you start wanting next? Did getting what you wanted bring lasting happiness?"
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [
+          {
+            "item_id": "video_04_02",
+            "type": "video",
+            "title": "Overview of Self-Compassion - Part 2",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_04_02",
+          "question": "In what ways does your internal monologue differ when speaking to yourself versus speaking to a loved one?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_04_02",
+          "activity_04_02",
+          "video_04_02"
+        ]
+      },
+      {
+        "objective_id": "obj_04_05",
+        "objective_title": "Recognize the importance of self-compassion.",
+        "learning_content": [
+          {
+            "item_id": "content_04_05",
+            "type": "text",
+            "title": "Core Principles of Self-Compassion - Objective 5",
+            "content": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being. Key objective: Recognize the importance of self-compassion."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_04_05",
+            "type": "video",
+            "title": "Overview of Self-Compassion - Part 5",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_04_05",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_04_05",
+          "video_04_05"
+        ]
+      },
+      {
+        "objective_id": "obj_04_06",
+        "objective_title": "Examine if you practice self-compassion.",
+        "learning_content": [
+          {
+            "item_id": "content_04_06",
+            "type": "text",
+            "title": "Core Principles of Self-Compassion - Objective 6",
+            "content": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being. Key objective: Examine if you practice self-compassion."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_04_06",
+            "type": "video",
+            "title": "Overview of Self-Compassion - Part 6",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_04_06",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_04_06",
+          "video_04_06"
+        ]
+      },
+      {
+        "objective_id": "obj_04_07",
+        "objective_title": "Describe the three steps to cultivate compassion.",
+        "learning_content": [
+          {
+            "item_id": "content_04_07",
+            "type": "text",
+            "title": "Core Principles of Self-Compassion - Objective 7",
+            "content": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being. Key objective: Describe the three steps to cultivate compassion."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_04_07",
+            "type": "video",
+            "title": "Overview of Self-Compassion - Part 7",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_04_07",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_04_07",
+          "video_04_07"
+        ]
+      },
+      {
+        "objective_id": "obj_04_03",
+        "objective_title": "Analyze how fixation on the Eight Worldly Concerns drives psychological suffering.",
+        "learning_content": [
+          {
+            "item_id": "content_04_03",
+            "type": "text",
+            "title": "Core Principles of Self-Compassion - Objective 3",
+            "content": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being. Key objective: Analyze how fixation on the Eight Worldly Concerns drives psychological suffering."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_04_03",
+            "type": "video",
+            "title": "Overview of Self-Compassion - Part 3",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_04_03",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_04_03",
+          "video_04_03"
+        ]
+      },
+      {
+        "objective_id": "obj_04_04",
+        "objective_title": "Apply structured self-compassion tools to replace harsh self-criticism with constructive encouragement.",
+        "learning_content": [
+          {
+            "item_id": "content_04_04",
+            "type": "text",
+            "title": "Core Principles of Self-Compassion - Objective 4",
+            "content": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being. Key objective: Apply structured self-compassion tools to replace harsh self-criticism with constructive encouragement."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_04_04",
+            "type": "video",
+            "title": "Overview of Self-Compassion - Part 4",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_04_04",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_04_04",
+          "video_04_04"
+        ]
+      }
+    ],
+    "definitions": [
+      {
+        "term": "Self-Compassion",
+        "definition": "Recognizing one's intrinsic value, treating oneself with understanding during setbacks, and actively supporting one's genuine well-being."
+      },
+      {
+        "term": "Hedonic Treadmill",
+        "definition": "The cognitive trap of perpetually pursuing external accomplishments or possessions without ever attaining lasting satisfaction."
+      },
+      {
+        "term": "Unrealistic Expectations",
+        "definition": "Rigid, perfectionist standards that distort self-assessment and generate perpetual disappointment."
+      },
+      {
+        "term": "Superiority Bias",
+        "definition": "The cognitive tendency to overestimate one's abilities, status, or correctness relative to others."
+      },
+      {
+        "term": "Inferiority Bias",
+        "definition": "The habitual underestimation of one's intrinsic worth and capabilities leading to avoidance or burnout."
+      },
+      {
+        "term": "Perfectionism",
+        "definition": "The insistence on flawlessness and severe self-judgment in response to minor errors."
+      },
+      {
+        "term": "Eight Worldly Concerns",
+        "definition": "Four dualities of external attachment and aversion: Financial Gain vs. Loss, Pleasure vs. Pain, Praise vs. Blame, and Status vs. Insignificance."
+      }
+    ],
+    "examples": [
+      {
+        "context": "Career Setback",
+        "scenario": "An applicant passed over for a promotion refrains from harsh self-condemnation, evaluating areas for growth while maintaining self-worth."
+      },
+      {
+        "context": "Consumer Pressure",
+        "scenario": "An individual recognizes that purchasing a new flagship smartphone provides only temporary pleasure, stepping off the hedonic treadmill."
+      }
+    ],
+    "instructions": [
+      "Acknowledge intrinsic human worth regardless of recent performance or external status.",
+      "Differentiate between constructive goals (aspirations) and rigid conditions for self-worth (expectations).",
+      "Identify attachment to external praise, financial gain, or status as temporary conditions.",
+      "Adopt an encouraging, non-judgmental internal voice during moments of failure or distress."
+    ],
+    "reflection": [
+      "Which of the Eight Worldly Concerns exerts the strongest influence over your daily stress levels?",
+      "In what ways does your internal monologue differ when speaking to yourself versus speaking to a loved one?"
+    ],
+    "resources": [
+      {
+        "resource_id": "resource_04_01",
+        "title": "Eight Worldly Concerns Matrix",
+        "type": "Reference Table",
+        "description": "Analysis chart connecting external fixations to internal psychological distress."
+      },
+      {
+        "resource_id": "resource_04_02",
+        "title": "Self-Compassion Writing Journal",
+        "type": "Workbook",
+        "description": "Guided prompts for reframing critical internal dialogue into self-compassionate statements."
+      }
+    ],
+    "summary": "Skill 4 builds self-compassion by dismantling cognitive distortions, navigating the Eight Worldly Concerns, and treating oneself with understanding.",
+    "quiz": {
+      "item_id": "quiz_04_final",
+      "type": "quiz",
+      "title": "Skill 4 — Self-Compassion",
+      "instructions": "Choose one answer for each question.",
+      "passing_score": 80,
+      "questions": [
+        {
+          "question_id": "q_04_01",
+          "question": "A student works hard to win an academic award, expecting it to make them feel satisfied. The excitement fades within days, and they pin their hopes on the next award. Which response best addresses the hedonic treadmill?",
+          "options": [
+            "Pick a smaller award that feels achievable and pursue it before aiming higher.",
+            "Ask previous winners which awards gave them the greatest sense of satisfaction.",
+            "Appreciate what they gained from the work and choose a meaningful next goal.",
+            "Take a break from competitions until the excitement about winning returns."
+          ],
+          "answer": "Appreciate what they gained from the work and choose a meaningful next goal.",
+          "explanation": "The student appreciates what they have already gained while continuing to work toward a goal."
+        },
+        {
+          "question_id": "q_04_02",
+          "question": "A student knows they understand the material but judges a strong assignment as a failure because they found one mistake. Which thought most clearly shows perfectionism?",
+          "options": [
+            "“My classmates probably found this easier because they’re more capable than I am.”",
+            "“My work is usually stronger than others’, so the marker may have missed something.”",
+            "“A better mark on the next assignment will finally make me feel satisfied.”",
+            "“Even when the work is strong, a single error makes it unacceptable.”"
+          ],
+          "answer": "“Even when the work is strong, a single error makes it unacceptable.”",
+          "explanation": "A single error makes otherwise strong work feel unacceptable because the student expects flawless performance."
+        },
+        {
+          "question_id": "q_04_03",
+          "question": "A committee member receives the same pay and positive feedback after stepping down from a leadership role. They still feel that they matter less because they no longer hold the title. Which pair of worldly concerns best explains their reaction?",
+          "options": [
+            "Praise ↔ blame",
+            "Status ↔ insignificance",
+            "Financial gain ↔ financial loss",
+            "Pleasure ↔ pain"
+          ],
+          "answer": "Status ↔ insignificance",
+          "explanation": "The change in how much they feel they matter follows the loss of the title."
+        },
+        {
+          "question_id": "q_04_04",
+          "question": "A student reminds themselves that one poor result does not determine their worth. They also decide that learning and balance matter more to them than class rank. Which action fits the third step of cultivating self-compassion?",
+          "options": [
+            "Examine their study habits and self-talk to identify what needs to change.",
+            "Set a higher mark to regain confidence before reviewing their study routine.",
+            "Gather feedback from classmates to see how they define academic success.",
+            "Spend more time listing personal qualities they value outside their studies."
+          ],
+          "answer": "Examine their study habits and self-talk to identify what needs to change.",
+          "explanation": "The third step involves examining how you think and act to identify what you can change."
+        },
+        {
+          "question_id": "q_04_05",
+          "question": "Case study: Kavindi joins a debating club to improve her public speaking. After two sessions, she stumbles during a practice round and feels embarrassed. She had expected to speak as confidently as members who have debated for years. She wants to keep improving. Which plan best turns her expectation into a realistic aspiration while practising self-compassion?",
+          "options": [
+            "Practise with beginners until she feels ready to match the experienced speakers.",
+            "Prepare every line in advance so she can avoid stumbling at the next session.",
+            "Treat the stumble as part of learning and practise one clear opening for next time.",
+            "Accept that the session felt difficult and wait until her confidence returns before speaking again."
+          ],
+          "answer": "Treat the stumble as part of learning and practise one clear opening for next time.",
+          "explanation": "Kavindi responds to the setback kindly and chooses a specific goal that fits her current experience."
+        }
+      ]
+    }
+  },
+  {
+    "skill_id": "skill_05",
+    "skill_title": "Impartiality and Common Humanity",
+    "description": "Expanding compassion beyond immediate in-groups by recognizing universal human desires for happiness and freedom from suffering.",
+    "key_concepts": [
+      "Common Humanity",
+      "Impartiality",
+      "In-Group Bias",
+      "Out-Group Bias",
+      "Stereotypes",
+      "Prejudice",
+      "Essentialism"
+    ],
+    "objectives": [
+      {
+        "objective_id": "obj_05_03",
+        "objective_title": "Analyze the origins and consequences of in-group bias, stereotypes, and prejudice.",
+        "learning_content": [
+          {
+            "item_id": "content_05_03",
+            "type": "text",
+            "title": "Core Principles of Impartiality and Common Humanity - Objective 3",
+            "content": "Expanding compassion beyond immediate in-groups by recognizing universal human desires for happiness and freedom from suffering. Key objective: Analyze the origins and consequences of in-group bias, stereotypes, and prejudice."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_05_03",
+            "type": "video",
+            "title": "Overview of Impartiality and Common Humanity - Part 3",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_05_03",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_05_03",
+          "video_05_03"
+        ]
+      },
+      {
+        "objective_id": "obj_05_01",
+        "objective_title": "Define common humanity as the shared desire of all human beings to seek well-being and avoid suffering.",
+        "learning_content": [
+          {
+            "item_id": "content_05_01",
+            "type": "text",
+            "title": "Core Principles of Impartiality and Common Humanity - Objective 1",
+            "content": "Expanding compassion beyond immediate in-groups by recognizing universal human desires for happiness and freedom from suffering. Key objective: Define common humanity as the shared desire of all human beings to seek well-being and avoid suffering."
+          }
+        ],
+        "activities": [
+          {
+            "item_id": "activity_05_01",
+            "type": "activity",
+            "title": "Who Are You? Mind-Map Activity",
+            "duration": "8 minutes",
+            "steps": [
+              "In Round 1, write 'Who Are You' in a central circle and map out descriptive roles, titles, and social labels for 90 seconds.",
+              "In Round 2, repeat the exercise for 90 seconds without using any external social, occupational, or cultural labels.",
+              "Reflect on the underlying human presence that remains once external categories are removed."
+            ],
+            "activity_mode": "structured_prompts",
+            "interaction_type": "reflective",
+            "instructions": "Explore who you are beyond external labels and roles.",
+            "prompts": [
+              "1. Ask yourself 'Who are you?' and list the first words or labels that come to mind (e.g., student, daughter/son, friend).",
+              "2. Now remove those temporary roles—what remains at your core as a human being?",
+              "3. How does recognizing this shared human core change how you view people outside your immediate group?"
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [
+          {
+            "item_id": "video_05_01",
+            "type": "video",
+            "title": "Overview of Impartiality and Common Humanity - Part 1",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_05_01",
+          "question": "What social or demographic categories trigger automatic out-group assumptions in your daily environment?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_05_01",
+          "activity_05_01",
+          "video_05_01"
+        ]
+      },
+      {
+        "objective_id": "obj_05_02",
+        "objective_title": "Differentiate between impartiality and treating everyone identically.",
+        "learning_content": [
+          {
+            "item_id": "content_05_02",
+            "type": "text",
+            "title": "Core Principles of Impartiality and Common Humanity - Objective 2",
+            "content": "Expanding compassion beyond immediate in-groups by recognizing universal human desires for happiness and freedom from suffering. Key objective: Differentiate between impartiality and treating everyone identically."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_05_02",
+            "type": "video",
+            "title": "Overview of Impartiality and Common Humanity - Part 2",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_05_02",
+          "question": "How does stripping away professional and social titles during the 'Who Are You' exercise alter your view of personal identity?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_05_02",
+          "video_05_02"
+        ]
+      },
+      {
+        "objective_id": "obj_05_04",
+        "objective_title": "Apply perspective-taking exercises to weaken implicit categorical bias.",
+        "learning_content": [
+          {
+            "item_id": "content_05_04",
+            "type": "text",
+            "title": "Core Principles of Impartiality and Common Humanity - Objective 4",
+            "content": "Expanding compassion beyond immediate in-groups by recognizing universal human desires for happiness and freedom from suffering. Key objective: Apply perspective-taking exercises to weaken implicit categorical bias."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_05_04",
+            "type": "video",
+            "title": "Overview of Impartiality and Common Humanity - Part 4",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_05_04",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_05_04",
+          "video_05_04"
+        ]
+      },
+      {
+        "objective_id": "obj_05_05",
+        "objective_title": "Practice tools to cultivate impartiality.",
+        "learning_content": [
+          {
+            "item_id": "content_05_05",
+            "type": "text",
+            "title": "Core Principles of Impartiality and Common Humanity - Objective 5",
+            "content": "Expanding compassion beyond immediate in-groups by recognizing universal human desires for happiness and freedom from suffering. Key objective: Practice tools to cultivate impartiality."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_05_05",
+            "type": "video",
+            "title": "Overview of Impartiality and Common Humanity - Part 5",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_05_05",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_05_05",
+          "video_05_05"
+        ]
+      }
+    ],
+    "definitions": [
+      {
+        "term": "Common Humanity",
+        "definition": "The foundational recognition that all individuals share the basic human condition, seeking happiness and avoiding distress."
+      },
+      {
+        "term": "Impartiality",
+        "definition": "The practice of reducing group-based favoritism and extending compassionate consideration to all human beings."
+      },
+      {
+        "term": "In-Group Bias",
+        "definition": "The systematic tendency to favor members of one's own social, cultural, or demographic group over outsiders."
+      },
+      {
+        "term": "Out-Group Bias",
+        "definition": "The inclination to view individuals outside one's immediate group with indifference, distrust, or hostility."
+      },
+      {
+        "term": "Stereotype",
+        "definition": "A standardized, oversimplified mental picture attributed to an entire group of people."
+      },
+      {
+        "term": "Prejudice",
+        "definition": "A preconceived, ungrounded negative attitude directed toward an individual based on group identity."
+      },
+      {
+        "term": "Essentialism",
+        "definition": "The false belief that social categories possess fixed, immutable characteristics that define a person's entire nature."
+      }
+    ],
+    "examples": [
+      {
+        "context": "Community Project",
+        "scenario": "A volunteer treats unfamiliar community members with the same respect and care usually reserved for personal friends."
+      },
+      {
+        "context": "Workplace Collaboration",
+        "scenario": "A team member actively counters prejudice by evaluating a new colleague from a different cultural background on individual character."
+      }
+    ],
+    "instructions": [
+      "Acknowledge natural tendencies toward in-group favoritism without endorsing them as fixed truths.",
+      "Recognize shared underlying human needs when interacting with unfamiliar or challenging individuals.",
+      "Challenge oversimplified stereotypes by seeking out individual perspectives and experiences.",
+      "Extend respect and goodwill universally, using the metaphor of the sun shining equally upon all."
+    ],
+    "reflection": [
+      "What social or demographic categories trigger automatic out-group assumptions in your daily environment?",
+      "How does stripping away professional and social titles during the 'Who Are You' exercise alter your view of personal identity?"
+    ],
+    "resources": [
+      {
+        "resource_id": "resource_05_01",
+        "title": "Unconscious Bias Self-Assessment",
+        "type": "Reflection Tool",
+        "description": "Structured questionnaire for identifying implicit in-group and out-group assumptions."
+      },
+      {
+        "resource_id": "resource_05_02",
+        "title": "Who Are You Activity Sheet",
+        "type": "Handout",
+        "description": "Template for conducting two-stage non-labeled mind mapping exercises."
+      }
+    ],
+    "summary": "Skill 5 cultivates impartiality by recognizing common humanity, overcoming categorical stereotypes, and extending compassion beyond immediate in-groups.",
+    "quiz": {
+      "item_id": "quiz_05_final",
+      "type": "quiz",
+      "title": "Skill 5 — Impartiality and Common Humanity",
+      "instructions": "Choose one answer for each question.",
+      "passing_score": 80,
+      "questions": [
+        {
+          "question_id": "q_05_01",
+          "question": "A student describes a new teammate as likely to be organised. Which basis for that judgment makes it a stereotype?",
+          "options": [
+            "The teammate brought a written schedule to the first meeting.",
+            "A former partner described how the teammate managed a project.",
+            "The teammate set deadlines for two tasks during the discussion.",
+            "The student assumes everyone from the teammate’s school is organised."
+          ],
+          "answer": "The student assumes everyone from the teammate’s school is organised.",
+          "explanation": "The student assigns a trait based on group membership. Even a favourable assumption can be a stereotype."
+        },
+        {
+          "question_id": "q_05_02",
+          "question": "Two volunteers make the same mistake during an event. The organiser gives a member of her own club the benefit of the doubt but assumes the visiting volunteer was careless. Which feature most directly shows in-group bias?",
+          "options": [
+            "Explaining the mistakes before discussing them with either volunteer.",
+            "Giving more weight to a person’s connection to her club than to the evidence.",
+            "Treating a single mistake as evidence of the visiting volunteer’s character.",
+            "Paying more attention to what went wrong than to the volunteers’ earlier contributions."
+          ],
+          "answer": "Giving more weight to a person’s connection to her club than to the evidence.",
+          "explanation": "The organiser gives the person from her own group more favourable treatment despite equivalent evidence."
+        },
+        {
+          "question_id": "q_05_03",
+          "question": "A student is frustrated with a classmate who has been quiet during group meetings. Which reflection best applies common humanity?",
+          "options": [
+            "“Like me, they may want to feel heard, even if speaking up feels difficult.”",
+            "“They probably stay quiet for the same reasons I do in unfamiliar groups.”",
+            "“Everyone should speak for the same amount of time so the meeting feels fair.”",
+            "“We’ll probably work better together once we discover a few interests we share.”"
+          ],
+          "answer": "“Like me, they may want to feel heard, even if speaking up feels difficult.”",
+          "explanation": "The student recognises a shared desire to be heard while allowing for a different experience."
+        },
+        {
+          "question_id": "q_05_04",
+          "question": "In the second round of the “Who Are You?” activity, a participant sets aside familiar labels such as “student” and “athlete” and writes “curious” and “protective of my friends.” What insight does this change best illustrate?",
+          "options": [
+            "Descriptions of personality are usually more accurate than descriptions of roles.",
+            "The qualities people list second tend to matter more to them.",
+            "Familiar roles can describe part of someone while leaving other qualities unseen.",
+            "People who share the same roles tend to describe themselves in similar ways."
+          ],
+          "answer": "Familiar roles can describe part of someone while leaving other qualities unseen.",
+          "explanation": "Setting aside familiar labels helps reveal aspects of a person that their usual roles leave out."
+        },
+        {
+          "question_id": "q_05_05",
+          "question": "Case study: Kavindi coordinates a workshop. Her close friend and a volunteer she barely knows both miss a preparation shift. Her friend says a family commitment came up. The other volunteer also asks to explain what happened. The workshop policy allows a replacement shift when someone has a valid reason. Which response best demonstrates impartiality?",
+          "options": [
+            "Offer both volunteers a replacement shift immediately because they missed the same amount of work.",
+            "Accept her friend’s explanation and ask the other volunteer for details before deciding.",
+            "Record both absences and ask the team to vote on whether either volunteer should be excused.",
+            "Hear both explanations and use the same policy to decide whether each qualifies."
+          ],
+          "answer": "Hear both explanations and use the same policy to decide whether each qualifies.",
+          "explanation": "Kavindi considers both people’s circumstances and applies the same standard to each."
+        }
+      ]
+    }
+  },
+  {
+    "skill_id": "skill_06",
+    "skill_title": "Forgiveness and Gratitude",
+    "description": "Releasing resentment through contextual understanding and cultivating enduring personal and trait gratitude using structured reflective practices like Naikan.",
+    "key_concepts": [
+      "Forgiveness",
+      "Gratitude",
+      "Trait Gratitude",
+      "Reductive Thinking",
+      "Fatal Attribution Error",
+      "Naikan Practice",
+      "Interdependence"
+    ],
+    "objectives": [
+      {
+        "objective_id": "obj_06_01",
+        "objective_title": "Define forgiveness as letting go of resentment without condoning, forgetting, or excusing harmful behavior.",
+        "learning_content": [
+          {
+            "item_id": "content_06_01",
+            "type": "text",
+            "title": "Core Principles of Forgiveness and Gratitude - Objective 1",
+            "content": "Releasing resentment through contextual understanding and cultivating enduring personal and trait gratitude using structured reflective practices like Naikan. Key objective: Define forgiveness as letting go of resentment without condoning, forgetting, or excusing harmful behavior."
+          }
+        ],
+        "activities": [
+          {
+            "item_id": "activity_06_01",
+            "type": "activity",
+            "title": "Naikan Three-Question Journaling",
+            "duration": "15 minutes",
+            "steps": [
+              "Select a key person in your life over a specific time frame.",
+              "List specific items or support you received from this person.",
+              "List specific items or assistance you provided to this person in return.",
+              "List specific difficulties or trouble you caused this person.",
+              "Omit listing the trouble they caused you to bypass natural negativity bias."
+            ],
+            "category": "activity"
+          },
+          {
+            "item_id": "activity_06_02_myths",
+            "type": "activity",
+            "activity_mode": "multi_bucket_drag_drop",
+            "interaction_type": "practical",
+            "title": "Forgiveness: Myth vs. Fact",
+            "duration": "5 minutes",
+            "instructions": "Sort each statement about forgiveness into Myth or Fact.",
+            "buckets": [
+              "Myth",
+              "Fact"
+            ],
+            "items": [
+              {
+                "id": "fm_1",
+                "text": "Forgiving means forgetting what happened.",
+                "correct_bucket": "Myth",
+                "reason": "Forgiveness is not forgetting"
+              },
+              {
+                "id": "fm_2",
+                "text": "Forgiving means saying that what they did was okay.",
+                "correct_bucket": "Myth",
+                "reason": "It does not excuse or approve the act"
+              },
+              {
+                "id": "fm_3",
+                "text": "Forgiveness shows weakness.",
+                "correct_bucket": "Myth",
+                "reason": "It shows strength"
+              },
+              {
+                "id": "fm_4",
+                "text": "Forgiving means letting go of anger and resentment and replacing them with more helpful feelings.",
+                "correct_bucket": "Fact",
+                "reason": "The chapter's definition"
+              },
+              {
+                "id": "fm_5",
+                "text": "Forgiveness frees us from the burden of negative emotions.",
+                "correct_bucket": "Fact",
+                "reason": "It makes room for peace and wellbeing"
+              }
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [
+          {
+            "item_id": "video_06_01",
+            "type": "video",
+            "title": "Overview of Forgiveness and Gratitude - Part 1",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_06_01",
+          "question": "How does analyzing the external stress factors operating on someone who hurt you change your emotional reaction toward them?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_06_01",
+          "activity_06_01",
+          "video_06_01"
+        ]
+      },
+      {
+        "objective_id": "obj_06_02",
+        "objective_title": "Apply contextual analysis (causes and conditions) to counter fatal attribution errors and reductive thinking.",
+        "learning_content": [
+          {
+            "item_id": "content_06_02",
+            "type": "text",
+            "title": "Core Principles of Forgiveness and Gratitude - Objective 2",
+            "content": "Releasing resentment through contextual understanding and cultivating enduring personal and trait gratitude using structured reflective practices like Naikan. Key objective: Apply contextual analysis (causes and conditions) to counter fatal attribution errors and reductive thinking."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_06_02",
+            "type": "video",
+            "title": "Overview of Forgiveness and Gratitude - Part 2",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_06_02",
+          "question": "What insights emerge when focusing exclusively on the trouble you have caused others rather than the trouble they caused you?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_06_02",
+          "video_06_02"
+        ]
+      },
+      {
+        "objective_id": "obj_06_05",
+        "objective_title": "Identify thinking traps to forgiveness.",
+        "learning_content": [
+          {
+            "item_id": "content_06_05",
+            "type": "text",
+            "title": "Core Principles of Forgiveness and Gratitude - Objective 5",
+            "content": "Releasing resentment through contextual understanding and cultivating enduring personal and trait gratitude using structured reflective practices like Naikan. Key objective: Identify thinking traps to forgiveness."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_06_05",
+            "type": "video",
+            "title": "Overview of Forgiveness and Gratitude - Part 5",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_06_05",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_06_05",
+          "video_06_05"
+        ]
+      },
+      {
+        "objective_id": "obj_06_03",
+        "objective_title": "Distinguish between state gratitude and trait gratitude.",
+        "learning_content": [
+          {
+            "item_id": "content_06_03",
+            "type": "text",
+            "title": "Core Principles of Forgiveness and Gratitude - Objective 3",
+            "content": "Releasing resentment through contextual understanding and cultivating enduring personal and trait gratitude using structured reflective practices like Naikan. Key objective: Distinguish between state gratitude and trait gratitude."
+          }
+        ],
+        "activities": [
+          {
+            "item_id": "activity_06_03_interdependence",
+            "type": "activity",
+            "activity_mode": "structured_prompts",
+            "interaction_type": "reflective",
+            "title": "Gratitude & Interdependence – Trace Your Meal",
+            "duration": "8 minutes",
+            "instructions": "Think about your last meal (e.g. rice, dhal, coconut sambol) and trace the people whose work brought it to you: Rice farmer (3), Miller (2), Lorry driver (2), Wholesaler (1), Shopkeeper (1), Dhal supplier (2), Coconut plucker (1), Canteen cook (2), Canteen server and cashier (2), Dishwasher (1), Water Board worker (2), Electricity worker (2) — Total: 21+ people.",
+            "prompts": [
+              "1. Estimate how many people were involved in bringing your last meal to your plate, and list at least 5 roles.",
+              "2. List five things that did not go wrong today because others did their job quietly."
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [
+          {
+            "item_id": "video_06_03",
+            "type": "video",
+            "title": "Overview of Forgiveness and Gratitude - Part 3",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_06_03",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_06_03",
+          "video_06_03"
+        ]
+      },
+      {
+        "objective_id": "obj_06_06",
+        "objective_title": "List strategies to cultivate gratitude.",
+        "learning_content": [
+          {
+            "item_id": "content_06_06",
+            "type": "text",
+            "title": "Core Principles of Forgiveness and Gratitude - Objective 6",
+            "content": "Releasing resentment through contextual understanding and cultivating enduring personal and trait gratitude using structured reflective practices like Naikan. Key objective: List strategies to cultivate gratitude."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_06_06",
+            "type": "video",
+            "title": "Overview of Forgiveness and Gratitude - Part 6",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_06_06",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_06_06",
+          "video_06_06"
+        ]
+      },
+      {
+        "objective_id": "obj_06_04",
+        "objective_title": "Execute the three-question Japanese Naikan reflective practice to recognize systemic interdependence.",
+        "learning_content": [
+          {
+            "item_id": "content_06_04",
+            "type": "text",
+            "title": "Core Principles of Forgiveness and Gratitude - Objective 4",
+            "content": "Releasing resentment through contextual understanding and cultivating enduring personal and trait gratitude using structured reflective practices like Naikan. Key objective: Execute the three-question Japanese Naikan reflective practice to recognize systemic interdependence."
+          }
+        ],
+        "activities": [
+          {
+            "item_id": "activity_06_01",
+            "type": "activity",
+            "activity_mode": "structured_prompts",
+            "interaction_type": "reflective",
+            "title": "Naikan Practice – Three Questions",
+            "duration": "10 minutes",
+            "instructions": "Choose a person significant to your life and answer the three Naikan questions.",
+            "prompts": [
+              "1. What have I received from this person? (Be specific.)",
+              "2. What have I given this person in return?",
+              "3. What troubles or difficulties have I caused this person?"
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [
+          {
+            "item_id": "video_06_04",
+            "type": "video",
+            "title": "Overview of Forgiveness and Gratitude - Part 4",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_06_04",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_06_04",
+          "video_06_04"
+        ]
+      }
+    ],
+    "definitions": [
+      {
+        "term": "Forgiveness",
+        "definition": "The intentional process of releasing anger and ill will toward an offender, replacing negative reactivity with mental peace."
+      },
+      {
+        "term": "Gratitude",
+        "definition": "The recognition of benefits received from others, nature, or existence, experienced as an immediate emotion or an enduring trait."
+      },
+      {
+        "term": "Trait Gratitude",
+        "definition": "An enduring disposition to easily and habitually recognize and appreciate positive benefits in daily life."
+      },
+      {
+        "term": "Reductive Thinking",
+        "definition": "The cognitive error of attributing a complex outcome or harmful behavior to a single isolated cause."
+      },
+      {
+        "term": "Fatal Attribution Error",
+        "definition": "Blaming another person's negative behavior entirely on internal character flaws while ignoring situational constraints."
+      },
+      {
+        "term": "Naikan Practice",
+        "definition": "A Japanese structured introspection method examining three questions: What have I received? What have I given? What trouble have I caused?"
+      },
+      {
+        "term": "Interdependence",
+        "definition": "The reality that individual existence and daily survival depend entirely upon the network of contributions from countless others."
+      }
+    ],
+    "examples": [
+      {
+        "context": "Workplace Conflict",
+        "scenario": "An employee overlooked during a meeting reflects on the supervisor's extreme workload, releasing personal resentment through situational awareness."
+      },
+      {
+        "context": "Commute Appreciation",
+        "scenario": "A commuter consciously feels gratitude toward surrounding safe drivers for adhering to rules and preventing traffic hazards."
+      }
+    ],
+    "instructions": [
+      "Analyze the complex causes and external conditions influencing another person's hurtful behavior.",
+      "Separate the act of forgiveness from condoning wrongdoing or maintaining unsafe relationships.",
+      "Reflect regularly on unseen benefits received from others, including harm that was avoided.",
+      "Utilize Naikan introspection to recognize your impact on others and foster humility."
+    ],
+    "reflection": [
+      "How does analyzing the external stress factors operating on someone who hurt you change your emotional reaction toward them?",
+      "What insights emerge when focusing exclusively on the trouble you have caused others rather than the trouble they caused you?"
+    ],
+    "resources": [
+      {
+        "resource_id": "resource_06_01",
+        "title": "Naikan Reflection Guide",
+        "type": "Journal Worksheet",
+        "description": "Structured three-column template for performing daily or weekly Naikan exercises."
+      },
+      {
+        "resource_id": "resource_06_02",
+        "title": "Causes and Conditions Analysis Chart",
+        "type": "Diagram",
+        "description": "Analytical tool for deconstructing interpersonal harm into environmental factors."
+      }
+    ],
+    "summary": "Skill 6 connects forgiveness and gratitude by deconstructing cognitive attribution biases and employing Naikan reflection to recognize systemic interdependence.",
+    "quiz": {
+      "item_id": "quiz_06_final",
+      "type": "quiz",
+      "title": "Skill 6 — Forgiveness and Gratitude",
+      "instructions": "Choose one answer for each question.",
+      "passing_score": 80,
+      "questions": [
+        {
+          "question_id": "q_06_01",
+          "question": "A colleague sends a sharp reply to a routine request. Which interpretation best applies the strategy of examining causes and conditions?",
+          "options": [
+            "“They probably meant well, so there’s little reason to take the reply seriously.”",
+            "“The timing, workload, and earlier messages may all have influenced their reply.”",
+            "“They handled a similar request well last week, so this reply was out of character.”",
+            "“They must have been under pressure because that explains why people reply sharply.”"
+          ],
+          "answer": "“The timing, workload, and earlier messages may all have influenced their reply.”",
+          "explanation": "The reflection considers several factors that may have shaped the reply."
+        },
+        {
+          "question_id": "q_06_02",
+          "question": "A teammate forgets to include Nethum’s name on a group submission. Which reflection most directly uses common humanity to make forgiveness easier?",
+          "options": [
+            "“I remember overlooking someone’s contribution too, even when I meant to be fair.”",
+            "“I can appreciate the effort they put into the project despite the mistake.”",
+            "“The rushed submission and last-minute revisions may have contributed to the oversight.”",
+            "“This experience taught me to check the list of contributors before submission.”"
+          ],
+          "answer": "“I remember overlooking someone’s contribution too, even when I meant to be fair.”",
+          "explanation": "Nethum recognises that both he and his teammate can make mistakes despite good intentions."
+        },
+        {
+          "question_id": "q_06_03",
+          "question": "A student wants to practise gratitude by noticing what other people refrain from doing. Which reflection fits that approach?",
+          "options": [
+            "Appreciating a classmate who shared their notes after a missed lecture.",
+            "Recognising the staff whose work keeps the library open during exams.",
+            "Valuing a scheduling mistake that taught them to allow extra travel time.",
+            "Feeling thankful that nearby students kept their conversation down during revision."
+          ],
+          "answer": "Feeling thankful that nearby students kept their conversation down during revision.",
+          "explanation": "The student appreciates the disruption others chose to avoid."
+        },
+        {
+          "question_id": "q_06_04",
+          "question": "During Naikan practice, a student wants to add a fourth question about the trouble their friend caused them. Why does the handout leave that question out of the exercise?",
+          "options": [
+            "The practice focuses on experiences where both people contributed equally to the relationship.",
+            "The exercise works best when participants recall past events without evaluating their own actions.",
+            "The exercise redirects attention because other people’s faults tend to come to mind readily.",
+            "The practice uses memories mainly to decide whether the relationship is worth continuing."
+          ],
+          "answer": "The exercise redirects attention because other people’s faults tend to come to mind readily.",
+          "explanation": "Naikan shifts attention toward what we received, what we gave, and the difficulty we may have caused."
+        },
+        {
+          "question_id": "q_06_05",
+          "question": "Case study: A teammate used an old draft of Ama’s work in a presentation, even though she had sent the final version. Ama felt embarrassed when the lecturer pointed out errors she had already corrected. Her teammate later acknowledged the mix-up. Ama wants to work through her resentment and appreciate what the experience taught her. Which response best combines forgiveness and gratitude?",
+          "options": [
+            "Set a clearer file-naming rule and use the mistake as a reason to exclude her teammate from future decisions.",
+            "Treat the mix-up as settled and rely on her teammate to choose the correct file next time.",
+            "Work on letting go of resentment and value the lesson about confirming the final version together.",
+            "Consider how the deadline contributed to the error and ask her teammate to explain it to the lecturer."
+          ],
+          "answer": "Work on letting go of resentment and value the lesson about confirming the final version together.",
+          "explanation": "Ama works on releasing resentment and recognises a useful lesson from the experience."
+        }
+      ]
+    }
+  },
+  {
+    "skill_id": "skill_07",
+    "skill_title": "Empathic Concern",
+    "description": "Distinguishing between affective and cognitive empathy, overcoming empathic distress, and transforming emotional contagion into active empathic concern and sympathetic joy.",
+    "key_concepts": [
+      "Emotional Contagion",
+      "Affective Empathy",
+      "Cognitive Empathy",
+      "Empathic Distress",
+      "Empathic Concern",
+      "Sympathetic Joy",
+      "One-Over-Many Trap"
+    ],
+    "objectives": [
+      {
+        "objective_id": "obj_07_01",
+        "objective_title": "Define empathy and differentiate affective empathy from cognitive empathy.",
+        "learning_content": [
+          {
+            "item_id": "content_07_01",
+            "type": "text",
+            "title": "Core Principles of Empathic Concern - Objective 1",
+            "content": "Distinguishing between affective and cognitive empathy, overcoming empathic distress, and transforming emotional contagion into active empathic concern and sympathetic joy. Key objective: Define empathy and differentiate affective empathy from cognitive empathy."
+          }
+        ],
+        "activities": [
+          {
+            "item_id": "activity_07_01",
+            "type": "activity",
+            "title": "Sympathetic Joy Cultivation",
+            "duration": "10 minutes",
+            "steps": [
+              "Identify an acquaintance or colleague who recently achieved major success.",
+              "Acknowledge any initial envy or comparison thoughts without judgment.",
+              "Contemplate the unseen effort and dedication required for their achievement.",
+              "Express genuine mental or verbal congratulations, celebrating their happiness."
+            ],
+            "category": "activity"
+          },
+          {
+            "item_id": "activity_07_02_empathy_cards",
+            "type": "activity",
+            "activity_mode": "multi_bucket_drag_drop",
+            "interaction_type": "practical",
+            "title": "Empathy Sorting Cards (Affective vs. Cognitive)",
+            "duration": "5 minutes",
+            "instructions": "Sort each statement into Affective empathy or Cognitive empathy.",
+            "buckets": [
+              "Affective empathy",
+              "Cognitive empathy"
+            ],
+            "items": [
+              {
+                "id": "ec_1",
+                "text": "My friend is crying, and I feel a lump in my own throat.",
+                "correct_bucket": "Affective empathy",
+                "reason": "Emotionally connecting, as if sharing the pain"
+              },
+              {
+                "id": "ec_2",
+                "text": "I can see why the new student is anxious about finding her way around campus, although I don't feel anxious.",
+                "correct_bucket": "Cognitive empathy",
+                "reason": "Using thinking to understand someone's situation"
+              },
+              {
+                "id": "ec_3",
+                "text": "When my roommate was nervous about her interview, I felt nervous too.",
+                "correct_bucket": "Affective empathy",
+                "reason": "Sharing the feeling"
+              },
+              {
+                "id": "ec_4",
+                "text": "If I were in his shoes, living far from home, I would also feel isolated.",
+                "correct_bucket": "Cognitive empathy",
+                "reason": "Putting yourself in someone else's shoes"
+              }
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [
+          {
+            "item_id": "video_07_01",
+            "type": "video",
+            "title": "Overview of Empathic Concern - Part 1",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_07_01",
+          "question": "In what situations do you notice affective empathy transitioning into overwhelming empathic distress?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_07_01",
+          "activity_07_01",
+          "video_07_01"
+        ]
+      },
+      {
+        "objective_id": "obj_07_02",
+        "objective_title": "Explain the evolutionary mechanism of emotional contagion.",
+        "learning_content": [
+          {
+            "item_id": "content_07_02",
+            "type": "text",
+            "title": "Core Principles of Empathic Concern - Objective 2",
+            "content": "Distinguishing between affective and cognitive empathy, overcoming empathic distress, and transforming emotional contagion into active empathic concern and sympathetic joy. Key objective: Explain the evolutionary mechanism of emotional contagion."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_07_02",
+            "type": "video",
+            "title": "Overview of Empathic Concern - Part 2",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_07_02",
+          "question": "How does celebrating a rival's success through sympathetic joy impact your personal mental well-being?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_07_02",
+          "video_07_02"
+        ]
+      },
+      {
+        "objective_id": "obj_07_03",
+        "objective_title": "Analyze cognitive traps affecting empathy, including in-group bias, the one-over-many trap, and empathic distress.",
+        "learning_content": [
+          {
+            "item_id": "content_07_03",
+            "type": "text",
+            "title": "Core Principles of Empathic Concern - Objective 3",
+            "content": "Distinguishing between affective and cognitive empathy, overcoming empathic distress, and transforming emotional contagion into active empathic concern and sympathetic joy. Key objective: Analyze cognitive traps affecting empathy, including in-group bias, the one-over-many trap, and empathic distress."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_07_03",
+            "type": "video",
+            "title": "Overview of Empathic Concern - Part 3",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_07_03",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_07_03",
+          "video_07_03"
+        ]
+      },
+      {
+        "objective_id": "obj_07_05",
+        "objective_title": "Recognize the significance of Empathic Concern.",
+        "learning_content": [
+          {
+            "item_id": "content_07_05",
+            "type": "text",
+            "title": "Core Principles of Empathic Concern - Objective 5",
+            "content": "Distinguishing between affective and cognitive empathy, overcoming empathic distress, and transforming emotional contagion into active empathic concern and sympathetic joy. Key objective: Recognize the significance of Empathic Concern."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_07_05",
+            "type": "video",
+            "title": "Overview of Empathic Concern - Part 5",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_07_05",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_07_05",
+          "video_07_05"
+        ]
+      },
+      {
+        "objective_id": "obj_07_06",
+        "objective_title": "Explain empathic distress and the strategies to reduce it.",
+        "learning_content": [
+          {
+            "item_id": "content_07_06",
+            "type": "text",
+            "title": "Core Principles of Empathic Concern - Objective 6",
+            "content": "Distinguishing between affective and cognitive empathy, overcoming empathic distress, and transforming emotional contagion into active empathic concern and sympathetic joy. Key objective: Explain empathic distress and the strategies to reduce it."
+          }
+        ],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_07_06",
+            "type": "video",
+            "title": "Overview of Empathic Concern - Part 6",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_07_06",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_07_06",
+          "video_07_06"
+        ]
+      },
+      {
+        "objective_id": "obj_07_04",
+        "objective_title": "Apply sympathetic joy techniques to counter jealousy and celebrate the success of others.",
+        "learning_content": [
+          {
+            "item_id": "content_07_04",
+            "type": "text",
+            "title": "Core Principles of Empathic Concern - Objective 4",
+            "content": "Distinguishing between affective and cognitive empathy, overcoming empathic distress, and transforming emotional contagion into active empathic concern and sympathetic joy. Key objective: Apply sympathetic joy techniques to counter jealousy and celebrate the success of others."
+          }
+        ],
+        "activities": [
+          {
+            "item_id": "activity_07_03_dulani_dnd",
+            "type": "activity",
+            "activity_mode": "multi_bucket_drag_drop",
+            "interaction_type": "practical",
+            "title": "Congratulations, Dulani – Tool & Strategy Matching",
+            "duration": "5 minutes",
+            "instructions": "Drag each moment from the 'Congratulations, Dulani' dialogue to the tool or strategy it shows.",
+            "buckets": [
+              "Tracking (sensations in the body)",
+              "Grounding",
+              "Gratitude",
+              "Reflecting on interdependence"
+            ],
+            "items": [
+              {
+                "id": "du_1",
+                "text": "Where do you feel it right now?",
+                "correct_bucket": "Tracking (sensations in the body)",
+                "reason": "Demonstrates Tracking (sensations in the body)."
+              },
+              {
+                "id": "du_2",
+                "text": "Put your feet on the floor.",
+                "correct_bucket": "Grounding",
+                "reason": "Demonstrates Grounding."
+              },
+              {
+                "id": "du_3",
+                "text": "What's good in your life this week?",
+                "correct_bucket": "Gratitude",
+                "reason": "Demonstrates Gratitude."
+              },
+              {
+                "id": "du_4",
+                "text": "Her success has already helped us.",
+                "correct_bucket": "Reflecting on interdependence",
+                "reason": "Demonstrates Reflecting on interdependence."
+              }
+            ],
+            "category": "activity"
+          },
+          {
+            "item_id": "activity_07_04_dulani_dialogue",
+            "type": "activity",
+            "activity_mode": "interactive_dialogue",
+            "interaction_type": "reflective",
+            "title": "Dialogue – Congratulations, Dulani (Hansi & Ruvi)",
+            "duration": "5 minutes",
+            "instructions": "Read the dialogue between Hansi and Ruvi and notice how sympathetic joy is cultivated.",
+            "dialogue_lines": [
+              {
+                "speaker": "Ruvi",
+                "text": "Hey, have you messaged Dulani yet? Everyone's congratulated her."
+              },
+              {
+                "speaker": "Hansi",
+                "text": "I liked her post. That's enough."
+              },
+              {
+                "speaker": "Ruvi",
+                "text": "Hansi."
+              },
+              {
+                "speaker": "Hansi",
+                "text": "Fine. My chest got tight when I saw it. I thought, 'Of course she got it. She always gets everything.'"
+              },
+              {
+                "speaker": "Ruvi",
+                "text": "Where do you feel it right now?"
+              },
+              {
+                "speaker": "Hansi",
+                "text": "Chest, and my jaw. Tight and hot."
+              },
+              {
+                "speaker": "Ruvi",
+                "text": "Put your feet on the floor. Take a slow breath out. Let's get back into the zone where we can think clearly."
+              },
+              {
+                "speaker": "Hansi",
+                "text": "(pause) Okay. A bit better."
+              },
+              {
+                "speaker": "Ruvi",
+                "text": "Now, what's good in your life this week?"
+              },
+              {
+                "speaker": "Hansi",
+                "text": "My internship interview went well. And my group finished our project early."
+              },
+              {
+                "speaker": "Ruvi",
+                "text": "Good. Does Dulani winning take any of that away?"
+              },
+              {
+                "speaker": "Hansi",
+                "text": "No. It doesn't."
+              },
+              {
+                "speaker": "Ruvi",
+                "text": "She also helped our whole batch with her lecture notes last year. Her success has already helped us."
+              },
+              {
+                "speaker": "Hansi",
+                "text": "True. I used those notes for two exams."
+              },
+              {
+                "speaker": "Ruvi",
+                "text": "So what could you say to her?"
+              },
+              {
+                "speaker": "Hansi",
+                "text": "\"Dulani, congratulations. You worked hard and you deserve it. Can I buy you a tea?\""
+              },
+              {
+                "speaker": "Ruvi",
+                "text": "That's it. Send it."
+              }
+            ],
+            "prompts": [
+              "How did shifting from comparison to gratitude and interdependence change Hansi's response?"
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [
+          {
+            "item_id": "video_07_04",
+            "type": "video",
+            "title": "Overview of Empathic Concern - Part 4",
+            "duration": null,
+            "url": null,
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_07_04",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "content_07_04",
+          "video_07_04"
+        ]
+      }
+    ],
+    "definitions": [
+      {
+        "term": "Emotional Contagion",
+        "definition": "The automatic, non-conscious spread of emotional states and bodily expressions between individuals."
+      },
+      {
+        "term": "Affective Empathy",
+        "definition": "Experiencing an emotional echo or felt sensation corresponding to another person's emotional state."
+      },
+      {
+        "term": "Cognitive Empathy",
+        "definition": "Utilizing perspective-taking skills to intellectually understand another person's situation and feelings."
+      },
+      {
+        "term": "Empathic Distress",
+        "definition": "A state of feeling overwhelmed, exhausted, or paralyzed by vicarious exposure to another's suffering."
+      },
+      {
+        "term": "Empathic Concern",
+        "definition": "A balanced, outward-focused orientation of genuine care for another's well-being without becoming overwhelmed."
+      },
+      {
+        "term": "Sympathetic Joy",
+        "definition": "The deliberate practice of feeling genuine happiness for the good fortune and achievements of others."
+      },
+      {
+        "term": "One-Over-Many Trap",
+        "definition": "The psychological tendency to feel intense empathy for a single identifiable victim while feeling numb toward larger groups."
+      }
+    ],
+    "examples": [
+      {
+        "context": "Crisis News",
+        "scenario": "A viewer overwhelmed by news of a natural disaster applies cognitive empathy to shift from helpless burnout to contributing to a organized relief drive."
+      },
+      {
+        "context": "Peer Promotion",
+        "scenario": "A professional counters envy regarding a colleague's award by reflecting on the colleague's hard work and experiencing sympathetic joy."
+      }
+    ],
+    "instructions": [
+      "Distinguish between sharing someone's distress (affective) and understanding their perspective (cognitive).",
+      "Recognize physical signs of empathic distress and employ self-compassion to prevent burnout.",
+      "Apply logical perspective-taking to counter the one-over-many bias during large-scale crises.",
+      "Cultivate sympathetic joy by viewing others' success as a source of shared community strength."
+    ],
+    "reflection": [
+      "In what situations do you notice affective empathy transitioning into overwhelming empathic distress?",
+      "How does celebrating a rival's success through sympathetic joy impact your personal mental well-being?"
+    ],
+    "resources": [
+      {
+        "resource_id": "resource_07_01",
+        "title": "Empathy Delineation Chart",
+        "type": "Diagram",
+        "description": "Comparison layout mapping Affective Empathy, Cognitive Empathy, and Empathic Concern."
+      },
+      {
+        "resource_id": "resource_07_02",
+        "title": "Sympathetic Joy Meditation Audio",
+        "type": "Guided Practice",
+        "description": "Audio instruction for shifting envy into shared celebration."
+      }
+    ],
+    "summary": "Skill 7 transforms automatic emotional contagion into sustainable empathic concern, leveraging cognitive empathy and sympathetic joy to prevent empathic burnout.",
+    "quiz": {
+      "item_id": "quiz_07_final",
+      "type": "quiz",
+      "title": "Skill 7 — Empathic Concern",
+      "instructions": "Choose one answer for each question.",
+      "passing_score": 80,
+      "questions": [
+        {
+          "question_id": "q_07_01",
+          "question": "A student enters a tense room and starts feeling uneasy before finding out what happened. Later, they learn why a classmate was worried and can explain the classmate’s perspective without feeling worried themselves. Which pair best describes the two responses, in order?",
+          "options": [
+            "Affective empathy → empathic concern",
+            "Cognitive empathy → affective empathy",
+            "Emotional contagion → cognitive empathy",
+            "Empathic distress → emotional contagion"
+          ],
+          "answer": "Emotional contagion → cognitive empathy",
+          "explanation": "The initial unease spreads automatically. Later, the student understands the classmate’s perspective."
+        },
+        {
+          "question_id": "q_07_02",
+          "question": "A volunteer reads two requests for help. The situations are equally serious, but the volunteer feels more concern for the person from their own department. Which thinking trap best explains the difference?",
+          "options": [
+            "In-group bias",
+            "Empathic distress",
+            "One-over-many effect",
+            "Emotional contagion"
+          ],
+          "answer": "In-group bias",
+          "explanation": "The person’s connection to the volunteer’s own group affects how much concern they receive."
+        },
+        {
+          "question_id": "q_07_03",
+          "question": "A student feels moved by an interview with one person who lost access to clean water. A report about hundreds facing the same problem has less emotional impact. Which response uses cognitive empathy to address this reaction?",
+          "options": [
+            "Replay the interview until the original feeling becomes strong enough to motivate action.",
+            "Focus on people whose daily lives are most familiar and easier to relate to.",
+            "Wait for a report that tells more personal stories before deciding how serious the need is.",
+            "Imagine how losing access to water changes daily routines, then consider how many are affected."
+          ],
+          "answer": "Imagine how losing access to water changes daily routines, then consider how many are affected.",
+          "explanation": "The student thinks through what the situation means for those affected and takes the scale of the need into account."
+        },
+        {
+          "question_id": "q_07_04",
+          "question": "A teammate wins a competition that Nethum also entered. He wants to cultivate sympathetic joy by reflecting on interdependence. Which reflection best fits that strategy?",
+          "options": [
+            "“I’m grateful for the skills I gained while preparing for the competition.”",
+            "“Their win could bring new opportunities to the team we both belong to.”",
+            "“I can notice the tension in my shoulders and let it settle.”",
+            "“I can imagine how proud they feel after months of difficult preparation.”"
+          ],
+          "answer": "“Their win could bring new opportunities to the team we both belong to.”",
+          "explanation": "Nethum sees how a teammate’s success can benefit their shared team."
+        },
+        {
+          "question_id": "q_07_05",
+          "question": "Case study: While helping at university orientation, Ama meets a new student who is upset because they missed registration and are worried about falling behind. Ama starts to feel overwhelmed too. She has ten minutes before her next shift and knows where the registration help desk is. Which response best demonstrates empathic concern?",
+          "options": [
+            "Pause to steady herself, ask what the student needs first, and offer to walk them to the desk.",
+            "Stay with the student through the registration process, even if it means missing her next shift.",
+            "Give the student directions and reassure them that others have probably missed registration too.",
+            "Share a story about her own registration difficulties and suggest the student return later."
+          ],
+          "answer": "Pause to steady herself, ask what the student needs first, and offer to walk them to the desk.",
+          "explanation": "Ama manages her own distress and offers practical support within the time she has."
+        }
+      ]
+    }
+  },
+  {
+    "skill_id": "skill_08",
+    "skill_title": "Compassion",
+    "description": "Translating empathic concern into active, courageous efforts to relieve suffering across three distinct levels: wishing, aspiring, and engaged compassion.",
+    "key_concepts": [
+      "Compassion",
+      "Noticing Suffering",
+      "Empathic Concern",
+      "Sense of Agency",
+      "Wishing Compassion",
+      "Aspiring Compassion",
+      "Engaged Compassion",
+      "Kind and Firm"
+    ],
+    "objectives": [
+      {
+        "objective_id": "obj_08_01",
+        "objective_title": "Define compassion as the courageous motivation to relieve suffering backed by agency and critical inquiry.",
+        "learning_content": [],
+        "activities": [],
+        "videos": [
+          {
+            "item_id": "video_08_01",
+            "type": "video",
+            "title": "Kind and Firm",
+            "description": "Tharushi and Kasun demonstrate how to recognise suffering, show empathic concern, and take compassionate action while maintaining healthy boundaries.",
+            "duration": null,
+            "url": "/Videos/Skill%208.mp4",
+            "category": "video"
+          }
+        ],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_08_01",
+          "question": "In what areas of your life do you remain stuck in 'wishing compassion' rather than advancing to 'aspiring' or 'engaged' action?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "video_08_01"
+        ]
+      },
+      {
+        "objective_id": "obj_08_05",
+        "objective_title": "Identify thinking traps to compassion.",
+        "learning_content": [],
+        "activities": [],
+        "videos": [],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_08_05",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": []
+      },
+      {
+        "objective_id": "obj_08_02",
+        "objective_title": "Identify and dismantle misconceptions framing compassion as weakness or passivity.",
+        "learning_content": [],
+        "activities": [
+          {
+            "item_id": "Video-Based_Activity_08_03",
+            "type": "activity",
+            "display_category": "Video-Based Activity",
+            "activity_group": "understanding_compassion_in_action",
+            "group_title": "Understanding Compassion in Action",
+            "group_subtitle": "Learn how to recognise suffering, show empathic concern, and take compassionate action while maintaining healthy boundaries.",
+            "title": "Activity 2 – Multiple Choice Question",
+            "duration": "5 minutes",
+            "question": "Tharushi's thought at the beginning, \"I feel guilty saying no,\" is an example of:",
+            "options": [
+              {
+                "id": "A",
+                "text": "A reason to give in"
+              },
+              {
+                "id": "B",
+                "text": "Noticing a feeling without letting it decide the action"
+              },
+              {
+                "id": "C",
+                "text": "Proof she is unkind"
+              },
+              {
+                "id": "D",
+                "text": "Empathic distress"
+              }
+            ],
+            "best_answer": "B",
+            "feedback": {
+              "correct": "Correct! Tharushi notices her feeling of guilt, but she does not allow it to control her decision. Instead, she chooses a response based on her values while maintaining a kind and firm boundary.",
+              "incorrect": "Not quite. Feeling guilty does not mean you must change your decision. Tharushi recognises her emotion and chooses how to respond thoughtfully."
+            },
+            "category": "activity"
+          }
+        ],
+        "videos": [],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_08_02",
+          "question": "How does combining critical inquiry with compassion prevent well-intentioned actions from causing unintended harm?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "Video-Based_Activity_08_03"
+        ]
+      },
+      {
+        "objective_id": "obj_08_03",
+        "objective_title": "Explain the three essential components of compassion: noticing suffering, empathic concern, and sense of agency.",
+        "learning_content": [],
+        "activities": [
+          {
+            "item_id": "Video-Based_Activity_08_02",
+            "type": "activity",
+            "display_category": "Video-Based Activity",
+            "activity_group": "understanding_compassion_in_action",
+            "group_title": "Understanding Compassion in Action",
+            "group_subtitle": "Learn how to recognise suffering, show empathic concern, and take compassionate action while maintaining healthy boundaries.",
+            "title": "Activity 1 – Drag and Drop",
+            "duration": "5 minutes",
+            "instructions": "Drag each statement and match it with the correct component of compassion.",
+            "statements": [
+              {
+                "id": "stmt_1",
+                "text": "You've missed three lectures. What's happening?",
+                "correct_component": "Noticing suffering"
+              },
+              {
+                "id": "stmt_2",
+                "text": "I'm sorry, Kasun. That's heavy.",
+                "correct_component": "Empathic concern"
+              },
+              {
+                "id": "stmt_3",
+                "text": "I can sit with you for an hour... Do you want me to come with you?",
+                "correct_component": "Sense of agency"
+              }
+            ],
+            "components": [
+              "Noticing suffering",
+              "Empathic concern",
+              "Sense of agency"
+            ],
+            "category": "activity"
+          }
+        ],
+        "videos": [],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_08_03",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": [
+          "Video-Based_Activity_08_02"
+        ]
+      },
+      {
+        "objective_id": "obj_08_04",
+        "objective_title": "Distinguish between wishing, aspiring, and engaged levels of compassion across personal and social spheres.",
+        "learning_content": [],
+        "activities": [],
+        "videos": [],
+        "quiz": null,
+        "reflection": {
+          "item_id": "reflection_08_04",
+          "question": "How does this objective apply to your personal experience?",
+          "category": "reflection"
+        },
+        "required_items": []
+      }
+    ],
+    "definitions": [
+      {
+        "term": "Compassion",
+        "definition": "The active motivation to relieve the suffering of others, rooted in genuine care, critical inquiry, and self-confidence."
+      },
+      {
+        "term": "Noticing Suffering",
+        "definition": "The perceptive capacity to recognize visible pain as well as subtle, unseen emotional distress in others."
+      },
+      {
+        "term": "Sense of Agency",
+        "definition": "The internal confidence and belief that one's personal actions can produce meaningful relief."
+      },
+      {
+        "term": "Wishing Compassion",
+        "definition": "The passive desire for others to be free from suffering without taking personal responsibility or action."
+      },
+      {
+        "term": "Aspiring Compassion",
+        "definition": "The active intention to reduce suffering accompanied by preliminary or indirect personal efforts."
+      },
+      {
+        "term": "Engaged Compassion",
+        "definition": "Direct, committed, and sustained personal action taken to relieve suffering and address its root causes."
+      }
+    ],
+    "examples": [
+      {
+        "context": "Disaster Relief Response",
+        "scenario": "Hearing of a flood, an individual progresses from hoping victims find safety (wishing) to sending supplies (aspiring) to traveling to the site to assist in cleanup (engaged)."
+      },
+      {
+        "context": "Workplace Support",
+        "scenario": "Noticing a quiet colleague struggling with a project, a coworker offers specific task assistance while maintaining respectful boundaries."
+      }
+    ],
+    "instructions": [
+      "Cultivate active awareness to detect subtle, non-verbal indicators of distress in peers.",
+      "Reinforce your sense of agency by focusing on manageable, high-impact actions.",
+      "Combine compassionate motivation with critical inquiry to ensure actions address root causes effectively.",
+      "Balance engaged compassion toward external causes with foundational self-compassion to maintain well-being."
+    ],
+    "reflection": [
+      "In what areas of your life do you remain stuck in 'wishing compassion' rather than advancing to 'aspiring' or 'engaged' action?",
+      "How does combining critical inquiry with compassion prevent well-intentioned actions from causing unintended harm?"
+    ],
+    "resources": [
+      {
+        "resource_id": "resource_08_01",
+        "title": "Compassion Action Framework",
+        "type": "Diagram",
+        "description": "Visual schematic linking Noticing, Empathic Concern, and Agency to Engaged Action."
+      },
+      {
+        "resource_id": "resource_08_02",
+        "title": "Community Agency Workbook",
+        "type": "Planning Guide",
+        "description": "Step-by-step tool for organizing community-based engaged compassion initiatives."
+      }
+    ],
+    "summary": "Skill 8 operationalizes compassion through noticing suffering, empathic concern, and personal agency, guiding individuals from wishing compassion to active engaged compassion.",
+    "quiz": {
+      "item_id": "quiz_08_final",
+      "type": "quiz",
+      "title": "Skill 8 — Compassion",
+      "instructions": "Choose one answer for each question.",
+      "passing_score": 80,
+      "questions": [
+        {
+          "question_id": "q_08_01",
+          "question": "A student organiser wants to check in with a volunteer who is falling behind. Another organiser argues that showing concern will make it harder to enforce the agreed responsibilities. Which thinking trap does that argument illustrate?",
+          "options": [
+            "In-group bias",
+            "Powerlessness",
+            "Viewing compassion as weakness",
+            "Overlooking common humanity"
+          ],
+          "answer": "Viewing compassion as weakness",
+          "explanation": "The organiser treats care and firmness as incompatible, though both can guide the same response."
+        },
+        {
+          "question_id": "q_08_02",
+          "question": "Nethum notices that a student from a rival team is struggling to prepare for an event. He knows he could share a useful resource, but feels the student’s difficulties deserve less attention because they are competitors. Which component of compassion would most directly address that judgment?",
+          "options": [
+            "Noticing suffering",
+            "Empathic concern",
+            "Emotional regulation",
+            "A sense of agency"
+          ],
+          "answer": "Empathic concern",
+          "explanation": "Empathic concern means recognising that someone deserves care even when they are outside your group."
+        },
+        {
+          "question_id": "q_08_03",
+          "question": "After learning that several students cannot afford transport to a workshop, one classmate hopes they find a way to attend. Another thinks, “I could offer two seats in my car,” but has yet to contact anyone. Which levels of compassion do they show, respectively?",
+          "options": [
+            "Wishing → aspiring",
+            "Aspiring → wishing",
+            "Wishing → engaged",
+            "Aspiring → engaged"
+          ],
+          "answer": "Wishing → aspiring",
+          "explanation": "The first classmate wishes for a better outcome. The second considers a specific way to help personally."
+        },
+        {
+          "question_id": "q_08_04",
+          "question": "A volunteer wants to donate leftover supplies to a community group because she hopes they will be useful. Which next step best combines compassion with critical inquiry?",
+          "options": [
+            "Send the items her own group found most useful during a similar event.",
+            "Divide the supplies into equal bundles so several groups can benefit from them.",
+            "Set aside the most expensive items so the donation provides the greatest value.",
+            "Check which items the group needs and whether it can use them."
+          ],
+          "answer": "Check which items the group needs and whether it can use them.",
+          "explanation": "The volunteer checks what would actually help before deciding what to donate."
+        },
+        {
+          "question_id": "q_08_05",
+          "question": "Case study: During a club rehearsal, a member repeatedly makes jokes about another student’s accent. The student becomes quiet and says they want to finish the rehearsal. The person making the jokes says they were trying to lighten the mood. Kavindi is leading the rehearsal. Which response best shows compassion while setting a clear boundary?",
+          "options": [
+            "Redirect the rehearsal and ask the person making jokes to speak privately with her afterward.",
+            "Stop the jokes, continue the rehearsal, and check in privately with the affected student.",
+            "Pause the rehearsal and ask the affected student to explain how the jokes felt.",
+            "Offer the affected student a break and let the rest of the group continue rehearsing."
+          ],
+          "answer": "Stop the jokes, continue the rehearsal, and check in privately with the affected student.",
+          "explanation": "Kavindi stops the harmful behaviour, respects the student’s wish to continue, and offers support privately."
+        }
+      ]
+    }
+  }
+]

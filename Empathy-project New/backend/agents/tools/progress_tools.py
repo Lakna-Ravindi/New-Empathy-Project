@@ -316,6 +316,11 @@ def validate_activity_completion(
             break
 
     if not assigned_item:
+        skill_quiz = chapter.get("quiz") or chapter.get("final_quiz")
+        if isinstance(skill_quiz, dict) and skill_quiz.get("item_id") == norm_item:
+            assigned_item = skill_quiz
+
+    if not assigned_item:
         return {
             "is_valid": False,
             "error": f"Item '{norm_item}' is not assigned under skill '{norm_skill}'.",
