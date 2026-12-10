@@ -23,11 +23,21 @@ Boundaries and Safety:
 """
 
 
+_STYLE_TAGS = {
+    "short": "[RESPONSE STYLE: SHORT — Keep your supportive response concise, warm, and direct (25–80 words).]",
+    "long": (
+        "[RESPONSE STYLE: LONG — Provide a thoughtful, context-aware empathetic response that explores "
+        "the student's expressed feelings carefully without repetitive filler or unsolicited advice.]"
+    ),
+}
+
+
 def build_emotional_support_prompt(
     student_message: str,
     emotional_context: Dict[str, Any],
     conversation_history: Optional[List[Dict[str, Any]]] = None,
     no_advice_requested: bool = False,
+    answer_style: str = "short",
 ) -> str:
     """Builds prompt contents for the Emotional Support Agent."""
     parts = []
@@ -38,6 +48,9 @@ def build_emotional_support_prompt(
 
     context_summary = f"[Conversational Context: emotion={emotion}, valence={valence}, topic={topic}]"
     parts.append(context_summary)
+
+    style = answer_style if answer_style in {"short", "long"} else "short"
+    parts.append(_STYLE_TAGS[style])
 
     if no_advice_requested:
         parts.append("[USER PREFERENCE: The student explicitly requested NO ADVICE. Provide active listening and empathy only.]")

@@ -63,6 +63,10 @@ class ProgressService:
             chapter = chapters.get(skill_id)
             if not chapter:
                 continue
+            skill_quiz = skill.get("quiz") or skill.get("final_quiz")
+            if isinstance(skill_quiz, dict) and skill_quiz.get("item_id"):
+                chapter["quiz"] = {**skill_quiz, "skill_id": skill_id}
+                chapter["final_quiz"] = chapter["quiz"]
             objectives = {
                 objective.get("objective_id"): objective
                 for objective in chapter.get("objectives", [])
@@ -208,7 +212,7 @@ class ProgressService:
         item_ids = {
             item["item_id"]
             for item in objective.get("items", [])
-            if item.get("item_id")
+            if item.get("item_id") and not item.get("optional")
         }
         required_item_ids = set(objective.get("required_item_ids", []))
         return required_item_ids & item_ids if required_item_ids else item_ids
@@ -218,12 +222,18 @@ class ProgressService:
         """Return activity conditions and the single canonical quiz threshold."""
         activity_item_ids = []
         quiz_passing_scores = {}
+        is_skill_08 = str(objective.get("objective_id") or "").startswith("obj_08_")
+        allowed_types = (
+            {"activity", "practice", "video", "text"}
+            if is_skill_08
+            else {"activity", "practice", "reflection"}
+        )
         for item in objective.get("items", []):
             item_id = item.get("item_id")
-            if not item_id:
+            if not item_id or item.get("optional") is True:
                 continue
             item_type = str(item.get("type") or "").lower()
-            if item_type in {"activity", "practice", "reflection"}:
+            if item_type in allowed_types:
                 activity_item_ids.append(item_id)
             elif item_type in {"quiz", "assessment"} and (
                 item.get("questions") is None or len(item.get("questions")) > 0
@@ -234,6 +244,7 @@ class ProgressService:
         return {
             "activity_item_ids": activity_item_ids,
             "quiz_passing_scores": quiz_passing_scores,
+            "require_all_activities": is_skill_08,
         }
 
     @classmethod
@@ -244,10 +255,18 @@ class ProgressService:
         quiz_scores = quiz_scores or {}
         has_activities = bool(requirements["activity_item_ids"])
         has_quizzes = bool(requirements["quiz_passing_scores"])
+        require_all = bool(requirements.get("require_all_activities"))
         activity_completed = (
-            any(
-                item_id in completed_item_ids
-                for item_id in requirements["activity_item_ids"]
+            (
+                all(
+                    item_id in completed_item_ids
+                    for item_id in requirements["activity_item_ids"]
+                )
+                if require_all
+                else any(
+                    item_id in completed_item_ids
+                    for item_id in requirements["activity_item_ids"]
+                )
             )
             if has_activities
             else has_quizzes
@@ -363,18 +382,56 @@ class ProgressService:
                 })
 
             skill_progress = self._average(objective_percentages)
+            skill_quiz = chapter.get("quiz") or chapter.get("final_quiz")
+            final_quiz_summary = None
+            skill_completed = (
+                all(o["completed"] for o in objectives) if objectives else False
+            )
+            if isinstance(skill_quiz, dict) and skill_quiz.get("item_id"):
+                fq_id = skill_quiz["item_id"]
+                fq_passing = skill_quiz.get(
+                    "passing_score", self.DEFAULT_QUIZ_PASSING_SCORE
+                )
+                fq_score = quiz_scores.get(fq_id)
+                fq_passed = (
+                    fq_id in completed_ids
+                    and isinstance(fq_score, (int, float))
+                    and not isinstance(fq_score, bool)
+                    and fq_score >= fq_passing
+                )
+                all_obj_done = (
+                    all(o["completed"] for o in objectives) if objectives else False
+                )
+                skill_completed = all_obj_done and fq_passed
+                if not skill_completed:
+                    skill_progress = min(skill_progress, 90.0)
+                else:
+                    skill_progress = 100.0
+                final_quiz_summary = {
+                    "item_id": fq_id,
+                    "title": skill_quiz.get("title", "Final Quiz"),
+                    "passing_score": fq_passing,
+                    "unlocked": all_obj_done,
+                    "passed": fq_passed,
+                    "score": fq_score,
+                }
+
             skill_percentages.append(skill_progress)
-            skills.append({
+            skill_entry = {
                 "skill_id": skill_id,
                 "title": chapter.get("title", ""),
                 "progress": skill_progress,
+                "completed": skill_completed,
                 "completed_items": sum(
                     objective_progress == 100.0
                     for objective_progress in objective_percentages
                 ),
                 "total_items": len(objective_percentages),
                 "objectives": objectives,
-            })
+            }
+            if final_quiz_summary is not None:
+                skill_entry["final_quiz"] = final_quiz_summary
+            skills.append(skill_entry)
 
         return {
             "overall_progress": self._average(skill_percentages),

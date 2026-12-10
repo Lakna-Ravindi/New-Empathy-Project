@@ -16,6 +16,7 @@ from agents.prompts.learning_planner_prompts import (
     LEARNING_PLANNER_SYSTEM_INSTRUCTION,
     build_planner_prompt,
 )
+from agents.router import is_learning_followup_query
 from agents.state import (
     ALL_CANONICAL_OBJECTIVE_IDS,
     ALL_CANONICAL_SKILL_IDS,
@@ -154,80 +155,91 @@ class LearningPlannerAgent(BaseAgent):
         matched_skill_title: Optional[str] = None
         activity: Optional[Dict[str, Any]] = None
 
-        try:
-            kb = get_knowledge_base()
-            prog_struct = get_progress_structure()
-            decision = process_student_question(
-                question,
-                kb,
-                progress_structure=prog_struct,
-                use_semantic_intent=True,
-            )
-            if decision and decision.get("status") == "no_match":
-                logger.debug(
-                    "[CHATBOT_TRACE] PLANNER_RESULT trace_id=%s status=%s skill_id=%s objective_id=%s next_action=%s",
-                    trace_id or "-",
-                    "no_match",
-                    None,
-                    None,
-                    "no_match",
-                )
-                return LearningPlannerOutput(
-                    skill=None,
-                    learning_objective=None,
-                    recommended_activity=None,
-                    relevant_chunks=[],
-                    recommended_next_action="no_match",
-                    detected_emotion=detected_emotion,
-                    pending_objectives_count=len(pending_objectives),
-                    status="no_match",
-                    metadata={
-                        "overall_completed_percentage": student_progress.get("overall_completed_percentage", 0),
-                        "intent_classification": decision.get("intent_classification"),
-                    },
-                )
-            if decision and decision.get("status") == "clarification_needed":
-                logger.debug(
-                    "[CHATBOT_TRACE] PLANNER_RESULT trace_id=%s status=%s skill_id=%s objective_id=%s next_action=%s",
-                    trace_id or "-",
-                    "clarification_needed",
-                    None,
-                    None,
-                    "clarify_intent",
-                )
-                return LearningPlannerOutput(
-                    skill=None,
-                    learning_objective=None,
-                    recommended_activity=None,
-                    relevant_chunks=[],
-                    recommended_next_action="clarify_intent",
-                    detected_emotion=detected_emotion,
-                    pending_objectives_count=len(pending_objectives),
-                    status="clarification_needed",
-                    metadata={
-                        "overall_completed_percentage": student_progress.get("overall_completed_percentage", 0),
-                        "clarification_question": decision.get("message"),
-                        "alternative_skill_ids": decision.get("alternative_skill_ids", []),
-                        "intent_classification": decision.get("intent_classification"),
-                    },
-                )
-            if decision and decision.get("status") == "learning_path_selected":
-                skill_info = decision.get("skill") or {}
-                obj_info = decision.get("learning_objective") or {}
+        if (
+            state is not None
+            and is_learning_followup_query(question, state)
+            and state.current_skill_id in ALL_CANONICAL_SKILL_IDS
+            and state.current_objective_id in ALL_CANONICAL_OBJECTIVE_IDS
+        ):
+            matched_skill_id = state.current_skill_id
+            matched_objective_id = state.current_objective_id
+            activity = (state.metadata or {}).get("recommended_activity")
 
-                s_id = skill_info.get("skill_id") or skill_info.get("id")
-                o_id = obj_info.get("objective_id") or obj_info.get("id")
+        if not (matched_skill_id and matched_objective_id):
+            try:
+                kb = get_knowledge_base()
+                prog_struct = get_progress_structure()
+                decision = process_student_question(
+                    question,
+                    kb,
+                    progress_structure=prog_struct,
+                    use_semantic_intent=True,
+                )
+                if decision and decision.get("status") == "no_match":
+                    logger.debug(
+                        "[CHATBOT_TRACE] PLANNER_RESULT trace_id=%s status=%s skill_id=%s objective_id=%s next_action=%s",
+                        trace_id or "-",
+                        "no_match",
+                        None,
+                        None,
+                        "no_match",
+                    )
+                    return LearningPlannerOutput(
+                        skill=None,
+                        learning_objective=None,
+                        recommended_activity=None,
+                        relevant_chunks=[],
+                        recommended_next_action="no_match",
+                        detected_emotion=detected_emotion,
+                        pending_objectives_count=len(pending_objectives),
+                        status="no_match",
+                        metadata={
+                            "overall_completed_percentage": student_progress.get("overall_completed_percentage", 0),
+                            "intent_classification": decision.get("intent_classification"),
+                        },
+                    )
+                if decision and decision.get("status") == "clarification_needed":
+                    logger.debug(
+                        "[CHATBOT_TRACE] PLANNER_RESULT trace_id=%s status=%s skill_id=%s objective_id=%s next_action=%s",
+                        trace_id or "-",
+                        "clarification_needed",
+                        None,
+                        None,
+                        "clarify_intent",
+                    )
+                    return LearningPlannerOutput(
+                        skill=None,
+                        learning_objective=None,
+                        recommended_activity=None,
+                        relevant_chunks=[],
+                        recommended_next_action="clarify_intent",
+                        detected_emotion=detected_emotion,
+                        pending_objectives_count=len(pending_objectives),
+                        status="clarification_needed",
+                        metadata={
+                            "overall_completed_percentage": student_progress.get("overall_completed_percentage", 0),
+                            "clarification_question": decision.get("message"),
+                            "alternative_skill_ids": decision.get("alternative_skill_ids", []),
+                            "intent_classification": decision.get("intent_classification"),
+                        },
+                    )
+                if decision and decision.get("status") == "learning_path_selected":
+                    skill_info = decision.get("skill") or {}
+                    obj_info = decision.get("learning_objective") or {}
 
-                if s_id and s_id not in ALL_CANONICAL_SKILL_IDS:
-                    s_id = skill_info.get("skill_id")
-                if s_id in ALL_CANONICAL_SKILL_IDS:
-                    matched_skill_id = s_id
-                    matched_skill_title = skill_info.get("title", "")
-                if o_id in ALL_CANONICAL_OBJECTIVE_IDS:
-                    matched_objective_id = o_id
-                activity = decision.get("recommended_activity")
-        except Exception as proc_err:
-            logger.debug("process_student_question in planner encountered an issue: %s", proc_err)
+                    s_id = skill_info.get("skill_id") or skill_info.get("id")
+                    o_id = obj_info.get("objective_id") or obj_info.get("id")
+
+                    if s_id and s_id not in ALL_CANONICAL_SKILL_IDS:
+                        s_id = skill_info.get("skill_id")
+                    if s_id in ALL_CANONICAL_SKILL_IDS:
+                        matched_skill_id = s_id
+                        matched_skill_title = skill_info.get("title", "")
+                    if o_id in ALL_CANONICAL_OBJECTIVE_IDS:
+                        matched_objective_id = o_id
+                    activity = decision.get("recommended_activity")
+            except Exception as proc_err:
+                logger.debug("process_student_question in planner encountered an issue: %s", proc_err)
 
         if not matched_skill_id or not matched_objective_id:
             try:
@@ -361,8 +373,12 @@ class LearningPlannerAgent(BaseAgent):
         )
 
         if state:
+            if state.current_skill_id and state.current_skill_id != target_skill_id:
+                state.metadata.pop("recommended_activity", None)
+                state.recommended_next_action = None
             state.current_skill_id = target_skill_id
             state.current_objective_id = target_objective_id
+            state.active_topic = target_skill_title or state.active_topic
             state.recommended_next_action = {"action": recommended_action}
             state.metadata["recommended_activity"] = activity
             state.metadata["detected_terms"] = sorted(get_terms(question))

@@ -57,6 +57,7 @@ class EmotionalSupportInput:
     current_message: str
     conversation_history: List[Dict[str, Any]] = field(default_factory=list)
     emotional_context: Optional[Dict[str, Any]] = None
+    answer_style: str = "short"  # "short" | "long"
 
 
 @dataclass
@@ -206,7 +207,14 @@ class EmotionalSupportAgent(BaseAgent):
         validated_context = validate_conversational_emotional_context(raw_context)
 
         # Detect specific preferences and readiness
-        no_advice = bool(_NO_ADVICE_PATTERNS.search(message))
+        from agents.prompts.general_empathy_prompts import is_advice_resumed_requested
+
+        if _NO_ADVICE_PATTERNS.search(message):
+            no_advice = True
+        elif is_advice_resumed_requested(message):
+            no_advice = False
+        else:
+            no_advice = bool(getattr(state, "no_advice_requested", False)) if state is not None else False
         readiness = bool(_LEARNING_READINESS_PATTERNS.search(message))
         validated_context["readiness_for_learning"] = readiness
         validated_context["no_advice_requested"] = no_advice
@@ -215,12 +223,15 @@ class EmotionalSupportAgent(BaseAgent):
         support_text: Optional[str] = None
         is_fallback = False
 
+        answer_style = input_data.answer_style if input_data.answer_style in {"short", "long"} else "short"
+
         if api_key and genai is not None:
             prompt_content = build_emotional_support_prompt(
                 student_message=message,
                 emotional_context=validated_context,
                 conversation_history=input_data.conversation_history,
                 no_advice_requested=no_advice,
+                answer_style=answer_style,
             )
 
             timeout_ms = int(os.getenv("GEMINI_TIMEOUT_MS", str(int(self.timeout_seconds * 1000))))
@@ -235,6 +246,7 @@ class EmotionalSupportAgent(BaseAgent):
                 else genai.Client(api_key=api_key)
             )
             model_name = os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
+            max_tokens = 1536 if answer_style == "long" else 512
             for attempt in range(2):
                 try:
                     response = client.models.generate_content(
@@ -242,7 +254,7 @@ class EmotionalSupportAgent(BaseAgent):
                         contents=prompt_content,
                         config=types.GenerateContentConfig(
                             system_instruction=EMOTIONAL_SUPPORT_SYSTEM_INSTRUCTION,
-                            max_output_tokens=512,
+                            max_output_tokens=max_tokens,
                             temperature=0.7,
                         ),
                     )
@@ -268,7 +280,26 @@ class EmotionalSupportAgent(BaseAgent):
         # Fallback if Gemini unavailable or failed
         if not support_text:
             is_fallback = True
-            if no_advice:
+            if answer_style == "long":
+                if no_advice:
+                    support_text = (
+                        "You don't have to figure anything out right now, and I won't offer unsolicited advice. "
+                        "I'm here to listen carefully and give you space to share whatever is on your mind.\n\n"
+                        "Take all the time you need—what part of this feels most present for you right now?"
+                    )
+                elif "exam" in message.lower() or "study" in message.lower():
+                    support_text = (
+                        "Exam stress can feel deeply exhausting when expectations and deadlines build up at once. "
+                        "It is completely natural to feel overwhelmed when so much feels like it's riding on your studies.\n\n"
+                        "What has been weighing on you most—the volume of work, or the pressure around how it will turn out?"
+                    )
+                else:
+                    support_text = (
+                        "Thank you for sharing that with me. It takes real openness to talk about how you're feeling, "
+                        "and I'm right here with you as you sort through it.\n\n"
+                        "What feels like the heaviest part of what you're carrying today?"
+                    )
+            elif no_advice:
                 support_text = (
                     "I hear you completely, and you don't have to figure anything out right now. "
                     "I'm here to listen. Take all the time and space you need."

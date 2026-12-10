@@ -108,7 +108,7 @@ def test_four_baskets_and_skill_08_fields_preserved_without_best_answer():
     assert len(baskets["items"]) >= 1
     assert baskets["self_categorize"] is True
 
-    mcq = get_learning_activity("skill_08", "obj_08_02", "activity_08_03")
+    mcq = get_learning_activity("skill_08", "obj_08_02", "Video-Based_Activity_08_03")
     assert mcq["question"]
     assert len(mcq["options"]) >= 3
     payload = {"learning_context": {"recommended_activity": dict(mcq)}, "steps": []}

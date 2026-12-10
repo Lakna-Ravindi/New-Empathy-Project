@@ -16,6 +16,33 @@ STOP_WORDS = {
 
 NON_CONTENT_TYPES = {"chapter", "module", "topic", "objective_heading"}
 
+# Authoritative topic-title and content cues for nodes whose parent_id points to a topic
+# rather than a learning_objective node. Only used when skill_id matches canonically.
+_TOPIC_OBJECTIVE_HINTS: dict[tuple[str, str], str] = {
+    ("skill_01", "build your own resource"): "obj_01_04",
+    ("skill_02", "late assignment submission"): "obj_02_05",
+    ("skill_02", "debrief"): "obj_02_02",
+    ("skill_02", "drag and drop"): "obj_02_02",
+    ("skill_03", "precondition"): "obj_03_02",
+    ("skill_03", "event"): "obj_03_02",
+    ("skill_03", "perception database"): "obj_03_02",
+    ("skill_04", "worked example"): "obj_04_02",
+    ("skill_04", "unrealistic expectations activity"): "obj_04_06",
+    ("skill_04", "scenarios"): "obj_04_06",
+    ("skill_04", "types of unrealistic expectations"): "obj_04_02",
+    ("skill_04", "write a letter to a friend activity"): "obj_04_04",
+    ("skill_05", "stereotype"): "obj_05_03",
+    ("skill_06", "focus on what others have not done"): "obj_06_06",
+    ("skill_06", "focus on what one has learned through the experience"): "obj_06_06",
+}
+
+_CONTENT_OBJECTIVE_RULES: tuple[tuple[str, tuple[str, ...], str], ...] = (
+    ("skill_05", ("about label", "labels"), "obj_05_04"),
+    ("skill_05", ("insights emerged", "our identities", "first meet us"), "obj_05_01"),
+    ("skill_06", ("recent meal", "rice and dhal", "canteen", "estimated people", "counts the roles", "for each role", "12 roles", "21 people", "use below template"), "obj_06_04"),
+    ("skill_06", ("negative experiences can teach", "post-traumatic growth"), "obj_06_06"),
+)
+
 CANONICAL_OBJECTIVE_IDS = {
     "skill_01": {1: "obj_01_01", 2: "obj_01_05", 3: "obj_01_02",
                  4: "obj_01_06", 5: "obj_01_03", 6: "obj_01_04"},
@@ -46,11 +73,11 @@ CANONICAL_OBJECTIVE_IDS = {
                  4: "obj_07_05",   # Significance of empathic concern
                  5: "obj_07_06",   # Empathic distress strategies
                  6: "obj_07_04"},  # Sympathetic joy
-    "skill_08": {1: "obj_08_01",   # Define compassion
-                 2: "obj_08_05",   # Thinking traps to compassion
-                 3: "obj_08_02",   # Compassion is not a weakness
-                 4: "obj_08_03",   # Three components of compassion
-                 5: "obj_08_04"},  # Practice compassion to different groups
+    "skill_08": {1: "obj_08_01",   # Define Compassion
+                 2: "obj_08_02",   # Identify Thinking Traps to Compassion
+                 3: "obj_08_03",   # Recognize Compassion Is Not a Weakness
+                 4: "obj_08_04",   # Explain the Three Necessary Components of Compassion
+                 5: "obj_08_05"},  # Demonstrate Techniques for Different Groups
 }
 def _tokens(value: str) -> set[str]:
     return {
@@ -247,9 +274,13 @@ def map_nodes_to_objectives(nodes, content_skills):
             node["skill_id"] = skill_id
             skill_objs = objectives_by_skill.get(skill_id, [])
             parent_topic = _nearest_topic(node, nodes_by_id)
+            topic_title_norm = re.sub(r"[^a-z0-9\s]", " ", (parent_topic or {}).get("title", "").lower())
+            topic_title_norm = " ".join(topic_title_norm.split())
             combined_text = _node_text(node)
             if parent_topic:
                 combined_text = f"{_node_text(parent_topic)} {combined_text}"
+            combined_lower = combined_text.lower()
+
             if skill_objs:
                 scored = [
                     (_score_text_against_objective(combined_text, obj), obj)
@@ -260,6 +291,36 @@ def map_nodes_to_objectives(nodes, content_skills):
                     node["objective_id"] = best_obj.get("objective_id")
                     node["match_status"] = "matched"
                     continue
+
+            # 2a. Explicit content rules within the verified skill (when keyword score < 3)
+            rule_obj_id = None
+            node_title_stripped = str(node.get("title") or "").strip().lower()
+            if skill_id == "skill_06" and topic_title_norm.startswith("focus on what one has learned") and node_title_stripped in {"activity", "for example"}:
+                rule_obj_id = "obj_06_04"
+            if not rule_obj_id:
+                for r_skill, r_phrases, r_obj in _CONTENT_OBJECTIVE_RULES:
+                    if r_skill == skill_id and any(phrase in combined_lower for phrase in r_phrases):
+                        if any(o.get("objective_id") == r_obj for o in skill_objs):
+                            rule_obj_id = r_obj
+                            break
+            if rule_obj_id:
+                node["objective_id"] = rule_obj_id
+                node["match_status"] = "matched"
+                continue
+
+            # 2b. Authoritative topic-to-objective hints within the verified skill (when keyword score < 3)
+            topic_hint_obj = None
+            if topic_title_norm:
+                for (h_skill, h_topic), h_obj in _TOPIC_OBJECTIVE_HINTS.items():
+                    if h_skill == skill_id and (topic_title_norm == h_topic or topic_title_norm.startswith(h_topic)):
+                        if any(o.get("objective_id") == h_obj for o in skill_objs):
+                            topic_hint_obj = h_obj
+                            break
+            if topic_hint_obj:
+                node["objective_id"] = topic_hint_obj
+                node["match_status"] = "matched"
+                continue
+
             node["match_status"] = "review"
             continue
 

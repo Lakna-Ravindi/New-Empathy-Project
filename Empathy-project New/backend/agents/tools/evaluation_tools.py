@@ -9,14 +9,25 @@ Guarantees:
 
 from __future__ import annotations
 
+import json
 import logging
+import os
+import re
 from typing import Any, Dict, List, Optional
 
+from agents.prompts.assessment_prompts import (
+    ASSESSMENT_SYSTEM_INSTRUCTION,
+    build_assessment_prompt,
+)
 from agents.state import (
     ALL_CANONICAL_OBJECTIVE_IDS,
     UnauthorizedAccessError,
 )
-from agents.tools.curriculum_tools import get_progress_structure
+from agents.tools.curriculum_tools import (
+    get_content_skills,
+    get_progress_structure,
+    retrieve_approved_seek_content,
+)
 from agents.tools.progress_tools import (
     _assert_identity,
     get_default_learning_store,
@@ -26,7 +37,168 @@ from agents.tools.registry import ToolValidationError
 from learning.interaction_store import LearningStore
 from learning.progress_service import ProgressService
 
+try:
+    from google import genai
+    from google.genai import types
+except ImportError:  # pragma: no cover
+    genai = None
+    types = None
+
 logger = logging.getLogger(__name__)
+
+_EVAL_STOP_WORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "but", "by", "for", "from",
+    "has", "have", "how", "i", "if", "in", "is", "it", "its", "me", "my",
+    "of", "on", "or", "that", "the", "their", "them", "they", "this", "to",
+    "us", "was", "we", "what", "when", "where", "which", "who", "why", "with",
+    "you", "your", "true", "false", "yes", "no",
+}
+
+
+def _semantic_tokens(text: str) -> set[str]:
+    return {
+        tok for tok in re.findall(r"[a-z0-9]+", (text or "").lower())
+        if len(tok) > 2 and tok not in _EVAL_STOP_WORDS
+    }
+
+
+def _objective_title_for(skill_id: Optional[str], objective_id: str) -> str:
+    try:
+        for skill in get_content_skills():
+            if skill_id and skill.get("skill_id") != skill_id:
+                continue
+            for obj in skill.get("objectives", []):
+                if obj.get("objective_id") == objective_id:
+                    return str(obj.get("objective_title") or "")
+    except Exception:
+        pass
+    return ""
+
+
+def _try_gemini_semantic_evaluation(
+    objective_id: str,
+    objective_title: str,
+    submission_type: str,
+    student_answer: Any,
+    expected_answer: Any,
+    question: Optional[str],
+    relevant_chunks: List[Dict[str, Any]],
+    language_preference: Optional[str],
+) -> Optional[Dict[str, Any]]:
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key or genai is None or types is None:
+        return None
+    try:
+        model_name = os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
+        timeout_ms = int(os.getenv("GEMINI_TIMEOUT_MS", "12000"))
+        http_options = (
+            types.HttpOptions(timeout=timeout_ms)
+            if hasattr(types, "HttpOptions")
+            else None
+        )
+        client = (
+            genai.Client(api_key=api_key, http_options=http_options)
+            if http_options is not None
+            else genai.Client(api_key=api_key)
+        )
+        prompt_str = build_assessment_prompt(
+            objective_id=objective_id,
+            objective_title=objective_title,
+            submission_type=submission_type,
+            student_answer=student_answer,
+            expected_answer=expected_answer,
+            question=question,
+            relevant_chunks=relevant_chunks,
+            language_preference=language_preference,
+        )
+        response = client.models.generate_content(
+            model=model_name,
+            contents=prompt_str,
+            config=types.GenerateContentConfig(
+                system_instruction=ASSESSMENT_SYSTEM_INSTRUCTION,
+                max_output_tokens=768,
+                response_mime_type="application/json",
+            ),
+        )
+        raw_text = (getattr(response, "text", None) or "").strip()
+        if not raw_text:
+            return None
+        parsed = json.loads(raw_text)
+        if not isinstance(parsed, dict) or "outcome" not in parsed:
+            return None
+        return parsed
+    except Exception as err:
+        logger.debug("Gemini semantic evaluation unavailable, using deterministic fallback: %s", type(err).__name__)
+        return None
+
+
+def _deterministic_semantic_quick_check(
+    student_answer_str: str,
+    correct_answer: Any,
+    objective_title: str,
+    relevant_chunks: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    ans_tokens = _semantic_tokens(student_answer_str)
+    if not ans_tokens:
+        return {
+            "outcome": "incorrect",
+            "verified": False,
+            "score": 0.0,
+            "feedback": "Please share a complete answer so I can check your understanding.",
+            "explanation": "An empty or unclear response cannot be verified against the learning objective.",
+            "strengths": [],
+            "areas_for_improvement": ["Provide a clear response connected to the concept."],
+            "suggested_next_step": "retry",
+            "objective_completion_eligible": False,
+        }
+
+    ref_text_parts = [str(correct_answer or ""), objective_title]
+    for c in relevant_chunks[:3]:
+        if isinstance(c, dict):
+            ref_text_parts.append(str(c.get("content") or ""))
+    ref_tokens = _semantic_tokens(" ".join(ref_text_parts))
+    expected_tokens = _semantic_tokens(str(correct_answer or ""))
+
+    overlap = ans_tokens & ref_tokens
+    exp_overlap = ans_tokens & expected_tokens if expected_tokens else set()
+
+    if expected_tokens and len(exp_overlap) / max(len(expected_tokens), 1) >= 0.6:
+        return {
+            "outcome": "correct",
+            "verified": True,
+            "score": 95.0,
+            "feedback": "Well done! Your answer captures the core SEEK concept accurately in your own words.",
+            "explanation": f"Your response aligns with the key idea of {objective_title or 'this objective'}.",
+            "strengths": ["Expressed the core concept accurately in your own words."],
+            "areas_for_improvement": [],
+            "suggested_next_step": "continue_to_next_objective",
+            "objective_completion_eligible": True,
+        }
+
+    if len(overlap) >= 2:
+        return {
+            "outcome": "partially_correct",
+            "verified": False,
+            "score": 60.0,
+            "feedback": "You're on the right track! You touched on a relevant idea, though there's a bit more to refine.",
+            "explanation": f"Consider how {objective_title or 'this SEEK skill'} applies in full before trying again.",
+            "strengths": [f"Connected relevant concepts ({', '.join(sorted(overlap)[:3])})."],
+            "areas_for_improvement": ["Expand or refine your answer to address the specific question directly."],
+            "suggested_next_step": "retry",
+            "objective_completion_eligible": False,
+        }
+
+    return {
+        "outcome": "incorrect",
+        "verified": False,
+        "score": 0.0,
+        "feedback": "Not quite yet—let's think through this together. Look at the key idea behind the question and try again.",
+        "explanation": f"Try connecting your answer to {objective_title or 'the SEEK concept we just explored'}.",
+        "strengths": [],
+        "areas_for_improvement": ["Revisit the core concept and try expressing it step by step."],
+        "suggested_next_step": "retry",
+        "objective_completion_eligible": False,
+    }
 
 
 def evaluate_student_response(
@@ -38,6 +210,10 @@ def evaluate_student_response(
     skill_id: Optional[str] = None,
     interaction_id: Optional[str] = None,
     item_id: Optional[str] = None,
+    question: Optional[str] = None,
+    expected_answer: Optional[Any] = None,
+    relevant_chunks: Optional[List[Dict[str, Any]]] = None,
+    language_preference: Optional[str] = None,
     learning_store: Optional[LearningStore] = None,
     progress_service: Optional[ProgressService] = None,
 ) -> Dict[str, Any]:
@@ -65,97 +241,219 @@ def evaluate_student_response(
 
     # 1. Quick Check Evaluation
     if norm_sub_type == "quick_check":
-        if not interaction_id:
-            raise ToolValidationError("interaction_id is required to verify a quick_check answer.")
-
-        interaction = store.get_interaction(student_id, interaction_id)
-        if not interaction:
+        if student_answer is None or (isinstance(student_answer, str) and not student_answer.strip()):
             return {
                 "verified": False,
                 "correct": False,
-                "feedback": "Original learning interaction was not found.",
-                "score": 0.0,
-                "objective_id": norm_obj,
-                "submission_type": "quick_check",
-            }
-
-        learning_context = interaction.get("learning_context") or {}
-        selected_skill = interaction.get("selected_skill") or learning_context.get("skill") or {}
-        interaction_objective = (
-            interaction.get("learning_objective")
-            or learning_context.get("learning_objective")
-            or {}
-        )
-        interaction_skill_id = (
-            selected_skill.get("id")
-            or selected_skill.get("skill_id")
-            or selected_skill.get("chapter_id")
-        )
-        interaction_objective_id = (
-            interaction_objective.get("id")
-            or interaction_objective.get("objective_id")
-        )
-
-        # Validate skill_id against interaction context when available
-        if skill_id and interaction_skill_id and str(interaction_skill_id).strip() != skill_id.strip():
-            return {
-                "verified": False,
-                "correct": False,
-                "feedback": f"Interaction skill '{interaction_skill_id}' does not match requested skill '{skill_id}'.",
+                "outcome": "incorrect",
+                "feedback": "Please enter an answer before submitting.",
+                "explanation": "No answer was provided to evaluate.",
+                "strengths": [],
+                "areas_for_improvement": ["Provide an answer to the practice question."],
+                "suggested_next_step": "retry",
+                "objective_completion_eligible": False,
                 "score": 0.0,
                 "objective_id": norm_obj,
                 "interaction_id": interaction_id,
                 "submission_type": "quick_check",
             }
 
-        # Validate objective_id against interaction context when available
-        if interaction_objective_id and str(interaction_objective_id).strip() != norm_obj:
-            return {
-                "verified": False,
-                "correct": False,
-                "feedback": f"Interaction objective '{interaction_objective_id}' does not match requested objective '{norm_obj}'.",
-                "score": 0.0,
-                "objective_id": norm_obj,
-                "interaction_id": interaction_id,
-                "submission_type": "quick_check",
-            }
+        practice_check: Optional[Dict[str, Any]] = None
+        if interaction_id:
+            interaction = store.get_interaction(student_id, interaction_id)
+            if not interaction:
+                return {
+                    "verified": False,
+                    "correct": False,
+                    "outcome": "incorrect",
+                    "feedback": "Original learning interaction was not found.",
+                    "explanation": "Could not locate the referenced practice question.",
+                    "strengths": [],
+                    "areas_for_improvement": ["Start a practice check from the current lesson."],
+                    "suggested_next_step": "review_concept",
+                    "objective_completion_eligible": False,
+                    "score": 0.0,
+                    "objective_id": norm_obj,
+                    "submission_type": "quick_check",
+                }
 
-        learning_steps = interaction.get("learning_steps") or []
-        practice_check = next(
-            (s for s in learning_steps if isinstance(s, dict) and s.get("type") == "practice_check"),
-            None,
-        )
-        if not practice_check:
-            return {
-                "verified": False,
-                "correct": False,
-                "feedback": "No practice check found in the referenced interaction.",
-                "score": 0.0,
-                "objective_id": norm_obj,
-                "interaction_id": interaction_id,
-                "submission_type": "quick_check",
-            }
+            learning_context = interaction.get("learning_context") or {}
+            selected_skill = interaction.get("selected_skill") or learning_context.get("skill") or {}
+            interaction_objective = (
+                interaction.get("learning_objective")
+                or learning_context.get("learning_objective")
+                or {}
+            )
+            interaction_skill_id = (
+                selected_skill.get("id")
+                or selected_skill.get("skill_id")
+                or selected_skill.get("chapter_id")
+            )
+            interaction_objective_id = (
+                interaction_objective.get("id")
+                or interaction_objective.get("objective_id")
+            )
 
-        correct_answer = practice_check.get("correct_answer")
+            # Validate skill_id against interaction context when available
+            if skill_id and interaction_skill_id and str(interaction_skill_id).strip() != skill_id.strip():
+                return {
+                    "verified": False,
+                    "correct": False,
+                    "outcome": "incorrect",
+                    "feedback": f"Interaction skill '{interaction_skill_id}' does not match requested skill '{skill_id}'.",
+                    "explanation": "Skill context mismatch.",
+                    "strengths": [],
+                    "areas_for_improvement": [],
+                    "suggested_next_step": "review_concept",
+                    "objective_completion_eligible": False,
+                    "score": 0.0,
+                    "objective_id": norm_obj,
+                    "interaction_id": interaction_id,
+                    "submission_type": "quick_check",
+                }
 
-        # Strict type-safe comparison matching server.py:1615–1620
-        is_match = False
+            # Validate objective_id against interaction context when available
+            if interaction_objective_id and str(interaction_objective_id).strip() != norm_obj:
+                return {
+                    "verified": False,
+                    "correct": False,
+                    "outcome": "incorrect",
+                    "feedback": f"Interaction objective '{interaction_objective_id}' does not match requested objective '{norm_obj}'.",
+                    "explanation": "Objective context mismatch.",
+                    "strengths": [],
+                    "areas_for_improvement": [],
+                    "suggested_next_step": "review_concept",
+                    "objective_completion_eligible": False,
+                    "score": 0.0,
+                    "objective_id": norm_obj,
+                    "interaction_id": interaction_id,
+                    "submission_type": "quick_check",
+                }
+
+            learning_steps = interaction.get("learning_steps") or []
+            practice_check = next(
+                (s for s in learning_steps if isinstance(s, dict) and s.get("type") == "practice_check"),
+                None,
+            )
+            if not practice_check:
+                return {
+                    "verified": False,
+                    "correct": False,
+                    "outcome": "incorrect",
+                    "feedback": "No practice check found in the referenced interaction.",
+                    "explanation": "The referenced turn did not include a practice check.",
+                    "strengths": [],
+                    "areas_for_improvement": [],
+                    "suggested_next_step": "review_concept",
+                    "objective_completion_eligible": False,
+                    "score": 0.0,
+                    "objective_id": norm_obj,
+                    "interaction_id": interaction_id,
+                    "submission_type": "quick_check",
+                }
+
+        correct_answer = (practice_check or {}).get("correct_answer", expected_answer)
+        effective_question = (practice_check or {}).get("question") or question
+
+        # Strict exact match for boolean or exact-string answers (also coerce string true/false/yes/no when expected is bool)
+        is_exact_match = False
         if isinstance(correct_answer, bool) and isinstance(student_answer, bool):
-            is_match = student_answer is correct_answer
+            is_exact_match = student_answer is correct_answer
+        elif isinstance(correct_answer, bool) and isinstance(student_answer, str):
+            norm_bool_str = student_answer.strip().casefold()
+            if norm_bool_str in {"true", "yes"}:
+                is_exact_match = correct_answer is True
+            elif norm_bool_str in {"false", "no"}:
+                is_exact_match = correct_answer is False
         elif isinstance(correct_answer, str) and isinstance(student_answer, str):
-            is_match = student_answer.strip().casefold() == correct_answer.strip().casefold()
-        else:
-            is_match = False
+            is_exact_match = student_answer.strip().casefold() == correct_answer.strip().casefold()
+
+        objective_title = _objective_title_for(skill_id, norm_obj)
+        if is_exact_match:
+            return {
+                "verified": True,
+                "correct": True,
+                "outcome": "correct",
+                "feedback": "Great job! Your answer is correct.",
+                "explanation": f"You accurately demonstrated understanding of {objective_title or norm_obj}.",
+                "strengths": ["Selected the accurate concept answer."],
+                "areas_for_improvement": [],
+                "suggested_next_step": "continue_to_next_objective",
+                "objective_completion_eligible": True,
+                "score": 100.0,
+                "objective_id": norm_obj,
+                "interaction_id": interaction_id,
+                "submission_type": "quick_check",
+            }
+
+        # For free-text / differently-worded answers, evaluate semantically against SEEK curriculum
+        chunks = list(relevant_chunks or [])
+        if not chunks and skill_id:
+            try:
+                chunks = retrieve_approved_seek_content(
+                    query=str(effective_question or student_answer),
+                    skill_id=skill_id,
+                    objective_id=norm_obj,
+                    limit=4,
+                )
+            except Exception:
+                chunks = []
+
+        if isinstance(student_answer, str) and len(student_answer.strip().split()) >= 2:
+            gemini_eval = _try_gemini_semantic_evaluation(
+                objective_id=norm_obj,
+                objective_title=objective_title,
+                submission_type="quick_check",
+                student_answer=student_answer,
+                expected_answer=correct_answer,
+                question=effective_question,
+                relevant_chunks=chunks,
+                language_preference=language_preference,
+            )
+            if gemini_eval:
+                outcome = str(gemini_eval.get("outcome") or "incorrect")
+                verified = bool(gemini_eval.get("verified")) and outcome == "correct"
+                return {
+                    "verified": verified,
+                    "correct": verified,
+                    "outcome": outcome,
+                    "feedback": str(gemini_eval.get("feedback") or ""),
+                    "explanation": str(gemini_eval.get("explanation") or ""),
+                    "strengths": list(gemini_eval.get("strengths") or []),
+                    "areas_for_improvement": list(gemini_eval.get("areas_for_improvement") or []),
+                    "suggested_next_step": str(gemini_eval.get("suggested_next_step") or ("continue_to_next_objective" if verified else "retry")),
+                    "objective_completion_eligible": bool(gemini_eval.get("objective_completion_eligible", verified)),
+                    "score": float(gemini_eval.get("score") if gemini_eval.get("score") is not None else (100.0 if verified else 0.0)),
+                    "objective_id": norm_obj,
+                    "interaction_id": interaction_id,
+                    "submission_type": "quick_check",
+                }
+
+            det_eval = _deterministic_semantic_quick_check(
+                student_answer_str=student_answer,
+                correct_answer=correct_answer,
+                objective_title=objective_title,
+                relevant_chunks=chunks,
+            )
+            return {
+                **det_eval,
+                "correct": det_eval["verified"],
+                "objective_id": norm_obj,
+                "interaction_id": interaction_id,
+                "submission_type": "quick_check",
+            }
 
         return {
-            "verified": is_match,
-            "correct": is_match,
-            "feedback": (
-                "Great job! Your answer is correct."
-                if is_match
-                else "That answer is not quite right. Review the guidance and try again."
-            ),
-            "score": 100.0 if is_match else 0.0,
+            "verified": False,
+            "correct": False,
+            "outcome": "incorrect",
+            "feedback": "That answer is not quite right. Review the guidance and try again.",
+            "explanation": f"Revisit the key idea for {objective_title or 'this objective'} and try another answer.",
+            "strengths": [],
+            "areas_for_improvement": ["Re-read the concept explanation and try again."],
+            "suggested_next_step": "retry",
+            "objective_completion_eligible": False,
+            "score": 0.0,
             "objective_id": norm_obj,
             "interaction_id": interaction_id,
             "submission_type": "quick_check",
@@ -170,11 +468,17 @@ def evaluate_student_response(
             return {
                 "verified": False,
                 "correct": False,
+                "outcome": "incorrect",
                 "feedback": "Please share a more detailed reflection describing your thoughts or feelings.",
-                "score": 30.0,
+                "explanation": "A brief reflection of a few words helps connect the concept to your experience.",
+                "strengths": [],
+                "areas_for_improvement": ["Share a sentence or two about what you noticed."],
+                "suggested_next_step": "retry",
                 "objective_id": norm_obj,
                 "submission_type": "reflection",
                 "can_complete_objective": False,
+                "objective_completion_eligible": False,
+                "score": 30.0,
             }
 
         # Substantive reflection passed qualitative activity check,
@@ -182,11 +486,17 @@ def evaluate_student_response(
         return {
             "verified": True,
             "correct": True,
-            "feedback": "Thank you for reflecting thoughtfully on this concept.",
+            "outcome": "reflective_acknowledged",
+            "feedback": "Thank you for reflecting thoughtfully on this concept. Your personal perspective is valid and appreciated.",
+            "explanation": "Reflections help build personal awareness alongside the SEEK learning objective.",
+            "strengths": ["Shared an authentic personal reflection."],
+            "areas_for_improvement": [],
+            "suggested_next_step": "continue_to_practice_check",
             "score": 100.0,
             "objective_id": norm_obj,
             "submission_type": "reflection",
             "can_complete_objective": False,
+            "objective_completion_eligible": False,
         }
 
     # 3. Quiz evaluation
@@ -200,7 +510,13 @@ def evaluate_student_response(
         return {
             "verified": passed,
             "correct": passed,
+            "outcome": "correct" if passed else "incorrect",
             "feedback": f"Quiz scored {score}%. Passing threshold is {ProgressService.DEFAULT_QUIZ_PASSING_SCORE}%.",
+            "explanation": "Quiz evaluation uses the canonical passing threshold.",
+            "strengths": ["Completed the quiz."] if passed else [],
+            "areas_for_improvement": [] if passed else [f"Aim for at least {ProgressService.DEFAULT_QUIZ_PASSING_SCORE}%."],
+            "suggested_next_step": "continue_to_next_objective" if passed else "review_concept",
+            "objective_completion_eligible": passed,
             "score": score,
             "objective_id": norm_obj,
             "submission_type": "quiz",
