@@ -100,6 +100,10 @@ class AgentResponseValidator:
                         "feedback",
                         "duration",
                         "page",
+                        "url",
+                        "description",
+                        "category",
+                        "display_category",
                         "interaction_type",
                         "buckets",
                         "items",
@@ -115,6 +119,7 @@ class AgentResponseValidator:
                         "components",
                         "statements",
                         "question",
+                        "questions",
                     )
                     if recommended_activity.get(field) is not None
                 }

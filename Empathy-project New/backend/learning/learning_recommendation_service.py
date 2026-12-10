@@ -42,7 +42,7 @@ except ImportError:
         "skill_05": {1: "obj_05_03", 2: "obj_05_01", 3: "obj_05_02", 4: "obj_05_04", 5: "obj_05_05"},
         "skill_06": {1: "obj_06_01", 2: "obj_06_02", 3: "obj_06_05", 4: "obj_06_03", 5: "obj_06_06", 6: "obj_06_04"},
         "skill_07": {1: "obj_07_01", 2: "obj_07_02", 3: "obj_07_03", 4: "obj_07_05", 5: "obj_07_06", 6: "obj_07_04"},
-        "skill_08": {1: "obj_08_01", 2: "obj_08_05", 3: "obj_08_02", 4: "obj_08_03", 5: "obj_08_04"},
+        "skill_08": {1: "obj_08_01", 2: "obj_08_02", 3: "obj_08_03", 4: "obj_08_04", 5: "obj_08_05"},
     }
 
 try:
@@ -273,10 +273,10 @@ SKILL_THEMATIC_PROFILES: Dict[str, Dict[str, Any]] = {
         ],
         "objective_matchers": {
             "obj_08_01": [r"\b(courageous motivation|relieve suffering|critical inquiry|define compassion)\b"],
-            "obj_08_02": [r"\b(misconceptions?|not a weakness|passivity)\b"],
-            "obj_08_03": [r"\b(three essential components|noticing suffering|sense of agency)\b"],
-            "obj_08_04": [r"\b(wishing|aspiring|engaged levels|personal and social)\b"],
-            "obj_08_05": [r"\b(thinking traps to compassion)\b"],
+            "obj_08_02": [r"\b(thinking traps? to compassion|in-group bias|powerlessness|common humanity)\b"],
+            "obj_08_03": [r"\b(misconceptions?|not a weakness|passivity|kind and firm|boundaries)\b"],
+            "obj_08_04": [r"\b(three (essential|necessary) components|noticing suffering|empathic concern|sense of agency)\b"],
+            "obj_08_05": [r"\b(wishing|aspiring|engaged (levels|compassion)|different groups)\b"],
         },
         "explanation_templates": [
             "You expressed a desire to support others facing hardships while feeling unsure how to make a meaningful difference. Compassion focuses on translating caring concern into grounded, active agency.",
@@ -716,3 +716,275 @@ INSTRUCTIONS:
                 break
 
         return validated
+
+
+def _clean_objective_title_for_question(title: str) -> str:
+    """Normalize a curriculum objective title for embedding into a conversational question."""
+    cleaned = re.sub(r"\s+", " ", str(title or "")).strip()
+    return cleaned.rstrip(".?!:;,").strip()
+
+
+def _format_objective_question(title: str, *, is_next: bool) -> str:
+    """Format a natural, conversational question grounded in an objective title."""
+    cleaned = _clean_objective_title_for_question(title)
+    if not cleaned:
+        return ""
+    if is_next:
+        return f"Can you explain the next objective about {cleaned}?"
+    return f"Can you help me understand the objective about {cleaned}?"
+
+
+def select_objective_recommendations(
+    student_id: str,
+    current_skill_id: Optional[str] = None,
+    current_objective_id: Optional[str] = None,
+    learning_store: Optional[Any] = None,
+    progress_service: Optional[Any] = None,
+    progress_documents: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Deterministically select the Next Objective and Another Incomplete Objective.
+
+    Reuses ProgressService (canonical curriculum order + completion state) and
+    LearningStore (student progress documents). Never invents objectives or
+    recommends completed or current objectives.
+    """
+    from agents.tools.curriculum_tools import get_content_skills
+    from agents.tools.progress_tools import (
+        get_default_learning_store,
+        get_default_progress_service,
+    )
+
+    service = progress_service or get_default_progress_service()
+
+    docs = progress_documents
+    if docs is None:
+        try:
+            store = learning_store or get_default_learning_store()
+            docs = store.get_all_progress(student_id) if student_id and store is not None else []
+        except Exception as err:
+            logger.warning("Could not load student progress for objective recommendations: %s", err)
+            docs = []
+    if not isinstance(docs, list):
+        docs = []
+
+    try:
+        calculated = service.calculate(docs)
+    except Exception as err:
+        logger.warning("Progress calculation failed during objective recommendations: %s", err)
+        return {"next_objective": None, "another_objective": None, "suggested_questions": []}
+
+    # Build lookup of authored objective titles from content_skills as fallback if needed
+    authored_titles: Dict[str, str] = {}
+    try:
+        for skill_entry in get_content_skills() or []:
+            if not isinstance(skill_entry, dict):
+                continue
+            for obj_entry in skill_entry.get("objectives", []) or []:
+                if isinstance(obj_entry, dict) and obj_entry.get("objective_id") and obj_entry.get("objective_title"):
+                    authored_titles[obj_entry["objective_id"]] = str(obj_entry["objective_title"]).strip()
+    except Exception:
+        pass
+
+    ordered_skills: List[Dict[str, Any]] = []
+    for skill_entry in calculated.get("skills", []) or []:
+        sid = skill_entry.get("skill_id")
+        if not sid:
+            continue
+        objs: List[Dict[str, Any]] = []
+        for obj_entry in skill_entry.get("objectives", []) or []:
+            oid = obj_entry.get("objective_id")
+            if not oid:
+                continue
+            title = str(obj_entry.get("title") or authored_titles.get(oid) or "").strip()
+            if not title:
+                continue
+            objs.append({
+                "skill_id": sid,
+                "skill_title": str(skill_entry.get("title") or "").strip(),
+                "objective_id": oid,
+                "title": title,
+                "completed": bool(obj_entry.get("completed")),
+            })
+        ordered_skills.append({
+            "skill_id": sid,
+            "skill_title": str(skill_entry.get("title") or "").strip(),
+            "objectives": objs,
+        })
+
+    if not ordered_skills:
+        return {"next_objective": None, "another_objective": None, "suggested_questions": []}
+
+    norm_skill_id = current_skill_id.strip() if isinstance(current_skill_id, str) and current_skill_id.strip() else None
+    norm_obj_id = current_objective_id.strip() if isinstance(current_objective_id, str) and current_objective_id.strip() else None
+
+    # Locate current skill & objective indices in canonical curriculum order
+    current_skill_idx: Optional[int] = None
+    current_obj_idx: Optional[int] = None
+
+    if norm_skill_id:
+        for s_idx, skill in enumerate(ordered_skills):
+            if skill["skill_id"] == norm_skill_id:
+                current_skill_idx = s_idx
+                break
+
+    if norm_obj_id:
+        if current_skill_idx is not None:
+            for o_idx, obj in enumerate(ordered_skills[current_skill_idx]["objectives"]):
+                if obj["objective_id"] == norm_obj_id:
+                    current_obj_idx = o_idx
+                    break
+        if current_obj_idx is None:
+            for s_idx, skill in enumerate(ordered_skills):
+                for o_idx, obj in enumerate(skill["objectives"]):
+                    if obj["objective_id"] == norm_obj_id:
+                        current_skill_idx = s_idx
+                        current_obj_idx = o_idx
+                        break
+                if current_obj_idx is not None:
+                    break
+
+    def _is_eligible(obj: Dict[str, Any], excluded_ids: Set[str]) -> bool:
+        return not obj["completed"] and obj["objective_id"] not in excluded_ids
+
+    excluded: Set[str] = set()
+    if norm_obj_id:
+        excluded.add(norm_obj_id)
+
+    # 1. Select Next Objective in curriculum sequence
+    next_objective: Optional[Dict[str, Any]] = None
+    if current_skill_idx is not None:
+        curr_objs = ordered_skills[current_skill_idx]["objectives"]
+        start_idx = (current_obj_idx + 1) if current_obj_idx is not None else 0
+
+        # A) Incomplete objective after current position in current skill
+        for obj in curr_objs[start_idx:]:
+            if _is_eligible(obj, excluded):
+                next_objective = obj
+                break
+
+        # B) Earlier incomplete objective in current skill (before advancing to next skill)
+        if next_objective is None and start_idx > 0:
+            for obj in curr_objs[:current_obj_idx]:
+                if _is_eligible(obj, excluded):
+                    next_objective = obj
+                    break
+
+        # C) Subsequent skills in curriculum progression
+        if next_objective is None:
+            for skill in ordered_skills[current_skill_idx + 1:]:
+                for obj in skill["objectives"]:
+                    if _is_eligible(obj, excluded):
+                        next_objective = obj
+                        break
+                if next_objective is not None:
+                    break
+
+        # D) Earlier skills in curriculum order if all later skills are complete
+        if next_objective is None:
+            for skill in ordered_skills[:current_skill_idx]:
+                for obj in skill["objectives"]:
+                    if _is_eligible(obj, excluded):
+                        next_objective = obj
+                        break
+                if next_objective is not None:
+                    break
+    else:
+        # No current skill/objective: pick first incomplete objective in curriculum order
+        for skill in ordered_skills:
+            for obj in skill["objectives"]:
+                if _is_eligible(obj, excluded):
+                    next_objective = obj
+                    break
+            if next_objective is not None:
+                break
+
+    if next_objective is not None:
+        excluded.add(next_objective["objective_id"])
+
+    # 2. Select Another Incomplete Objective (prioritizing current skill, then progression)
+    another_objective: Optional[Dict[str, Any]] = None
+    if next_objective is not None:
+        anchor_skill_idx = current_skill_idx
+        if anchor_skill_idx is None:
+            anchor_skill_idx = next(
+                (i for i, s in enumerate(ordered_skills) if s["skill_id"] == next_objective["skill_id"]),
+                0,
+            )
+
+        # A) Prioritize remaining incomplete objectives in the current skill
+        anchor_objs = ordered_skills[anchor_skill_idx]["objectives"]
+        next_pos_in_anchor = next(
+            (i for i, o in enumerate(anchor_objs) if o["objective_id"] == next_objective["objective_id"]),
+            None,
+        )
+        if next_pos_in_anchor is not None:
+            for obj in anchor_objs[next_pos_in_anchor + 1:]:
+                if _is_eligible(obj, excluded):
+                    another_objective = obj
+                    break
+            if another_objective is None:
+                for obj in anchor_objs[:next_pos_in_anchor]:
+                    if _is_eligible(obj, excluded):
+                        another_objective = obj
+                        break
+        else:
+            for obj in anchor_objs:
+                if _is_eligible(obj, excluded):
+                    another_objective = obj
+                    break
+
+        # B) Subsequent skills in curriculum progression
+        if another_objective is None:
+            for skill in ordered_skills[anchor_skill_idx + 1:]:
+                for obj in skill["objectives"]:
+                    if _is_eligible(obj, excluded):
+                        another_objective = obj
+                        break
+                if another_objective is not None:
+                    break
+
+        # C) Earlier skills if no later incomplete objectives remain
+        if another_objective is None:
+            for skill in ordered_skills[:anchor_skill_idx]:
+                for obj in skill["objectives"]:
+                    if _is_eligible(obj, excluded):
+                        another_objective = obj
+                        break
+                if another_objective is not None:
+                    break
+
+    suggested_questions: List[str] = []
+    if next_objective is not None:
+        q1 = _format_objective_question(next_objective["title"], is_next=True)
+        if q1:
+            suggested_questions.append(q1)
+    if another_objective is not None:
+        q2 = _format_objective_question(another_objective["title"], is_next=False)
+        if q2 and q2.casefold() not in {q.casefold() for q in suggested_questions}:
+            suggested_questions.append(q2)
+
+    return {
+        "next_objective": next_objective,
+        "another_objective": another_objective,
+        "suggested_questions": suggested_questions,
+    }
+
+
+def recommend_objective_suggestions(
+    student_id: str,
+    current_skill_id: Optional[str] = None,
+    current_objective_id: Optional[str] = None,
+    learning_store: Optional[Any] = None,
+    progress_service: Optional[Any] = None,
+    progress_documents: Optional[List[Dict[str, Any]]] = None,
+) -> List[str]:
+    """Return up to 2 deterministic objective-based suggested questions."""
+    result = select_objective_recommendations(
+        student_id=student_id,
+        current_skill_id=current_skill_id,
+        current_objective_id=current_objective_id,
+        learning_store=learning_store,
+        progress_service=progress_service,
+        progress_documents=progress_documents,
+    )
+    return result["suggested_questions"]

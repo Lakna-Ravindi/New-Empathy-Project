@@ -3,12 +3,14 @@ import json
 import logging
 import os
 import re
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
 import bcrypt
-from flask import Flask, g, jsonify, request
+import fitz
+from flask import Flask, g, jsonify, request, send_file
 from bson.errors import InvalidId
 from pymongo.errors import DuplicateKeyError, PyMongoError
 from dotenv import load_dotenv
@@ -186,11 +188,14 @@ def _normalize_skill(skill, index):
         _item_with_id(item, f"video_{skill_number}_{item_index:02d}")
         for item_index, item in enumerate(skill.get("videos", []), 1)
     ]
+    raw_quizzes = skill.get("quizzes", skill.get("quiz", []))
+    if isinstance(raw_quizzes, dict):
+        raw_quizzes = [raw_quizzes]
+    elif not isinstance(raw_quizzes, list):
+        raw_quizzes = []
     quizzes = [
         _item_with_id(item, f"quiz_{skill_number}_{item_index:02d}")
-        for item_index, item in enumerate(
-            skill.get("quizzes", skill.get("quiz", [])), 1
-        )
+        for item_index, item in enumerate(raw_quizzes, 1)
     ]
 
     for item in objectives:
@@ -293,7 +298,14 @@ def attach_progress_item_id(learning_context):
             (
                 item
                 for item in (objective or {}).get("items", [])
-                if str(item.get("type") or "").lower() in {"activity", "practice"}
+                if (
+                    str(item.get("type") or "").lower() in {"activity", "practice", "reflection"}
+                    or (
+                        str(item.get("type") or "").lower() == "video"
+                        and isinstance(item.get("url"), str)
+                        and item["url"].strip()
+                    )
+                )
             ),
             None,
         )
@@ -302,9 +314,16 @@ def attach_progress_item_id(learning_context):
                 "id": selected_item["item_id"],
                 "type": selected_item.get("type"),
                 "title": selected_item.get("title"),
-                "content": selected_item.get("content"),
+                "content": (
+                    selected_item.get("content")
+                    or selected_item.get("description")
+                    or selected_item.get("question")
+                ),
                 "objective_id": objective_id,
             }
+            for extra_key in ("url", "description", "question", "questions", "category", "display_category"):
+                if selected_item.get(extra_key) is not None:
+                    activity[extra_key] = selected_item.get(extra_key)
             learning_context["recommended_activity"] = activity
             activity_id = activity["id"]
 
@@ -420,6 +439,10 @@ def attach_progress_item_id(learning_context):
         "options",
         "feedback",
         "duration",
+        "url",
+        "description",
+        "category",
+        "display_category",
         "interaction_type",
         "buckets",
         "items",
@@ -435,6 +458,7 @@ def attach_progress_item_id(learning_context):
         "components",
         "statements",
         "question",
+        "questions",
     ):
         if activity.get(field) is None and selected_item.get(field) is not None:
             activity[field] = selected_item[field]
@@ -517,6 +541,208 @@ def get_content_skill(skill_id):
     if skill is None:
         return jsonify({"error": "Skill was not found."}), 404
     return jsonify(skill), 200
+
+
+PDF_DOCUMENT_PATH = BASE_DIR / "data" / "New SEEK_Learning.pdf"
+_CLEAN_PDF_CACHE_PATH = Path(tempfile.gettempdir()) / "empathy_new_seek_learning_clean.pdf"
+_CLEAN_PDF_MTIME_KEY = None
+_CLEAN_PDF_PAGE_COUNT = None
+_CLEAN_PDF_CHAPTER_RANGES = {}
+_CLEAN_PDF_PAGE_TEXTS = []
+
+
+def _normalize_pdf_match_text(value):
+    return re.sub(r"\s+", " ", (value or "")).strip().lower()
+
+
+def _extract_pdf_chapter_ranges(page_texts):
+    """Derive 1-based (page_start, page_end) for skill_01..skill_08 from New SEEK_Learning.pdf."""
+    skill_starts = {}
+    for page_idx, text in enumerate(page_texts, start=1):
+        match = re.search(r"\bSkill\s+([1-8])\s*:", text)
+        if match:
+            skill_id = f"skill_0{match.group(1)}"
+            skill_starts.setdefault(skill_id, page_idx)
+
+    ordered = sorted(skill_starts.items(), key=lambda item: item[1])
+    total_pages = len(page_texts)
+    ranges = {}
+    for idx, (skill_id, start_page) in enumerate(ordered):
+        end_page = ordered[idx + 1][1] - 1 if idx + 1 < len(ordered) else total_pages
+        ranges[skill_id] = (start_page, max(start_page, end_page))
+    return ranges
+
+
+def _reconcile_node_page(node, old_start, old_end, new_start, new_end, page_texts):
+    """Map a Study Guide node's page reference to the actual page in New SEEK_Learning.pdf."""
+    if not new_start or not new_end:
+        return node.get("page")
+
+    for candidate in (node.get("title"), node.get("content")):
+        snippet = _normalize_pdf_match_text(candidate)[:80]
+        if len(snippet) >= 18:
+            for page_num in range(new_start, new_end + 1):
+                if page_num - 1 < len(page_texts) and snippet in page_texts[page_num - 1]:
+                    return page_num
+
+    old_page = node.get("page")
+    if isinstance(old_page, int) and old_start is not None and old_end is not None:
+        if old_end > old_start:
+            ratio = (old_page - old_start) / (old_end - old_start)
+            mapped = new_start + round(ratio * (new_end - new_start))
+            return max(new_start, min(new_end, mapped))
+        return new_start
+    return new_start
+
+
+def _ensure_clean_pdf():
+    """Return a clean, annotation-free PDF path derived from New SEEK_Learning.pdf."""
+    global _CLEAN_PDF_MTIME_KEY, _CLEAN_PDF_PAGE_COUNT, _CLEAN_PDF_CHAPTER_RANGES, _CLEAN_PDF_PAGE_TEXTS
+    if not PDF_DOCUMENT_PATH.exists():
+        return None, 0
+
+    source_mtime = PDF_DOCUMENT_PATH.stat().st_mtime_ns
+    if (
+        _CLEAN_PDF_MTIME_KEY == source_mtime
+        and _CLEAN_PDF_PAGE_COUNT is not None
+        and _CLEAN_PDF_CACHE_PATH.exists()
+    ):
+        return _CLEAN_PDF_CACHE_PATH, _CLEAN_PDF_PAGE_COUNT
+
+    doc = fitz.open(PDF_DOCUMENT_PATH)
+    try:
+        page_count = len(doc)
+        raw_page_texts = []
+        norm_page_texts = []
+        for page in doc:
+            for annot in list(page.annots() or []):
+                page.delete_annot(annot)
+            page_text = page.get_text()
+            raw_page_texts.append(page_text)
+            norm_page_texts.append(_normalize_pdf_match_text(page_text))
+        temp_output = _CLEAN_PDF_CACHE_PATH.with_suffix(".tmp.pdf")
+        doc.save(temp_output, garbage=3, deflate=True)
+        temp_output.replace(_CLEAN_PDF_CACHE_PATH)
+    finally:
+        doc.close()
+
+    _CLEAN_PDF_MTIME_KEY = source_mtime
+    _CLEAN_PDF_PAGE_COUNT = page_count
+    _CLEAN_PDF_PAGE_TEXTS = norm_page_texts
+    _CLEAN_PDF_CHAPTER_RANGES = _extract_pdf_chapter_ranges(raw_page_texts)
+    return _CLEAN_PDF_CACHE_PATH, page_count
+
+
+@app.get("/api/content/pdf-guide")
+def get_pdf_study_guide():
+    """Return the PDF-derived knowledge base organized by skill/chapter for student reading."""
+    chapters = {}
+    chapter_order = []
+
+    for node in knowledge_base:
+        skill_id = node.get("skill_id") or "general"
+        if skill_id not in chapters:
+            chapters[skill_id] = {
+                "skill_id": skill_id,
+                "title": "",
+                "nodes": [],
+                "pages": set(),
+            }
+            chapter_order.append(skill_id)
+
+        chapter = chapters[skill_id]
+        if node.get("type") == "chapter" and not chapter["title"]:
+            chapter["title"] = node.get("title") or node.get("content") or skill_id
+
+        page = node.get("page")
+        if isinstance(page, int):
+            chapter["pages"].add(page)
+
+        chapter["nodes"].append(
+            {
+                "id": node.get("id"),
+                "title": node.get("title", ""),
+                "type": node.get("type", "content"),
+                "content": node.get("content", ""),
+                "page": page,
+                "section_order": node.get("section_order"),
+            }
+        )
+
+    clean_pdf_path, pdf_page_count = _ensure_clean_pdf()
+
+    formatted_chapters = []
+    all_pages = set()
+    for skill_id in chapter_order:
+        chapter = chapters[skill_id]
+        old_pages = sorted(chapter["pages"])
+        old_start = old_pages[0] if old_pages else None
+        old_end = old_pages[-1] if old_pages else None
+
+        if skill_id in _CLEAN_PDF_CHAPTER_RANGES:
+            page_start, page_end = _CLEAN_PDF_CHAPTER_RANGES[skill_id]
+            reconciled_nodes = [
+                {
+                    **node_item,
+                    "page": _reconcile_node_page(
+                        node_item,
+                        old_start,
+                        old_end,
+                        page_start,
+                        page_end,
+                        _CLEAN_PDF_PAGE_TEXTS,
+                    ),
+                }
+                for node_item in chapter["nodes"]
+            ]
+        else:
+            page_start, page_end = old_start, old_end
+            reconciled_nodes = chapter["nodes"]
+
+        if isinstance(page_start, int) and isinstance(page_end, int):
+            all_pages.update(range(page_start, page_end + 1))
+
+        formatted_chapters.append(
+            {
+                "skill_id": skill_id,
+                "title": chapter["title"] or skill_id.replace("_", " ").title(),
+                "page_start": page_start,
+                "page_end": page_end,
+                "node_count": len(reconciled_nodes),
+                "nodes": reconciled_nodes,
+            }
+        )
+
+    total_pages = pdf_page_count or (max(all_pages) if all_pages else 0)
+
+    return jsonify(
+        {
+            "document_title": "SEEK Learning Guide",
+            "pdf_available": clean_pdf_path is not None and clean_pdf_path.exists(),
+            "pdf_filename": PDF_DOCUMENT_PATH.name,
+            "pdf_url": "/api/content/pdf-file",
+            "pdf_total_pages": pdf_page_count,
+            "total_pages": total_pages,
+            "total_nodes": len(knowledge_base),
+            "chapters": formatted_chapters,
+        }
+    ), 200
+
+
+@app.get("/api/content/pdf-file")
+def get_pdf_file():
+    """Serve the clean, annotation-free New SEEK_Learning.pdf inline for browser viewing."""
+    clean_pdf_path, _ = _ensure_clean_pdf()
+    if clean_pdf_path is None or not clean_pdf_path.exists():
+        return jsonify({"error": "PDF document was not found."}), 404
+    response = send_file(
+        clean_pdf_path,
+        mimetype="application/pdf",
+        as_attachment=False,
+        download_name=PDF_DOCUMENT_PATH.name,
+    )
+    response.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return response
 
 student_store = get_user_store()
 learning_store = LearningStore(
@@ -1099,6 +1325,8 @@ def general_empathy_chat():
         authenticated_student_id=student_id,
         conversation_id=conversation_id,
     )
+    if not state.metadata.get("_preferences_hydrated") and learning_store is not None:
+        orchestrator.state_manager.hydrate_conversation_preferences(state, learning_store)
 
     effective_history = list(history)
     if not effective_history and state.conversation_history:
@@ -1109,19 +1337,38 @@ def general_empathy_chat():
         ]
     elif not effective_history and conversation_id != "default":
         try:
-            stored = learning_store.list_interactions(student_id, limit=20, conversation_id=conversation_id)
-            for item in reversed(stored or []):
-                if item.get("conversation_id") and item.get("conversation_id") != conversation_id:
-                    continue
-                if item.get("question"):
-                    effective_history.append({"role": "user", "content": str(item["question"]).strip()})
-                if item.get("response"):
-                    effective_history.append({"role": "assistant", "content": str(item["response"]).strip()})
-            effective_history = effective_history[-20:]
+            orchestrator.state_manager.hydrate_from_learning_store(
+                state,
+                learning_store,
+                interaction_limit=20,
+            )
+            effective_history = [
+                {"role": "user" if t.get("role") == "student" else t.get("role"), "content": t.get("content", "")}
+                for t in state.conversation_history[-20:]
+                if t.get("role") in {"user", "assistant", "student"} and str(t.get("content", "")).strip()
+            ]
         except PyMongoError:
             effective_history = []
 
     try:
+        from agents.prompts.general_empathy_prompts import (
+            detect_language_signals,
+            is_advice_resumed_requested,
+            is_no_advice_requested,
+        )
+
+        if is_no_advice_requested(message):
+            state.no_advice_requested = True
+        elif is_advice_resumed_requested(message):
+            state.no_advice_requested = False
+
+        explicit_lang, detected_lang = detect_language_signals(message)
+        state.update_language_preference(
+            detected_language=detected_lang,
+            explicit_language=explicit_lang,
+        )
+        state.interaction_mode = "general"
+
         output = general_empathy_agent.execute(
             GeneralEmpathyInput(
                 student_id=student_id,
@@ -1129,6 +1376,10 @@ def general_empathy_chat():
                 current_message=message,
                 conversation_history=effective_history,
                 request_id=request_id.strip() if isinstance(request_id, str) else None,
+                preferences={
+                    "no_advice_requested": state.no_advice_requested,
+                    "language": state.language_preference,
+                },
                 fallback_on_error=False,
             ),
             state=state,
@@ -1136,17 +1387,31 @@ def general_empathy_chat():
         state.add_turn_to_history("user", message)
         state.add_turn_to_history("assistant", output.response, extra={"active_agent": "general_empathy_agent"})
         try:
-            learning_store.save_interaction(
-                student_id=student_id,
-                learning_context={
-                    "student_question": message,
-                    "detected_emotion": "unknown",
-                    "status": "general_empathy",
-                },
-                educational_response=output.response,
-                learning_steps=[],
-                conversation_id=conversation_id,
-            )
+            try:
+                learning_store.save_interaction(
+                    student_id=student_id,
+                    learning_context={
+                        "student_question": message,
+                        "detected_emotion": "unknown",
+                        "status": "general_empathy",
+                    },
+                    educational_response=output.response,
+                    learning_steps=[],
+                    conversation_id=conversation_id,
+                    conversation_state=state.to_persisted_conversation_state(),
+                )
+            except TypeError:
+                learning_store.save_interaction(
+                    student_id=student_id,
+                    learning_context={
+                        "student_question": message,
+                        "detected_emotion": "unknown",
+                        "status": "general_empathy",
+                    },
+                    educational_response=output.response,
+                    learning_steps=[],
+                    conversation_id=conversation_id,
+                )
         except PyMongoError as save_err:
             app.logger.warning("Could not persist general empathy turn: %s", save_err)
         payload = output.to_frontend_dict()
@@ -1529,6 +1794,27 @@ def _grade_quiz_answers(questions, raw_answers):
     return correct_count, total_questions, score
 
 
+def _extract_activity_reflection_text(body):
+    """Extract free-text reflection strings from /api/progress/item-complete without scanning structured answers."""
+    if not isinstance(body, dict):
+        return ""
+    texts = []
+    for key in ("reflection_text", "reflection"):
+        val = body.get(key)
+        if isinstance(val, str) and val.strip():
+            texts.append(val.strip())
+    responses = body.get("reflection_responses")
+    if isinstance(responses, list):
+        for entry in responses:
+            if isinstance(entry, str) and entry.strip():
+                texts.append(entry.strip())
+    elif isinstance(responses, dict):
+        for entry in responses.values():
+            if isinstance(entry, str) and entry.strip():
+                texts.append(entry.strip())
+    return "\n".join(texts).strip()
+
+
 @app.post("/api/progress/item-complete")
 @require_auth
 def complete_learning_item():
@@ -1576,6 +1862,10 @@ def complete_learning_item():
                 for objective in chapter.get("objectives", [])
                 for item in objective.get("items", [])
             )
+            or (
+                isinstance(chapter.get("quiz") or chapter.get("final_quiz"), dict)
+                and (chapter.get("quiz") or chapter.get("final_quiz")).get("item_id") == item_id
+            )
         ]
         if len(matching_chapters) == 1:
             skill_id = matching_chapters[0].get("chapter_id", "")
@@ -1605,6 +1895,12 @@ def complete_learning_item():
         ),
         None,
     )
+    is_skill_quiz = False
+    if chapter and assigned_item is None:
+        skill_quiz = chapter.get("quiz") or chapter.get("final_quiz")
+        if isinstance(skill_quiz, dict) and skill_quiz.get("item_id") == item_id:
+            assigned_item = skill_quiz
+            is_skill_quiz = True
 
     if not chapter or not assigned_item:
         app.logger.warning(
@@ -1669,6 +1965,20 @@ def complete_learning_item():
         if quiz_score < 0 or quiz_score > 100:
             return jsonify({"error": "quiz_score must be between 0 and 100."}), 400
 
+    # Enforce authoritative SafetyGate on free-text activity reflections before any completion mutation.
+    reflection_text = _extract_activity_reflection_text(body)
+    if reflection_text:
+        gate_payload, gate_status = _safety_gate().check_message(
+            g.student_id,
+            reflection_text,
+            request_id=_extract_request_id(body),
+            endpoint="/api/progress/item-complete",
+        )
+        if gate_payload is not None:
+            gate_response = dict(gate_payload)
+            gate_response["completed"] = False
+            return jsonify(gate_response), gate_status
+
     try:
         objective_id = (assigned_objective or {}).get("objective_id")
         requirements = (
@@ -1676,8 +1986,24 @@ def complete_learning_item():
             if assigned_objective
             else {"activity_item_ids": [], "quiz_passing_scores": {}}
         )
-        passing_score = requirements["quiz_passing_scores"].get(item_id)
+        passing_score = (
+            assigned_item.get("passing_score", progress_service.DEFAULT_QUIZ_PASSING_SCORE)
+            if is_skill_quiz
+            else requirements["quiz_passing_scores"].get(item_id)
+        )
         current = learning_store.get_progress(g.student_id, skill_id)
+
+        if is_skill_quiz:
+            pre_calc = progress_service.calculate([current])
+            pre_skill = next(
+                (s for s in pre_calc["skills"] if s["skill_id"] == skill_id),
+                None,
+            )
+            if not (pre_skill and pre_skill.get("final_quiz", {}).get("unlocked")):
+                return jsonify({
+                    "error": "Complete all mandatory learning activities across all five objectives before taking the final quiz.",
+                    "completed": False,
+                }), 403
 
         if is_quiz and quiz_score < passing_score:
             progress = learning_store.record_quiz_attempt(
@@ -1701,15 +2027,19 @@ def complete_learning_item():
                     quiz_scores[item_id] = max(previous_score, quiz_score)
                 else:
                     quiz_scores[item_id] = quiz_score
-            current_state = progress_service.completion_state(
-                assigned_objective,
-                completed_item_ids,
-                quiz_scores,
+            current_state = (
+                progress_service.completion_state(
+                    assigned_objective,
+                    completed_item_ids,
+                    quiz_scores,
+                )
+                if assigned_objective
+                else {"completed": False}
             )
             completed_objective_ids = set(
                 current.get("completed_objective_ids", [])
             )
-            if current_state["completed"]:
+            if assigned_objective and current_state["completed"]:
                 completed_objective_ids.add(objective_id)
             next_objective = next_uncompleted_objective(
                 skill_id,
@@ -1721,9 +2051,10 @@ def complete_learning_item():
                 item_id,
                 objective_id=objective_id,
                 next_objective=next_objective,
-                objective_completion_requirements=requirements,
+                objective_completion_requirements=requirements if assigned_objective else None,
                 quiz_score=quiz_score,
                 source=source,
+                reflection_text=reflection_text or None,
             )
             attempt_passed = True if is_quiz else None
 
@@ -1786,11 +2117,15 @@ def complete_learning_item():
         return jsonify({
             **progress,
             "quiz_passed": bool(
-                objective_summary and objective_summary["quiz_passed"]
+                (skill_summary and skill_summary.get("final_quiz", {}).get("passed"))
+                if is_skill_quiz
+                else (objective_summary and objective_summary["quiz_passed"])
             ),
             "quiz_attempt_passed": attempt_passed,
             "passing_score": passing_score,
             **({"quiz_score": quiz_score, "score": quiz_score, "quiz_correct": quiz_correct, "quiz_total": quiz_total} if is_quiz else {}),
+            "skill_completed": bool(skill_summary and skill_summary.get("completed")),
+            "final_quiz": skill_summary.get("final_quiz") if skill_summary else None,
             "objective_completed": bool(
                 objective_summary and objective_summary["completed"]
             ),

@@ -305,8 +305,9 @@ class TestProgressAndSafetyIntegrity:
         )
         assert status == 200
         assert payload["active_agent"] == "tutor_agent"
-        # Support intro is present
-        assert "Thank you for sharing that with me." in payload["educational_response"]
+        # Unified TutorAgent empathetic opening is present without a separate EmotionalSupportAgent call
+        expected_intro = "It's completely natural to feel overwhelmed right now, and we can take this one step at a time."
+        assert expected_intro in payload["educational_response"]
         # Exactly 4 steps returned
         assert len(payload["steps"]) == 4
         # Event is recorded with status='introduced', NEVER 'completed'

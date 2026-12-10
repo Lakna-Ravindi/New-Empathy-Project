@@ -662,20 +662,24 @@ def _fallback_response(learning_context: dict, answer_style: str = "short") -> d
             or _is_valid_curriculum_text(item.get("title"))
         )
     ]
-    related_topic = next(
-        (
-            str(item.get("content") or item.get("title") or "").strip()
-            for item in valid_question_content
-            if (
-                isinstance(item.get("content"), str) and _is_valid_curriculum_text(item["content"])
-                or isinstance(item.get("title"), str) and _is_valid_curriculum_text(item["title"])
-            )
-        ),
-        "",
-    )
-    related_topic = _compact_text(related_topic)
-    if related_topic and len(related_topic) > 260:
-        related_topic = related_topic[:260].rsplit(" ", 1)[0].rstrip(" ,;:")
+    is_long = answer_style == "long"
+    related_chunks_text = [
+        _compact_text(str(item.get("content") or item.get("title") or "").strip())
+        for item in valid_question_content
+        if (
+            isinstance(item.get("content"), str) and _is_valid_curriculum_text(item["content"])
+            or isinstance(item.get("title"), str) and _is_valid_curriculum_text(item["title"])
+        )
+    ]
+    related_chunks_text = [chunk for chunk in related_chunks_text if chunk]
+    if is_long and related_chunks_text:
+        related_topic = " ".join(related_chunks_text[:3])
+        if len(related_topic) > 900:
+            related_topic = related_topic[:900].rsplit(" ", 1)[0].rstrip(" ,;:") + "."
+    else:
+        related_topic = related_chunks_text[0] if related_chunks_text else ""
+        if related_topic and len(related_topic) > 260:
+            related_topic = related_topic[:260].rsplit(" ", 1)[0].rstrip(" ,;:")
     selected_activity = learning_context.get("recommended_activity") or {}
     activity = _valid_activity_metadata(selected_activity)
     practice_question = bool(
@@ -732,9 +736,21 @@ def _fallback_response(learning_context: dict, answer_style: str = "short") -> d
         activity_content = "No activity was selected for this response."
 
     if valid_question_content and _is_valid_curriculum_text(valid_question_content[0].get("content")):
-        objective_step_content = _compact_text(
-            str(valid_question_content[0].get("content") or "").strip()
-        )
+        if is_long:
+            step_parts = [
+                _compact_text(str(item.get("content") or "").strip())
+                for item in valid_question_content[:2]
+                if _is_valid_curriculum_text(item.get("content"))
+            ]
+            objective_step_content = " ".join(p for p in step_parts if p)
+            if objective_title and _is_valid_curriculum_text(objective_title):
+                objective_step_content = (
+                    f"Step-by-step concept ({objective_title}): {objective_step_content}"
+                )
+        else:
+            objective_step_content = _compact_text(
+                str(valid_question_content[0].get("content") or "").strip()
+            )
     elif objective_content and _is_valid_curriculum_text(objective_content):
         objective_step_content = _compact_text(objective_content)
     elif objective_title and _is_valid_curriculum_text(objective_title):

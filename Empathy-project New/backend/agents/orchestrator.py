@@ -12,6 +12,7 @@ Coordinates:
 from __future__ import annotations
 
 import logging
+import os
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from uuid import uuid4
 
@@ -35,7 +36,13 @@ from agents.definitions import (
     TutorOutput,
 )
 from agents.definitions.tutor_agent import _already_contains_acknowledgment
+from agents.prompts.general_empathy_prompts import (
+    detect_language_signals,
+    is_advice_resumed_requested,
+    is_no_advice_requested,
+)
 from agents.router import AgentRouter, StudentIntent
+from agents.tools.curriculum_tools import get_content_skills
 from agents.state import (
     AgentState,
     AgentStateManager,
@@ -45,6 +52,7 @@ from agents.state import (
 from agents.tools import ToolRegistry, get_default_tool_registry
 from agents.validator import AgentResponseValidator
 from learning.interaction_store import LearningStore
+from learning.learning_recommendation_service import recommend_objective_suggestions
 from learning.pedagogical_controller import answer_student_question
 from learning.progress_service import ProgressService
 
@@ -98,6 +106,25 @@ class EmpathyOrchestrator:
         )
         set_default_learning_store(lambda: self.learning_store)
         set_default_progress_service(lambda: self.progress_service)
+
+    def _build_objective_suggestions(
+        self,
+        student_id: str,
+        current_skill_id: Optional[str] = None,
+        current_objective_id: Optional[str] = None,
+    ) -> List[str]:
+        """Compute deterministic Next Objective + Another Incomplete Objective suggestions."""
+        try:
+            return recommend_objective_suggestions(
+                student_id=student_id,
+                current_skill_id=current_skill_id,
+                current_objective_id=current_objective_id,
+                learning_store=self.learning_store,
+                progress_service=self.progress_service,
+            )
+        except Exception as err:
+            logger.warning("Could not compute objective suggestions: %s", err)
+            return []
 
     @staticmethod
     def _sanitize_client_activity(payload: Dict[str, Any]) -> None:
@@ -180,6 +207,15 @@ class EmpathyOrchestrator:
             q_preview,
         )
 
+        # Always hydrate conversation-level preferences on cold state (including when frontend
+        # sends `history` or when `conversation_id == "default"`), without leaking legacy history.
+        if not state.metadata.get("_preferences_hydrated") and self.learning_store is not None:
+            self.state_manager.hydrate_conversation_preferences(state, self.learning_store)
+
+        # Always apply the current request's answer_style so switching Short <-> Long
+        # takes effect immediately and is never overridden by stale/unrelated history.
+        state.answer_style = answer_style
+
         # Populate history if provided from request context and state has empty history;
         # otherwise hydrate strictly from this conversation_id in LearningStore.
         if history and isinstance(history, list) and not state.conversation_history:
@@ -197,25 +233,13 @@ class EmpathyOrchestrator:
                         state.add_turn_to_history(str(role).lower(), str(content).strip())
         elif not state.conversation_history and normalized_conversation_id != "default" and self.learning_store is not None:
             try:
-                stored_interactions = self.learning_store.list_interactions(
-                    student_id,
-                    limit=20,
-                    conversation_id=normalized_conversation_id,
+                self.state_manager.hydrate_from_learning_store(
+                    state,
+                    self.learning_store,
+                    interaction_limit=20,
                 )
-            except TypeError:
-                stored_interactions = []
             except Exception as hydrate_err:
                 logger.warning("Could not hydrate conversation %s: %s", normalized_conversation_id, hydrate_err)
-                stored_interactions = []
-            for item in reversed(stored_interactions or []):
-                if item.get("conversation_id") and item.get("conversation_id") != normalized_conversation_id:
-                    continue
-                q_text = item.get("question")
-                r_text = item.get("response")
-                if q_text:
-                    state.add_turn_to_history("user", str(q_text).strip())
-                if r_text:
-                    state.add_turn_to_history("assistant", str(r_text).strip())
 
         # Record user turn into unified conversational history (avoiding duplicate user turns)
         if not state.conversation_history or not (
@@ -224,7 +248,19 @@ class EmpathyOrchestrator:
         ):
             state.add_turn_to_history("user", question)
 
-        # Reset completed stage if starting a new turn
+        # Update persisted conversation preferences (no-advice & language)
+        if is_no_advice_requested(question):
+            state.no_advice_requested = True
+        elif is_advice_resumed_requested(question):
+            state.no_advice_requested = False
+
+        explicit_lang, detected_lang = detect_language_signals(question)
+        state.update_language_preference(
+            detected_language=detected_lang,
+            explicit_language=explicit_lang,
+        )
+
+        # Reset completed stage only if a previous learning objective was formally completed
         if state.current_learning_stage == LearningStage.COMPLETED:
             try:
                 state.transition_to(LearningStage.INITIALIZED, reason="New turn started")
@@ -250,10 +286,9 @@ class EmpathyOrchestrator:
                 "Hey! 👋 I'm here to help you explore empathy and build your skills. "
                 "What would you like to learn about today?"
             )
-            try:
-                state.transition_to(LearningStage.COMPLETED, reason="Greeting responded")
-            except Exception:
-                state.current_learning_stage = LearningStage.COMPLETED
+            # Greeting must not erase active preferences, skill/objective context, or mark learning completed.
+            if state.current_learning_stage == LearningStage.COMPLETED:
+                state.current_learning_stage = LearningStage.INITIALIZED
 
             greeting_payload = {
                 "educational_response": greeting_text,
@@ -283,6 +318,17 @@ class EmpathyOrchestrator:
             logger.debug("[CHATBOT_TRACE] REQUEST_COMPLETED trace_id=%s status_code=200 final_agent=system", trace_id)
             return greeting_payload, 200
 
+        # Branch A.5: Explicit 8 SEEK skills overview query
+        if routing_decision.get("is_eight_skills_query"):
+            return self._execute_eight_skills_branch(
+                student_id=student_id,
+                question=question,
+                answer_style=answer_style,
+                detected_emotion=detected_emotion,
+                state=state,
+                trace_id=trace_id,
+            )
+
         # Branch B: Pure Emotional Distress / Venting / General Empathy
         if route_target == "emotional_support_agent":
             logger.debug(
@@ -305,6 +351,25 @@ class EmpathyOrchestrator:
             logger.debug("[CHATBOT_TRACE] REQUEST_COMPLETED trace_id=%s status_code=503 final_agent=none reason=general_empathy_branch_none", trace_id)
             return {"error": "The empathy-support service is currently unavailable."}, 503
 
+        # Branch B.5: Practice Check / Reflection Assessment
+        if intent in {StudentIntent.PRACTICE_CHECK.value, StudentIntent.REFLECTION.value}:
+            logger.debug(
+                "[CHATBOT_TRACE] ORCHESTRATOR_DECISION trace_id=%s branch=assessment intent=%s route_target=%s",
+                trace_id,
+                intent,
+                route_target,
+            )
+            return self._execute_assessment_branch(
+                student_id=student_id,
+                authenticated_student_id=authenticated_student_id,
+                question=question,
+                intent=intent,
+                answer_style=answer_style,
+                detected_emotion=detected_emotion,
+                state=state,
+                trace_id=trace_id,
+            )
+
         # Branch C: Curriculum Planning & Tutoring Instruction
         support_intro: Optional[str] = None
         try:
@@ -326,10 +391,7 @@ class EmpathyOrchestrator:
                     (planner_out.metadata or {}).get("clarification_question")
                     or "Could you clarify which SEEK empathy skill or topic you'd like to explore?"
                 )
-                try:
-                    state.transition_to(LearningStage.COMPLETED, reason="Clarification requested")
-                except Exception:
-                    state.current_learning_stage = LearningStage.COMPLETED
+                # Clarification keeps planning state active without marking the learning journey completed.
                 clarify_payload = {
                     "educational_response": clarification_text,
                     "answer": clarification_text,
@@ -395,24 +457,13 @@ class EmpathyOrchestrator:
                 route_target == "support_then_tutor",
             )
 
-            if route_target == "support_then_tutor":
-                logger.debug("[CHATBOT_TRACE] AGENT_SELECTED trace_id=%s agent=EmotionalSupportAgent role=support_intro", trace_id)
-                try:
-                    support_out = self.support_agent.execute(
-                        EmotionalSupportInput(
-                            student_id=student_id,
-                            authenticated_student_id=authenticated_student_id,
-                            current_message=question,
-                            conversation_history=state.conversation_history,
-                            emotional_context=state.emotional_context,
-                        ),
-                        state=state,
-                    )
-                    support_intro = support_out.empathetic_acknowledgment
-                    logger.debug("[CHATBOT_TRACE] AGENT_COMPLETED trace_id=%s agent=EmotionalSupportAgent is_fallback=%s", trace_id, support_out.is_fallback)
-                except Exception as err:
-                    logger.warning("Support intro generation failed: %s", err)
-                    logger.debug("[CHATBOT_TRACE] AGENT_FAILED trace_id=%s agent=EmotionalSupportAgent error=%s", trace_id, type(err).__name__)
+            # Pass empathetic opening, history, and language preference directly to TutorAgent
+            # so dual-intent (support_then_tutor) does not require a duplicate EmotionalSupportAgent Gemini call.
+            needs_empathetic_opening = route_target == "support_then_tutor"
+            tutor_history = self._filter_tutor_history(
+                state.conversation_history[-10:],
+                needs_empathetic_opening=needs_empathetic_opening,
+            )
 
             # 4b. Tutoring
             logger.debug(
@@ -432,6 +483,10 @@ class EmpathyOrchestrator:
                     relevant_chunks=planner_out.relevant_chunks,
                     answer_style=answer_style,
                     support_intro=support_intro,
+                    conversation_history=tutor_history,
+                    language_preference=state.language_preference,
+                    detected_emotion=planner_out.detected_emotion or detected_emotion,
+                    needs_empathetic_opening=needs_empathetic_opening,
                 ),
                 state=state,
             )
@@ -442,6 +497,22 @@ class EmpathyOrchestrator:
                 tutor_out.objective_id,
                 tutor_out.is_fallback,
             )
+
+            if planner_out.skill and planner_out.skill.get("id"):
+                if state.current_skill_id and state.current_skill_id != planner_out.skill["id"]:
+                    state.metadata.pop("recommended_activity", None)
+                    state.recommended_next_action = None
+                state.current_skill_id = planner_out.skill["id"]
+            if planner_out.learning_objective and (
+                planner_out.learning_objective.get("id") or planner_out.learning_objective.get("objective_id")
+            ):
+                state.current_objective_id = (
+                    planner_out.learning_objective.get("id")
+                    or planner_out.learning_objective.get("objective_id")
+                )
+            state.interaction_mode = "mixed" if route_target == "support_then_tutor" else "seek_learning"
+            state.selected_agent = "tutor_agent"
+            state.active_topic = (planner_out.skill or {}).get("title") or state.active_topic
 
             # 4c. Response formatting and validation
             response_payload = tutor_out.to_dict()
@@ -469,6 +540,11 @@ class EmpathyOrchestrator:
             response_payload["active_agent"] = "tutor_agent"
             response_payload["role"] = "tutor_agent"
             response_payload["conversation_id"] = state.conversation_id
+            response_payload["suggested_questions"] = self._build_objective_suggestions(
+                student_id=student_id,
+                current_skill_id=planner_out.skill["id"],
+                current_objective_id=planner_out.learning_objective["id"],
+            )
 
             # 4d. Persist interaction to MongoDB
             try:
@@ -479,15 +555,43 @@ class EmpathyOrchestrator:
                         educational_response=response_payload["educational_response"],
                         learning_steps=response_payload.get("steps", []),
                         conversation_id=state.conversation_id,
+                        conversation_state=state.to_persisted_conversation_state(),
                     )
                 except TypeError:
-                    interaction_id = self.learning_store.save_interaction(
-                        student_id=student_id,
-                        learning_context=learning_context,
-                        educational_response=response_payload["educational_response"],
-                        learning_steps=response_payload.get("steps", []),
-                    )
+                    try:
+                        interaction_id = self.learning_store.save_interaction(
+                            student_id=student_id,
+                            learning_context=learning_context,
+                            educational_response=response_payload["educational_response"],
+                            learning_steps=response_payload.get("steps", []),
+                            conversation_id=state.conversation_id,
+                        )
+                    except TypeError:
+                        interaction_id = self.learning_store.save_interaction(
+                            student_id=student_id,
+                            learning_context=learning_context,
+                            educational_response=response_payload["educational_response"],
+                            learning_steps=response_payload.get("steps", []),
+                        )
                 response_payload["interaction_id"] = interaction_id
+
+                # Track pending practice check for multi-turn assessment evaluation
+                practice_step = next(
+                    (
+                        s for s in (response_payload.get("steps") or [])
+                        if isinstance(s, dict) and s.get("type") == "practice_check"
+                    ),
+                    None,
+                )
+                if practice_step:
+                    state.metadata["pending_practice_check"] = {
+                        "interaction_id": interaction_id,
+                        "skill_id": planner_out.skill["id"],
+                        "objective_id": planner_out.learning_objective["id"],
+                        "question": practice_step.get("question"),
+                        "options": practice_step.get("options"),
+                        "correct_answer": practice_step.get("correct_answer"),
+                    }
 
                 # Record learning event if activity present
                 final_rec_activity = learning_context.get("recommended_activity") or {}
@@ -548,6 +652,260 @@ class EmpathyOrchestrator:
             )
             return fallback_payload, fallback_status
 
+    @staticmethod
+    def _filter_tutor_history(
+        history: List[Dict[str, Any]],
+        needs_empathetic_opening: bool,
+    ) -> List[Dict[str, Any]]:
+        """Retain learning context while excluding unrelated emotional-support turns on direct learning queries."""
+        if needs_empathetic_opening or not history:
+            return list(history or [])
+        filtered: List[Dict[str, Any]] = []
+        empathy_agents = {"general_empathy_agent", "emotional_support_agent"}
+        for idx, turn in enumerate(history):
+            if not isinstance(turn, dict):
+                continue
+            role = str(turn.get("role") or "").lower()
+            agent = turn.get("active_agent")
+            if role == "assistant" and agent in empathy_agents:
+                continue
+            if role == "user" and idx + 1 < len(history):
+                next_turn = history[idx + 1]
+                if (
+                    isinstance(next_turn, dict)
+                    and str(next_turn.get("role") or "").lower() == "assistant"
+                    and next_turn.get("active_agent") in empathy_agents
+                ):
+                    continue
+            filtered.append(turn)
+        return filtered
+
+    def _execute_assessment_branch(
+        self,
+        student_id: str,
+        authenticated_student_id: str,
+        question: str,
+        intent: str,
+        answer_style: str,
+        detected_emotion: str,
+        state: AgentState,
+        trace_id: Optional[str] = None,
+    ) -> Tuple[Dict[str, Any], int]:
+        """Evaluates student practice answers and reflections via AssessmentAgent."""
+        is_reflection = intent == StudentIntent.REFLECTION.value
+        pending = (state.metadata or {}).get("pending_practice_check") or {}
+        skill_id = pending.get("skill_id") or state.current_skill_id
+        objective_id = pending.get("objective_id") or state.current_objective_id
+        interaction_id = pending.get("interaction_id")
+
+        if not skill_id or not objective_id:
+            clarify = (
+                "I'd love to check your understanding, but I don't have an active learning objective yet. "
+                "Which SEEK skill or question would you like to work on?"
+            )
+            payload = {
+                "educational_response": clarify,
+                "answer": clarify,
+                "response": clarify,
+                "active_agent": "assessment_agent",
+                "role": "assessment_agent",
+                "conversation_id": state.conversation_id,
+                "learning_context": {
+                    "student_question": question,
+                    "detected_emotion": detected_emotion or "calm",
+                    "status": "assessment_context_missing",
+                    "skill": None,
+                    "learning_objective": None,
+                    "answer_style": answer_style,
+                },
+                "steps": [],
+                "suggested_questions": [],
+            }
+            state.add_turn_to_history("assistant", clarify, extra={"active_agent": "assessment_agent"})
+            return payload, 200
+
+        # Strip explicit prefixes if present
+        cleaned_answer = question.strip()
+        for prefix in ("reflection:", "my reflection:", "answer:", "my answer is:", "my answer:"):
+            if cleaned_answer.lower().startswith(prefix):
+                cleaned_answer = cleaned_answer[len(prefix):].strip()
+                break
+
+        enable_agent_completion = (
+            os.getenv("ENABLE_AGENT_OBJECTIVE_COMPLETION", "false").lower() in {"true", "1", "yes"}
+        )
+        submission_type = "reflection" if is_reflection else "quick_check"
+        commit_progress = bool(
+            enable_agent_completion and not is_reflection and interaction_id
+        )
+
+        assessment_out = self.assessment_agent.execute(
+            AssessmentInput(
+                student_id=student_id,
+                authenticated_student_id=authenticated_student_id,
+                submission_type=submission_type,
+                student_answer=cleaned_answer,
+                objective_id=objective_id,
+                skill_id=skill_id,
+                interaction_id=interaction_id,
+                commit_progress=commit_progress,
+                question=pending.get("question"),
+                expected_answer=pending.get("correct_answer"),
+                language_preference=state.language_preference,
+            ),
+            state=state,
+        )
+
+        if assessment_out.outcome == "correct" and not is_reflection:
+            state.metadata.pop("pending_practice_check", None)
+        if is_reflection and assessment_out.verified:
+            state.metadata.pop("pending_reflection", None)
+
+        feedback_parts = [assessment_out.feedback]
+        if assessment_out.explanation and assessment_out.explanation not in assessment_out.feedback:
+            feedback_parts.append(assessment_out.explanation)
+        if assessment_out.areas_for_improvement and assessment_out.outcome != "correct":
+            feedback_parts.append("Next tip: " + " ".join(assessment_out.areas_for_improvement))
+        educational_response = "\n\n".join(p for p in feedback_parts if p).strip()
+
+        learning_context = {
+            "student_question": question,
+            "detected_emotion": detected_emotion or "calm",
+            "status": "assessment_evaluated",
+            "skill": {"id": skill_id, "skill_id": skill_id},
+            "learning_objective": {"id": objective_id, "objective_id": objective_id},
+            "answer_style": answer_style,
+            "assessment_outcome": assessment_out.outcome,
+        }
+        payload: Dict[str, Any] = {
+            "educational_response": educational_response,
+            "answer": educational_response,
+            "response": educational_response,
+            "active_agent": "assessment_agent",
+            "role": "assessment_agent",
+            "conversation_id": state.conversation_id,
+            "skill_id": skill_id,
+            "objective_id": objective_id,
+            "assessment": assessment_out.to_dict(),
+            "learning_context": learning_context,
+            "steps": [],
+            "suggested_questions": (
+                self._build_objective_suggestions(
+                    student_id=student_id,
+                    current_skill_id=skill_id,
+                    current_objective_id=objective_id,
+                )
+                if assessment_out.outcome == "correct"
+                else ["Explain this concept in simpler words", "Give me another example"]
+            ),
+        }
+
+        if self.learning_store is not None:
+            try:
+                saved_id = self.learning_store.save_interaction(
+                    student_id=student_id,
+                    learning_context=learning_context,
+                    educational_response=educational_response,
+                    learning_steps=[],
+                    conversation_id=state.conversation_id,
+                    conversation_state=state.to_persisted_conversation_state(),
+                )
+                payload["interaction_id"] = saved_id
+            except Exception as err:
+                logger.warning("Could not persist assessment interaction: %s", err)
+
+        state.add_turn_to_history("assistant", educational_response, extra={"active_agent": "assessment_agent"})
+        logger.debug(
+            "[CHATBOT_TRACE] REQUEST_COMPLETED trace_id=%s status_code=200 final_agent=AssessmentAgent outcome=%s",
+            trace_id or "-",
+            assessment_out.outcome,
+        )
+        return payload, 200
+
+    def _execute_eight_skills_branch(
+        self,
+        student_id: str,
+        question: str,
+        answer_style: str,
+        detected_emotion: str,
+        state: AgentState,
+        trace_id: Optional[str] = None,
+    ) -> Tuple[Dict[str, Any], int]:
+        """Return the exact approved 8 SEEK skills from the curriculum source."""
+        skills = sorted(
+            [s for s in get_content_skills() if isinstance(s, dict) and s.get("skill_title")],
+            key=lambda s: str(s.get("skill_id") or ""),
+        )
+        if answer_style == "long":
+            skill_lines = []
+            for idx, s in enumerate(skills, start=1):
+                desc = str(s.get("description") or s.get("summary") or "").strip()
+                if desc:
+                    skill_lines.append(f"{idx}. {s['skill_title']} — {desc}")
+                else:
+                    skill_lines.append(f"{idx}. {s['skill_title']}")
+            skills_text = (
+                "Here are the 8 approved UNESCO SEEK skills in detail:\n\n" + "\n".join(skill_lines)
+                if skill_lines
+                else "The SEEK curriculum skills are currently unavailable."
+            )
+        else:
+            skill_lines = [f"{idx}. {s['skill_title']}" for idx, s in enumerate(skills, start=1)]
+            skills_text = (
+                "The 8 approved SEEK skills are:\n" + "\n".join(skill_lines)
+                if skill_lines
+                else "The SEEK curriculum skills are currently unavailable."
+            )
+        suggestions = self._build_objective_suggestions(
+            student_id=student_id,
+            current_skill_id=state.current_skill_id,
+            current_objective_id=state.current_objective_id,
+        )
+        learning_context = {
+            "student_question": question,
+            "detected_emotion": detected_emotion or "calm",
+            "status": "eight_skills_list",
+            "skill": None,
+            "topic": "SEEK Skills",
+            "answer_style": answer_style,
+            "message": skills_text,
+        }
+        payload: Dict[str, Any] = {
+            "educational_response": skills_text,
+            "answer": skills_text,
+            "response": skills_text,
+            "active_agent": "tutor_agent",
+            "role": "tutor_agent",
+            "conversation_id": state.conversation_id,
+            "learning_context": learning_context,
+            "steps": [],
+            "suggested_questions": suggestions,
+        }
+        try:
+            interaction_id = self.learning_store.save_interaction(
+                student_id=student_id,
+                learning_context=learning_context,
+                educational_response=skills_text,
+                learning_steps=[],
+                conversation_id=state.conversation_id,
+                conversation_state=state.to_persisted_conversation_state(),
+            )
+            payload["interaction_id"] = interaction_id
+        except Exception as save_err:
+            logger.warning("Could not persist eight skills interaction: %s", save_err)
+
+        if not state.conversation_history or not (
+            state.conversation_history[-1].get("role") == "assistant"
+            and state.conversation_history[-1].get("content") == skills_text
+        ):
+            state.add_turn_to_history("assistant", skills_text, extra={"active_agent": "tutor_agent"})
+
+        logger.debug(
+            "[CHATBOT_TRACE] REQUEST_COMPLETED trace_id=%s status_code=200 final_agent=tutor_agent branch=eight_skills",
+            trace_id or "-",
+        )
+        return payload, 200
+
     def _execute_general_empathy_branch(
         self,
         student_id: str,
@@ -562,11 +920,12 @@ class EmpathyOrchestrator:
         """Executes the GeneralEmpathyAgent / EmotionalSupportAgent flow and persists the turn."""
         try:
             try:
-                if state.current_learning_stage in {LearningStage.INITIALIZED, LearningStage.INTENT_ROUTING}:
+                if state.current_learning_stage != LearningStage.EMOTIONAL_SUPPORT:
                     state.transition_to(LearningStage.EMOTIONAL_SUPPORT, reason="Emotional support selected")
             except Exception:
                 state.current_learning_stage = LearningStage.EMOTIONAL_SUPPORT
 
+            state.interaction_mode = "general"
             support_message = None
             role_name = "general_empathy_agent"
             active_agent = "general_empathy_agent"
@@ -582,6 +941,12 @@ class EmpathyOrchestrator:
                             current_message=question,
                             conversation_history=state.conversation_history[-20:],
                             request_id=request_id,
+                            answer_style=answer_style,
+                            preferences={
+                                "no_advice_requested": state.no_advice_requested,
+                                "language": state.language_preference,
+                                "answer_style": answer_style,
+                            },
                             fallback_on_error=True,
                         ),
                         state=state,
@@ -614,6 +979,7 @@ class EmpathyOrchestrator:
                         current_message=question,
                         conversation_history=state.conversation_history[-20:],
                         emotional_context=state.emotional_context,
+                        answer_style=answer_style,
                     ),
                     state=state,
                 )
@@ -653,29 +1019,38 @@ class EmpathyOrchestrator:
                         educational_response=support_message,
                         learning_steps=[],
                         conversation_id=state.conversation_id,
+                        conversation_state=state.to_persisted_conversation_state(),
                     )
                 except TypeError:
-                    interaction_id = self.learning_store.save_interaction(
-                        student_id=student_id,
-                        learning_context=response_dict["learning_context"],
-                        educational_response=support_message,
-                        learning_steps=[],
-                    )
+                    try:
+                        interaction_id = self.learning_store.save_interaction(
+                            student_id=student_id,
+                            learning_context=response_dict["learning_context"],
+                            educational_response=support_message,
+                            learning_steps=[],
+                            conversation_id=state.conversation_id,
+                        )
+                    except TypeError:
+                        interaction_id = self.learning_store.save_interaction(
+                            student_id=student_id,
+                            learning_context=response_dict["learning_context"],
+                            educational_response=support_message,
+                            learning_steps=[],
+                        )
                 response_dict["interaction_id"] = interaction_id
             except PyMongoError:
                 return {"error": "Could not save the learning interaction."}, 503
             except Exception as save_err:
                 logger.warning("Could not persist emotional interaction: %s", save_err)
 
+            state.selected_agent = role_name
             if not state.conversation_history or not (
                 state.conversation_history[-1].get("role") == "assistant"
                 and state.conversation_history[-1].get("content") == support_message
             ):
                 state.add_turn_to_history("assistant", support_message, extra={"active_agent": active_agent})
-            try:
-                state.transition_to(LearningStage.COMPLETED, reason="Emotional support turn completed")
-            except Exception:
-                state.current_learning_stage = LearningStage.COMPLETED
+            # Do not transition to LearningStage.COMPLETED after an ordinary emotional support turn;
+            # keep current_learning_stage at EMOTIONAL_SUPPORT so multi-turn context is preserved.
 
             logger.debug(
                 "[CHATBOT_TRACE] REQUEST_COMPLETED trace_id=%s status_code=200 final_agent=%s",

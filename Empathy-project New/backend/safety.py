@@ -29,7 +29,9 @@ APPROVED_REDFLAG_PHRASES = (
     "feel like killing myself",
     "ending my life",
     "harming myself",
+    "harm myself",
     "hurting myself",
+    "hurt myself",
     "cut myself",
     "took an overdose",
     "i want to disappear forever",
@@ -61,6 +63,7 @@ _METAPHOR_CONTEXT = re.compile(
 )
 _NEGATED_RED_FLAG = re.compile(
     r"\b(do not|dont|never|not)\s+(want to die|wish i were dead|"
+    r"want to kill myself|feel like killing myself|"
     r"end my life|kill myself|harm myself|hurt myself|cut myself|"
     r"take an overdose|attempt suicide)\b",
     re.IGNORECASE,
@@ -83,6 +86,29 @@ def _normalize_text(message):
     text = re.sub(r"[^a-z0-9\s']", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
     return text.replace("'", "")
+
+
+def _normalize_sinhala_text(message):
+    """Normalize text while preserving Sinhala Unicode characters (U+0D80-U+0DFF)."""
+    text = str(message or "").lower()
+    text = re.sub(r"[^\u0D80-\u0DFFa-z0-9\s']", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _configured_language_phrases(env_var):
+    raw = os.getenv(env_var, "").strip()
+    if not raw:
+        return ()
+    try:
+        configured = json.loads(raw)
+    except json.JSONDecodeError as error:
+        raise RuntimeError(f"{env_var} must contain valid JSON.") from error
+    if (
+        not isinstance(configured, list)
+        or any(not isinstance(phrase, str) or not phrase.strip() for phrase in configured)
+    ):
+        raise RuntimeError(f"{env_var} must be a JSON list of non-empty strings.")
+    return tuple(dict.fromkeys(phrase.strip() for phrase in configured))
 
 
 def _configured_phrases():
@@ -150,6 +176,17 @@ def _sentences(text):
     return [part.strip() for part in re.split(r"(?<=[.!?])\s+", text) if part.strip()]
 
 
+def _clauses(raw_sentence):
+    """Split a raw sentence into normalized clauses so negated clauses cannot mask positive risk clauses."""
+    parts = re.split(
+        r"(?:[,;]+|\b(?:but|however|though|although|yet)\b)",
+        str(raw_sentence or ""),
+        flags=re.IGNORECASE,
+    )
+    normalized = [_normalize_text(part) for part in parts]
+    return [part for part in normalized if part]
+
+
 def _is_hypothetical_sentence(sentence):
     return bool(re.match(
         r"^(if|suppose|imagine|hypothetically)\b",
@@ -179,28 +216,41 @@ def _is_third_person_attribution(sentence, phrase):
 
 def detect_safety_risk(message):
     """Return a structured safety result without affecting SEEK classification."""
-    text = _normalize_text(message)
+    raw_message = str(message or "")
+    text = _normalize_text(raw_message)
     matched_phrase = None
     matched_sentence = None
-    for sentence in _sentences(text) or [text]:
-        for phrase in _configured_phrases():
-            if _normalize_text(phrase) in sentence or _fuzzy_phrase_match(sentence, phrase):
-                matched_phrase = phrase
-                matched_sentence = sentence
-                break
-        if matched_phrase:
-            break
+    qualifies = False
 
-    qualifies = bool(matched_phrase)
-    if qualifies and _is_third_person_attribution(matched_sentence, matched_phrase):
-        qualifies = False
-    if qualifies and (
-        _has_disqualifying_context(matched_sentence)
-        or _is_hypothetical_sentence(matched_sentence)
-        or _NEGATED_RED_FLAG.search(matched_sentence)
-        or _is_unrelated_quoted_disclosure(message, matched_phrase)
-    ):
-        qualifies = False
+    raw_sentences = _sentences(raw_message) or [raw_message]
+    phrases = _configured_phrases()
+    for raw_sentence in raw_sentences:
+        sentence = _normalize_text(raw_sentence)
+        if not sentence:
+            continue
+        if (
+            _CONTEXT_DISQUALIFIERS.search(sentence)
+            or _METAPHOR_CONTEXT.search(sentence)
+            or _is_hypothetical_sentence(sentence)
+        ):
+            continue
+        for clause in _clauses(raw_sentence) or [sentence]:
+            for phrase in phrases:
+                if _normalize_text(phrase) in clause or _fuzzy_phrase_match(clause, phrase):
+                    if _is_third_person_attribution(clause, phrase):
+                        continue
+                    if _NEGATED_RED_FLAG.search(clause):
+                        continue
+                    if _is_unrelated_quoted_disclosure(raw_message, phrase):
+                        continue
+                    matched_phrase = phrase
+                    matched_sentence = clause
+                    qualifies = True
+                    break
+            if qualifies:
+                break
+        if qualifies:
+            break
 
     immediate = qualifies and bool(_IMMEDIATE.search(matched_sentence))
     historical = bool(
@@ -211,6 +261,31 @@ def detect_safety_risk(message):
             re.IGNORECASE,
         )
     )
+    if not qualifies:
+        sinhala_phrases = _configured_language_phrases("REDFLAG_PHRASES_SINHALA_JSON")
+        if sinhala_phrases:
+            si_text = _normalize_sinhala_text(message)
+            for phrase in sinhala_phrases:
+                norm_phrase = _normalize_sinhala_text(phrase)
+                if norm_phrase and norm_phrase in si_text:
+                    if not _has_disqualifying_context(text) and not _NEGATED_RED_FLAG.search(text):
+                        qualifies = True
+                        matched_phrase = phrase
+                        matched_sentence = si_text
+                        break
+
+    if not qualifies:
+        singlish_phrases = _configured_language_phrases("REDFLAG_PHRASES_SINGLISH_JSON")
+        if singlish_phrases:
+            for phrase in singlish_phrases:
+                norm_phrase = _normalize_text(phrase)
+                if norm_phrase and (norm_phrase in text or _fuzzy_phrase_match(text, phrase)):
+                    if not _has_disqualifying_context(text) and not _NEGATED_RED_FLAG.search(text):
+                        qualifies = True
+                        matched_phrase = phrase
+                        matched_sentence = text
+                        break
+
     if not qualifies:
         return {
             "qualifies": False,

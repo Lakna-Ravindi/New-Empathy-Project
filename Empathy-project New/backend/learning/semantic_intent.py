@@ -112,7 +112,7 @@ def _build_canonical_profiles(
     kb_snippets: Dict[Tuple[str, str], List[str]] = {}
     for node in kb_nodes:
         if not isinstance(node, dict) or node.get("type") not in {
-            "content", "activity", "practice", "reflection", "assessment", "example"
+            "content", "activity", "practice", "reflection", "assessment", "example", "video"
         }:
             continue
         s_id = node.get("skill_id")
@@ -157,21 +157,44 @@ def _build_canonical_profiles(
             o_concepts = obj.get("key_concepts") or []
             obj_titles.append(o_title)
 
-            # Collect approved content summaries for this objective
+            # Collect approved content, video, activity, and reflection summaries for this objective
             lc_snippets = []
+            resource_titles = []
             for item in obj.get("learning_content") or []:
                 if isinstance(item, dict):
                     t = (item.get("title") or "").strip()
                     c = (item.get("content") or "").strip()
                     if t or c:
                         lc_snippets.append(f"{t} {c[:200]}".strip())
+            for video in obj.get("videos") or []:
+                if isinstance(video, dict) and str(video.get("url") or "").strip():
+                    vt = (video.get("title") or "").strip()
+                    vd = (video.get("description") or "").strip()
+                    if vt:
+                        resource_titles.append(vt)
+                    if vt or vd:
+                        lc_snippets.append(f"Video: {vt} {vd[:180]}".strip())
+            for act in obj.get("activities") or []:
+                if isinstance(act, dict):
+                    at = (act.get("title") or "").strip()
+                    if at:
+                        resource_titles.append(at)
+                        lc_snippets.append(f"Activity: {at}")
+            ref = obj.get("reflection")
+            if isinstance(ref, dict):
+                rt = (ref.get("title") or "").strip()
+                rq = (ref.get("question") or "").strip()
+                if rt:
+                    resource_titles.append(rt)
+                if rt or rq:
+                    lc_snippets.append(f"Reflection: {rt} {rq[:160]}".strip())
             lc_snippets.extend(kb_snippets.get((s_id, o_id), [])[:3])
 
             obj_text = (
                 f"Skill: {s_title}. "
                 f"Objective: {o_title}. "
                 f"Concepts: {', '.join(o_concepts)}. "
-                f"Content: {' | '.join(lc_snippets[:4])}"
+                f"Content: {' | '.join(lc_snippets[:6])}"
             ).strip()
 
             obj_entry = {
@@ -180,6 +203,7 @@ def _build_canonical_profiles(
                 "objective_id": o_id,
                 "objective_title": o_title,
                 "key_concepts": list(o_concepts),
+                "resource_titles": resource_titles,
                 "text": obj_text,
                 "snippet": lc_snippets[0][:240] if lc_snippets else o_title,
             }
@@ -256,7 +280,13 @@ def _objective_alignment_bonus(normalized_query: str, query_tokens: set[str], ob
     bonus = 0.0
     if o_tokens:
         overlap = len(query_tokens & o_tokens) / len(o_tokens)
-        bonus += 0.30 * overlap
+        bonus += 0.50 * overlap
+
+    for res_title in obj_entry.get("resource_titles") or ():
+        res_norm = _normalize(res_title)
+        if len(res_norm) >= 6 and res_norm in normalized_query:
+            bonus += 0.45
+            break
 
     # Definitional queries ("what is X", "tell me about X", "define X") prefer foundational objectives
     is_definitional = any(
@@ -264,7 +294,7 @@ def _objective_alignment_bonus(normalized_query: str, query_tokens: set[str], ob
         for prefix in ("what is ", "what are ", "tell me about ", "define ", "explain what ")
     )
     if is_definitional and o_title_norm.startswith("define "):
-        bonus += 0.38
+        bonus += 0.22
 
     # Practice / how-to queries ("how can i", "how do i", "practise", "practice") prefer apply/cultivate/practice objectives
     is_howto = any(
@@ -366,9 +396,10 @@ def _classify_with_gemini(
                 {
                     "objective_id": o["objective_id"],
                     "objective_title": o["objective_title"],
+                    "resources": o.get("resource_titles", [])[:4],
                     "snippet": o.get("snippet", "")[:180],
                 }
-                for o in cand.get("top_objectives", [])[:4]
+                for o in cand.get("top_objectives", [])[:7]
             ],
             "matched_kb_items": cand.get("matched_kb_items", [])[:3],
         })
@@ -572,8 +603,21 @@ def identify_seek_intent(
             ],
         }
 
-    # 4. Contextual Gemini classification over canonical candidates
-    gemini_result = _classify_with_gemini(cleaned_question, candidates) if use_gemini else None
+    # 4. Contextual Gemini classification only when deterministic ranking is ambiguous
+    second_cand = candidates[1] if len(candidates) > 1 else None
+    second_score = second_cand["combined_score"] if second_cand else 0.0
+    score_margin = (top_cand["combined_score"] - second_score) if top_cand else 0.0
+    clear_deterministic_match = bool(
+        top_cand
+        and top_cand["combined_score"] >= 0.30
+        and score_margin >= 0.08
+        and (
+            top_cand.get("alignment_bonus", 0.0) >= 0.08
+            or content_skill_boost.get(top_cand["skill_id"], 0.0) >= 0.10
+        )
+    )
+    should_call_gemini = bool(use_gemini and not clear_deterministic_match)
+    gemini_result = _classify_with_gemini(cleaned_question, candidates) if should_call_gemini else None
 
     if gemini_result:
         intent_type = str(gemini_result.get("intent_type") or "seek_learning").strip()

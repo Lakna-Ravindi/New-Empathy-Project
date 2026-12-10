@@ -102,6 +102,8 @@ ALLOWED_STAGE_TRANSITIONS: Dict[LearningStage, Set[LearningStage]] = {
         LearningStage.ERROR,
     },
     LearningStage.EMOTIONAL_SUPPORT: {
+        LearningStage.INTENT_ROUTING,
+        LearningStage.EMOTIONAL_SUPPORT,
         LearningStage.LEARNING_PLANNING,
         LearningStage.TUTORING,
         LearningStage.RESPONSE_VALIDATION,
@@ -109,6 +111,8 @@ ALLOWED_STAGE_TRANSITIONS: Dict[LearningStage, Set[LearningStage]] = {
         LearningStage.ERROR,
     },
     LearningStage.LEARNING_PLANNING: {
+        LearningStage.INTENT_ROUTING,
+        LearningStage.EMOTIONAL_SUPPORT,
         LearningStage.TUTORING,
         LearningStage.ASSESSMENT,
         LearningStage.RESPONSE_VALIDATION,
@@ -116,12 +120,18 @@ ALLOWED_STAGE_TRANSITIONS: Dict[LearningStage, Set[LearningStage]] = {
         LearningStage.ERROR,
     },
     LearningStage.TUTORING: {
+        LearningStage.INTENT_ROUTING,
+        LearningStage.EMOTIONAL_SUPPORT,
+        LearningStage.LEARNING_PLANNING,
         LearningStage.RESPONSE_VALIDATION,
         LearningStage.ASSESSMENT,
         LearningStage.COMPLETED,
         LearningStage.ERROR,
     },
     LearningStage.ASSESSMENT: {
+        LearningStage.INTENT_ROUTING,
+        LearningStage.EMOTIONAL_SUPPORT,
+        LearningStage.LEARNING_PLANNING,
         LearningStage.RESPONSE_VALIDATION,
         LearningStage.COMPLETED,
         LearningStage.ERROR,
@@ -280,10 +290,14 @@ class AgentState:
     current_message: str = ""
     conversation_history: List[Dict[str, Any]] = field(default_factory=list)
     answer_style: str = "short"  # "short" | "long"
+    no_advice_requested: bool = False
+    language_preference: Optional[str] = None  # "English" | "Sinhala" | "Singlish"
 
     # Routing & Intent
     detected_intent: Optional[str] = None
     selected_agent: Optional[str] = None
+    interaction_mode: str = "general"  # "general" | "seek_learning" | "mixed"
+    active_topic: Optional[str] = None
 
     # Curriculum & Progress Context
     current_skill_id: Optional[str] = None
@@ -377,6 +391,37 @@ class AgentState:
         """Safely updates emotional context ensuring no clinical/medical diagnoses are recorded."""
         validated = validate_conversational_emotional_context(context)
         self.emotional_context.update(validated)
+
+    def update_language_preference(
+        self,
+        detected_language: Optional[str] = None,
+        explicit_language: Optional[str] = None,
+    ) -> Optional[str]:
+        """Updates persisted language preference without locking permanently on a single message."""
+        valid_languages = {"English", "Sinhala", "Singlish"}
+        if explicit_language in valid_languages:
+            self.language_preference = explicit_language
+            self.metadata["_last_detected_language"] = explicit_language
+            self.metadata["_language_streak"] = 2
+            return self.language_preference
+
+        if detected_language not in valid_languages:
+            return self.language_preference
+
+        last_lang = self.metadata.get("_last_detected_language")
+        streak = int(self.metadata.get("_language_streak") or 0)
+        if last_lang == detected_language:
+            streak += 1
+        else:
+            streak = 1
+
+        self.metadata["_last_detected_language"] = detected_language
+        self.metadata["_language_streak"] = streak
+
+        if streak >= 2:
+            self.language_preference = detected_language
+
+        return self.language_preference
 
     # -----------------------------------------------------------------
     # Progress Mutation Security (RBAC)
@@ -498,6 +543,19 @@ class AgentState:
     # -----------------------------------------------------------------
     # Serialization
     # -----------------------------------------------------------------
+
+    def to_persisted_conversation_state(self) -> Dict[str, Any]:
+        """Returns the minimal conversation-level state persisted on the conversations record."""
+        return {
+            "no_advice_requested": bool(self.no_advice_requested),
+            "language_preference": self.language_preference if self.language_preference in {"English", "Sinhala", "Singlish"} else None,
+            "interaction_mode": self.interaction_mode if self.interaction_mode in {"general", "seek_learning", "mixed"} else "general",
+            "answer_style": self.answer_style if self.answer_style in {"short", "long"} else "short",
+            "active_topic": self.active_topic,
+            "current_skill_id": self.current_skill_id,
+            "current_objective_id": self.current_objective_id,
+            "current_learning_stage": self.current_learning_stage.value if isinstance(self.current_learning_stage, LearningStage) else str(self.current_learning_stage),
+        }
 
     def to_dict(self) -> Dict[str, Any]:
         """Serializes AgentState into a JSON-compatible dictionary."""
@@ -641,6 +699,61 @@ class AgentStateManager:
     # Persistence Interoperability with LearningStore
     # -----------------------------------------------------------------
 
+    def hydrate_conversation_preferences(
+        self,
+        state: AgentState,
+        learning_store: Any,
+    ) -> AgentState:
+        """Restores conversation-level preferences and active context from the conversations record.
+
+        Safe for all conversation IDs including 'default' because it reads only the
+        conversation metadata document scoped to (student_id, conversation_id), without
+        loading legacy un-scoped interaction history.
+        """
+        if learning_store is None or not hasattr(learning_store, "get_conversation"):
+            state.metadata["_preferences_hydrated"] = True
+            return state
+
+        try:
+            conv_payload = learning_store.get_conversation(state.student_id, state.conversation_id)
+            conv_doc = conv_payload.get("conversation") if isinstance(conv_payload, dict) else None
+            if isinstance(conv_doc, dict):
+                if "no_advice_requested" in conv_doc:
+                    state.no_advice_requested = bool(conv_doc.get("no_advice_requested"))
+                lang = conv_doc.get("language_preference")
+                if lang in {"English", "Sinhala", "Singlish"}:
+                    state.language_preference = lang
+                imode = conv_doc.get("interaction_mode")
+                if imode in {"general", "seek_learning", "mixed"}:
+                    state.interaction_mode = imode
+                astyle = conv_doc.get("answer_style")
+                if astyle in {"short", "long"}:
+                    state.answer_style = astyle
+                topic = conv_doc.get("active_topic")
+                if isinstance(topic, str) and topic.strip():
+                    state.active_topic = topic.strip()
+                sid = conv_doc.get("current_skill_id")
+                if isinstance(sid, str) and sid in ALL_CANONICAL_SKILL_IDS:
+                    state.current_skill_id = sid
+                oid = conv_doc.get("current_objective_id")
+                if isinstance(oid, str) and oid in ALL_CANONICAL_OBJECTIVE_IDS:
+                    state.current_objective_id = oid
+                raw_stage = conv_doc.get("current_learning_stage")
+                if isinstance(raw_stage, str):
+                    try:
+                        parsed_stage = LearningStage(raw_stage)
+                        if parsed_stage not in {LearningStage.RESTRICTED, LearningStage.ERROR, LearningStage.COMPLETED}:
+                            state.current_learning_stage = parsed_stage
+                        elif parsed_stage == LearningStage.COMPLETED and state.interaction_mode == "general":
+                            state.current_learning_stage = LearningStage.EMOTIONAL_SUPPORT
+                    except ValueError:
+                        pass
+        except Exception as err:
+            logger.warning("Could not hydrate conversation preferences for %s: %s", state.student_id, err)
+
+        state.metadata["_preferences_hydrated"] = True
+        return state
+
     def hydrate_from_learning_store(
         self,
         state: AgentState,
@@ -677,13 +790,18 @@ class AgentStateManager:
                     if response:
                         state.add_turn_to_history("assistant", str(response))
                     selected_skill = item.get("selected_skill") or {}
-                    if isinstance(selected_skill, dict) and selected_skill.get("id"):
+                    if isinstance(selected_skill, dict) and selected_skill.get("id") in ALL_CANONICAL_SKILL_IDS:
                         state.current_skill_id = selected_skill["id"]
                     selected_obj = item.get("learning_objective") or {}
-                    if isinstance(selected_obj, dict) and (selected_obj.get("id") or selected_obj.get("objective_id")):
-                        state.current_objective_id = selected_obj.get("id") or selected_obj.get("objective_id")
+                    if isinstance(selected_obj, dict):
+                        cand_obj = selected_obj.get("id") or selected_obj.get("objective_id")
+                        if cand_obj in ALL_CANONICAL_OBJECTIVE_IDS:
+                            state.current_objective_id = cand_obj
         except Exception as err:
             logger.warning("Could not hydrate interaction history for %s: %s", student_id, err)
+
+        # 1b. Hydrate conversation-level preferences & active context (if present)
+        self.hydrate_conversation_preferences(state, learning_store)
 
         # 2. Hydrate progress from existing student_progress collection
         try:
@@ -745,14 +863,24 @@ class AgentStateManager:
                 educational_response=educational_response,
                 learning_steps=steps,
                 conversation_id=state.conversation_id,
+                conversation_state=state.to_persisted_conversation_state(),
             )
         except TypeError:
-            interaction_id = learning_store.save_interaction(
-                student_id=state.student_id,
-                learning_context=learning_context,
-                educational_response=educational_response,
-                learning_steps=steps,
-            )
+            try:
+                interaction_id = learning_store.save_interaction(
+                    student_id=state.student_id,
+                    learning_context=learning_context,
+                    educational_response=educational_response,
+                    learning_steps=steps,
+                    conversation_id=state.conversation_id,
+                )
+            except TypeError:
+                interaction_id = learning_store.save_interaction(
+                    student_id=state.student_id,
+                    learning_context=learning_context,
+                    educational_response=educational_response,
+                    learning_steps=steps,
+                )
 
         # Record introduced/completed learning event if activity is present
         rec_activity = state.metadata.get("recommended_activity") or {}

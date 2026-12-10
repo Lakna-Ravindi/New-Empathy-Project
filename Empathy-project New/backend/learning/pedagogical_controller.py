@@ -859,9 +859,19 @@ def rank_learning_activities(
     progress_structure=None,
 ):
     """
-    Select a relevant practice, activity, or reflection from the same skill.
+    Select a relevant practice, activity, video, or reflection from the same skill.
     """
-    allowed_types = {"practice", "activity", "reflection"}
+    allowed_types = {"practice", "activity", "reflection", "video"}
+
+    def _is_playable_video(item):
+        url = str((item or {}).get("url") or "").strip()
+        return bool(url) and (
+            url.startswith("/")
+            or url.startswith("http://")
+            or url.startswith("https://")
+            or url.startswith("blob:")
+            or url.startswith("data:")
+        )
 
     knowledge_base_activities = [
         node for node in nodes
@@ -902,26 +912,38 @@ def rank_learning_activities(
         item_type = str(item.get("type") or "").lower()
         if item_type not in allowed_types:
             continue
+        if item_type == "video" and not _is_playable_video(item):
+            continue
         authored_node = activity_nodes_by_id.get(item.get("item_id"), {})
-        curriculum_activities.append({
+        questions_list = item.get("questions") if isinstance(item.get("questions"), list) else None
+        fallback_question = (
+            item.get("question")
+            or (questions_list[0] if questions_list else None)
+        )
+        entry = {
             "id": item.get("item_id"),
             "skill_id": resolved_curriculum_skill_id,
             "objective_id": objective_id,
             "type": item_type,
             "title": (
                 item.get("title")
-                or item.get("question")
+                or fallback_question
                 or authored_node.get("title")
             ),
             "content": (
                 item.get("content")
+                or item.get("description")
                 or item.get("instructions")
-                or item.get("question")
+                or fallback_question
                 or authored_node.get("content")
             ),
             "page": item.get("page"),
             "interaction_type": item.get("interaction_type"),
-        })
+        }
+        for extra_field in ("url", "description", "question", "questions", "category", "display_category"):
+            if item.get(extra_field) is not None:
+                entry[extra_field] = item.get(extra_field)
+        curriculum_activities.append(entry)
 
     if curriculum_activities:
         activities = curriculum_activities
@@ -947,13 +969,45 @@ def rank_learning_activities(
         activities = knowledge_base_activities
     activities = [
         activity for activity in activities
-        if str(activity.get("content") or "").strip()
+        if (
+            str(activity.get("content") or "").strip()
+            or str(activity.get("description") or "").strip()
+            or str(activity.get("question") or "").strip()
+            or (activity.get("type") == "video" and _is_playable_video(activity))
+        )
     ]
+    normalized_terms = {str(t).lower() for t in (query_terms or ())}
+    wants_video = bool(normalized_terms & {"video", "videos", "watch", "clip", "film", "reel"})
+    wants_reflection = bool(normalized_terms & {"reflect", "reflection", "reflections", "journal", "journaling"})
+
+    def _type_priority(node):
+        node_type = str(node.get("type") or "").lower()
+        if wants_video:
+            if node_type == "video":
+                return 0
+            if node_type in {"activity", "practice"}:
+                return 1
+            return 2
+        if wants_reflection:
+            if node_type == "reflection":
+                return 0
+            if node_type in {"activity", "practice"}:
+                return 1
+            return 2
+        if node_type in {"activity", "practice"}:
+            return 0
+        if node_type == "video":
+            return 1
+        return 2
+
     return sorted(
         activities,
         key=lambda node: (
-            0 if node.get("type") in {"activity", "practice"} else 1,
-            -score_text(f"{node.get('title', '')} {node.get('content', '')}", query_terms),
+            _type_priority(node),
+            -score_text(
+                f"{node.get('title', '')} {node.get('content', '')} {node.get('description', '')}",
+                query_terms,
+            ),
             node.get("id", ""),
         ),
     )
@@ -993,7 +1047,7 @@ def node_summary(node):
             summary["title"] = summary["content"]
     if node.get("interaction_type"):
         summary["interaction_type"] = node["interaction_type"]
-    if node.get("type") in {"practice", "activity", "reflection"}:
+    if node.get("type") in {"practice", "activity", "reflection", "video"}:
         for field in (
             "activity_mode",
             "scenario",
@@ -1002,6 +1056,10 @@ def node_summary(node):
             "best_answer",
             "feedback",
             "duration",
+            "url",
+            "description",
+            "category",
+            "display_category",
             "buckets",
             "items",
             "self_categorize",
@@ -1016,6 +1074,7 @@ def node_summary(node):
             "components",
             "statements",
             "question",
+            "questions",
         ):
             if node.get(field) is not None:
                 summary[field] = node[field]
