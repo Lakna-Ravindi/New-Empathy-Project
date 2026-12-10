@@ -170,13 +170,14 @@ def test_dual_intent_request_flow(test_client, auth_headers):
     assert len(data.get("steps", [])) == 4
     assert data["learning_context"]["skill"] is not None
     assert "interaction_id" in data
-    # Verify emotional support introduction is preserved at the beginning of the response
+    # Verify unified TutorAgent empathetic introduction is preserved at the beginning without duplication
     educational_response = data.get("educational_response") or data.get("answer") or ""
     step1_content = data["steps"][0].get("content", "")
-    assert "Thank you for sharing that with me." in educational_response
-    assert "Thank you for sharing that with me." in step1_content
+    expected_intro = "It's completely natural to feel overwhelmed right now, and we can take this one step at a time."
+    assert expected_intro in educational_response
+    assert expected_intro in step1_content
     # Verify no duplication
-    assert educational_response.count("Thank you for sharing that with me.") == 1
+    assert educational_response.count(expected_intro) == 1
 
 
 def test_dual_intent_exam_anxiety_preserves_support_intro(test_client, auth_headers):
@@ -202,8 +203,8 @@ def test_dual_intent_exam_anxiety_preserves_support_intro(test_client, auth_head
     assert "suggested_questions" in data
     assert "interaction_id" in data
 
-    # Verifies support intro is present and appears only once
-    expected_intro = "Exam stress can feel truly exhausting when expectations build up."
+    # Verifies unified TutorAgent empathetic intro is present and appears only once
+    expected_intro = "It's completely natural to feel overwhelmed right now, and we can take this one step at a time."
     assert data["educational_response"].startswith(expected_intro)
     assert data["steps"][0]["content"].startswith(expected_intro)
     assert data["educational_response"].count(expected_intro) == 1

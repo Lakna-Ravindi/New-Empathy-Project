@@ -222,6 +222,39 @@ class LearningStore:
         self.conversations.insert_one(dict(doc))
         return doc
 
+    @staticmethod
+    def _sanitize_conversation_state(conversation_state: dict | None) -> dict:
+        """Whitelist persisted conversation state fields without duplicating history."""
+        if not isinstance(conversation_state, dict):
+            return {}
+        allowed: dict = {}
+        if "no_advice_requested" in conversation_state:
+            allowed["no_advice_requested"] = bool(conversation_state["no_advice_requested"])
+        if "language_preference" in conversation_state:
+            lang = conversation_state["language_preference"]
+            allowed["language_preference"] = lang if lang in {"English", "Sinhala", "Singlish"} else None
+        if "interaction_mode" in conversation_state:
+            imode = conversation_state["interaction_mode"]
+            if imode in {"general", "seek_learning", "mixed"}:
+                allowed["interaction_mode"] = imode
+        if "answer_style" in conversation_state:
+            astyle = conversation_state["answer_style"]
+            if astyle in {"short", "long"}:
+                allowed["answer_style"] = astyle
+        if "active_topic" in conversation_state:
+            topic = conversation_state["active_topic"]
+            allowed["active_topic"] = topic if isinstance(topic, str) and topic.strip() else None
+        if "current_skill_id" in conversation_state:
+            sid = conversation_state["current_skill_id"]
+            allowed["current_skill_id"] = sid if isinstance(sid, str) and sid.strip() else None
+        if "current_objective_id" in conversation_state:
+            oid = conversation_state["current_objective_id"]
+            allowed["current_objective_id"] = oid if isinstance(oid, str) and oid.strip() else None
+        if "current_learning_stage" in conversation_state:
+            stage = conversation_state["current_learning_stage"]
+            allowed["current_learning_stage"] = stage if isinstance(stage, str) and stage.strip() else None
+        return allowed
+
     def _upsert_conversation_turn(
         self,
         student_id: str,
@@ -229,6 +262,7 @@ class LearningStore:
         question: str,
         response_text: str,
         mode: str = "unified",
+        conversation_state: dict | None = None,
     ) -> None:
         """Update conversation metadata when a new turn is saved."""
         conv_id = self._normalize_conversation_id(conversation_id)
@@ -238,6 +272,7 @@ class LearningStore:
             response_text if isinstance(response_text, str) else question,
             fallback=derived_title,
         )
+        persisted_state = self._sanitize_conversation_state(conversation_state)
 
         if not self.is_available and not self._check_or_reconnect():
             if is_production_mode():
@@ -245,7 +280,7 @@ class LearningStore:
             key = (student_id, conv_id)
             existing = self.local_storage["conversations"].get(key)
             if existing is None:
-                self.local_storage["conversations"][key] = {
+                doc = {
                     "conversation_id": conv_id,
                     "student_id": student_id,
                     "title": derived_title,
@@ -255,12 +290,15 @@ class LearningStore:
                     "created_at": now,
                     "updated_at": now,
                 }
+                doc.update(persisted_state)
+                self.local_storage["conversations"][key] = doc
             else:
                 if not existing.get("title") or existing.get("title") == "New Chat":
                     existing["title"] = derived_title
                 existing["message_count"] = int(existing.get("message_count", 0)) + 1
                 existing["last_message"] = last_preview
                 existing["updated_at"] = now
+                existing.update(persisted_state)
             return
 
         if self.conversations is None:
@@ -271,6 +309,11 @@ class LearningStore:
             {"title": 1},
         )
         if existing is None:
+            set_fields = {
+                "last_message": last_preview,
+                "updated_at": now,
+            }
+            set_fields.update(persisted_state)
             self.conversations.update_one(
                 {"student_id": student_id, "conversation_id": conv_id},
                 {
@@ -281,10 +324,7 @@ class LearningStore:
                         "mode": mode or "unified",
                         "created_at": now,
                     },
-                    "$set": {
-                        "last_message": last_preview,
-                        "updated_at": now,
-                    },
+                    "$set": set_fields,
                     "$inc": {"message_count": 1},
                 },
                 upsert=True,
@@ -294,6 +334,7 @@ class LearningStore:
                 "last_message": last_preview,
                 "updated_at": now,
             }
+            update_set.update(persisted_state)
             if not existing.get("title") or existing.get("title") == "New Chat":
                 update_set["title"] = derived_title
             self.conversations.update_one(
@@ -398,6 +439,7 @@ class LearningStore:
         educational_response,
         learning_steps=None,
         conversation_id="default",
+        conversation_state=None,
     ):
         """Store the controller decision and generated wording."""
         conv_id = self._normalize_conversation_id(conversation_id)
@@ -443,6 +485,7 @@ class LearningStore:
                 question=learning_context["student_question"],
                 response_text=educational_response if isinstance(educational_response, str) else "",
                 mode=mode,
+                conversation_state=conversation_state,
             )
 
             return local_id
@@ -454,6 +497,7 @@ class LearningStore:
             question=learning_context["student_question"],
             response_text=educational_response if isinstance(educational_response, str) else "",
             mode=mode,
+            conversation_state=conversation_state,
         )
 
         return str(result.inserted_id)
@@ -524,6 +568,7 @@ class LearningStore:
             "learning_events": [],
             "quiz_scores": {},
             "quiz_attempts": [],
+            "reflections": {},
             "next_recommended_learning_objective": None,
         }
 
@@ -540,6 +585,8 @@ class LearningStore:
             document["quiz_scores"] = {}
         if not isinstance(document.get("quiz_attempts"), list):
             document["quiz_attempts"] = []
+        if not isinstance(document.get("reflections"), dict):
+            document["reflections"] = {}
         document.setdefault("next_recommended_learning_objective", None)
         return document
 
@@ -719,6 +766,7 @@ class LearningStore:
         objective_completion_requirements=None,
         quiz_score=None,
         source="skills_page",
+        reflection_text=None,
     ):
         """
         Mark a learning item as completed.
@@ -765,6 +813,9 @@ class LearningStore:
 
             if item_id not in progress["completed_item_ids"]:
                 progress["completed_item_ids"].append(item_id)
+
+            if reflection_text:
+                progress.setdefault("reflections", {})[item_id] = reflection_text
 
             self._merge_learning_event(
                 progress,
@@ -894,6 +945,9 @@ class LearningStore:
                 }
             }
 
+        if reflection_text:
+            update["$set"][f"reflections.{item_id}"] = reflection_text
+
         self.progress.update_one(
             {
                 "student_id": student_id,
@@ -933,10 +987,18 @@ class LearningStore:
         quiz_passing_scores = requirements.get("quiz_passing_scores", {})
         has_activities = bool(activity_item_ids)
         has_quizzes = bool(quiz_passing_scores)
+        require_all = bool(requirements.get("require_all_activities"))
         activity_completed = (
-            any(
-                item_id in completed_item_ids
-                for item_id in activity_item_ids
+            (
+                all(
+                    item_id in completed_item_ids
+                    for item_id in activity_item_ids
+                )
+                if require_all
+                else any(
+                    item_id in completed_item_ids
+                    for item_id in activity_item_ids
+                )
             )
             if has_activities
             else has_quizzes

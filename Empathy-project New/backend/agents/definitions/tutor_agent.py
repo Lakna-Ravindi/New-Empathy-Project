@@ -51,6 +51,10 @@ class TutorInput:
     relevant_chunks: Optional[List[Dict[str, Any]]] = None
     answer_style: str = "short"  # "short" | "long"
     support_intro: Optional[str] = None
+    conversation_history: Optional[List[Dict[str, Any]]] = None
+    language_preference: Optional[str] = None
+    detected_emotion: Optional[str] = None
+    needs_empathetic_opening: bool = False
 
 
 @dataclass
@@ -171,6 +175,13 @@ class TutorAgent(BaseAgent):
         parsed_payload: Optional[Dict[str, Any]] = None
         is_fallback = False
 
+        effective_history = input_data.conversation_history
+        if effective_history is None and state is not None:
+            effective_history = state.conversation_history[-10:]
+        effective_language = input_data.language_preference
+        if effective_language is None and state is not None:
+            effective_language = getattr(state, "language_preference", None)
+
         if api_key and genai is not None:
             model_name = os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
             prompt_str = build_tutor_prompt(
@@ -181,6 +192,10 @@ class TutorAgent(BaseAgent):
                 relevant_chunks=relevant_chunks,
                 answer_style=input_data.answer_style,
                 support_intro=input_data.support_intro,
+                conversation_history=effective_history,
+                language_preference=effective_language,
+                detected_emotion=input_data.detected_emotion,
+                needs_empathetic_opening=input_data.needs_empathetic_opening,
             )
 
             timeout_ms = int(os.getenv("GEMINI_TIMEOUT_MS", str(int(self.timeout_seconds * 1000))))
@@ -198,6 +213,7 @@ class TutorAgent(BaseAgent):
             except Exception as err:
                 logger.warning("Gemini client initialization failed: %s", type(err).__name__)
                 client = None
+            max_tokens = 4096 if input_data.answer_style == "long" else 1024
             for attempt in range(2 if client is not None else 0):
                 try:
                     response = client.models.generate_content(
@@ -205,7 +221,7 @@ class TutorAgent(BaseAgent):
                         contents=prompt_str,
                         config=types.GenerateContentConfig(
                             system_instruction=TUTOR_SYSTEM_INSTRUCTION,
-                            max_output_tokens=2048,
+                            max_output_tokens=max_tokens,
                             response_mime_type="application/json",
                         ),
                     )
@@ -228,8 +244,12 @@ class TutorAgent(BaseAgent):
             is_fallback = True
 
         # Preserve emotional support introduction for dual-intent routes without duplication
-        if input_data.support_intro and isinstance(input_data.support_intro, str):
-            intro = input_data.support_intro.strip()
+        effective_intro = input_data.support_intro
+        if is_fallback and input_data.needs_empathetic_opening and not effective_intro:
+            effective_intro = "It's completely natural to feel overwhelmed right now, and we can take this one step at a time."
+
+        if effective_intro and isinstance(effective_intro, str):
+            intro = effective_intro.strip()
             if intro:
                 current_answer = str(parsed_payload.get("answer") or "").strip()
                 if not _already_contains_acknowledgment(current_answer, intro):

@@ -20,6 +20,25 @@ _NO_ADVICE_REGEX = re.compile(
     re.IGNORECASE,
 )
 
+# Regex to identify when a user explicitly resumes or asks for advice after a no-advice preference
+_ADVICE_RESUMED_REGEX = re.compile(
+    r"\b(you can|please|now|actually|okay|ok)?\s*(give me|offer|share)\s+(some\s+)?advice\b|"
+    r"\b(i want|i need|i'm ready for|im ready for|ready for)\s+(some\s+)?advice\b|"
+    r"\b(you can advise me|advise me now|what should i do now)\b",
+    re.IGNORECASE,
+)
+
+_SINHALA_UNICODE_REGEX = re.compile(r"[\u0D80-\u0DFF]")
+
+_SINGLISH_MARKERS = {
+    "mata", "mage", "oya", "oyage", "oyawa", "eka", "ekak", "nisa", "hari", "hariyata",
+    "dan", "danne", "na", "ne", "kiyanna", "karanna", "wela", "inne", "kohomada",
+    "mokadda", "godak", "tikak", "loku", "amma", "thaththa", "yaluwa", "padam",
+    "baya", "duka", "tharaha", "hithata", "barak", "samahara", "welawata", "deyak",
+    "venna", "vena", "thiyena", "dakkama", "danenawa", "wadiyenma", "kalabala",
+    "saamanya", "pramaanaya", "prashnayak", "amarui", "bayai", "dukai",
+}
+
 
 GENERAL_EMPATHY_SYSTEM_INSTRUCTION = """
 Role and Identity:
@@ -38,7 +57,7 @@ Communication Principles:
 2. Natural empathy: Respond like a caring person having a genuine, supportive conversation. Use simple, natural, conversational language. Acknowledge expressed emotions naturally when supported by the student's words.
 3. Avoid robotic clichés: Do NOT use repetitive, formulaic openings such as "I understand," "I hear you," "That sounds difficult," and "It's completely understandable." Do not restate the same emotion in multiple ways or begin every message with scripted validation.
 4. Match language and communication style: Match the language, communication style, and depth used by the student, including English, Sinhala, and Singlish where supported. Keep casual exchanges brief and conversational; respond thoughtfully to serious messages without unnecessary length.
-5. Response length: Usually respond in approximately 25–80 words, adjusting to the student's message. Use less when a brief, caring reply is sufficient. Avoid unnecessary introductions, summaries, headings, bullet lists, or numbered solutions.
+5. Response length and depth: Follow the [RESPONSE STYLE: ...] instruction in the turn context. In "short" mode, keep replies concise, warm, and direct (typically 25–80 words) without unnecessary explanations, headings, or lists. In "long" mode, provide genuinely detailed, thoughtful, and well-structured support or explanations tailored to the user's request—exploring expressed feelings carefully for emotional support (without forcing advice when no-advice is active), or explaining topics in depth with relevant context, practical examples, and clear headings or bullet points for general questions—never using repetitive or artificial filler.
 6. Follow-up questions: Ask at most one gentle, relevant follow-up question per response, and only when it naturally helps the student express themselves. Do not force a question when a brief supportive statement is enough, and never pressure the student to disclose private details.
 
 Respect What the Student Needs (Especially No-Advice Requests):
@@ -97,6 +116,70 @@ def is_no_advice_requested(text: str) -> bool:
     if not text or not isinstance(text, str):
         return False
     return bool(_NO_ADVICE_REGEX.search(text.strip()))
+
+
+def is_advice_resumed_requested(text: str) -> bool:
+    """Detects whether a user explicitly asks to resume receiving advice."""
+    if not text or not isinstance(text, str):
+        return False
+    cleaned = text.strip()
+    if is_no_advice_requested(cleaned):
+        return False
+    return bool(_ADVICE_RESUMED_REGEX.search(cleaned))
+
+
+def detect_language_signals(text: str) -> tuple[Optional[str], Optional[str]]:
+    """Detects (explicit_language_request, inferred_turn_language) for English, Sinhala, or Singlish."""
+    if not text or not isinstance(text, str):
+        return None, None
+    cleaned = text.strip()
+    if not cleaned:
+        return None, None
+
+    lowered = cleaned.lower()
+    explicit: Optional[str] = None
+    if re.search(r"\b(speak|reply|talk|respond|chat|explain)\s+(to me\s+)?in\s+sinhala\b|\bsinhala\s+walin\b", lowered):
+        explicit = "Sinhala"
+    elif re.search(r"\b(speak|reply|talk|respond|chat|explain)\s+(to me\s+)?in\s+singlish\b|\bsinglish\s+walin\b", lowered):
+        explicit = "Singlish"
+    elif re.search(r"\b(speak|reply|talk|respond|chat|explain)\s+(to me\s+)?in\s+english\b|\benglish\s+walin\b", lowered):
+        explicit = "English"
+
+    if _SINHALA_UNICODE_REGEX.search(cleaned):
+        return explicit, "Sinhala"
+
+    tokens = re.findall(r"[a-z]+", lowered)
+    singlish_hits = sum(1 for tok in tokens if tok in _SINGLISH_MARKERS)
+    if singlish_hits >= 2:
+        return explicit, "Singlish"
+
+    if tokens:
+        return explicit, "English"
+
+    return explicit, None
+
+
+_STYLE_TAGS = {
+    "short": (
+        "[RESPONSE STYLE: SHORT — Give a direct, clear, warm response (typically 25–80 words). "
+        "Avoid unnecessary explanations, repetitive empathetic introductions, headings, or bullet lists. "
+        "Do not omit important safety information.]"
+    ),
+    "long": (
+        "[RESPONSE STYLE: LONG — Provide a genuinely detailed, thoughtful, and useful response. "
+        "For emotional support, explore the student's expressed feelings carefully with context-aware empathy, "
+        "do not force advice when they requested listening only, and never use repetitive or artificial emotional filler. "
+        "For general questions, explain the topic in depth with relevant context, practical examples, "
+        "and clear structure (headings or bullet points where appropriate).]"
+    ),
+}
+
+
+def build_general_empathy_system_instruction(answer_style: str = "short") -> str:
+    """Returns the system instruction tailored to Short or Long response mode."""
+    if answer_style == "long":
+        return f"{GENERAL_EMPATHY_SYSTEM_INSTRUCTION}\n\nActive Response Mode:\n{_STYLE_TAGS['long']}"
+    return GENERAL_EMPATHY_SYSTEM_INSTRUCTION
 
 
 def build_general_empathy_prompt(
@@ -168,6 +251,10 @@ def build_general_empathy_prompt(
     preferred_lang = prefs.get("language")
     if preferred_lang and isinstance(preferred_lang, str) and preferred_lang.strip():
         context_tags.append(f"[LANGUAGE PREFERENCE: Respond in {preferred_lang.strip()}.]")
+
+    answer_style = prefs.get("answer_style", "short")
+    if answer_style == "long":
+        context_tags.append(_STYLE_TAGS["long"])
 
     if context_tags:
         prefix = "\n".join(context_tags)

@@ -20,6 +20,8 @@ from agents.definitions.base_agent import AgentExecutionError, BaseAgent
 from agents.prompts.general_empathy_prompts import (
     GENERAL_EMPATHY_SYSTEM_INSTRUCTION,
     build_general_empathy_prompt,
+    build_general_empathy_system_instruction,
+    is_advice_resumed_requested,
     is_no_advice_requested,
 )
 from agents.state import AgentState
@@ -49,6 +51,7 @@ class GeneralEmpathyInput:
     request_id: Optional[str] = None
     preferences: Optional[Dict[str, Any]] = None
     fallback_on_error: Optional[bool] = None
+    answer_style: str = "short"  # "short" | "long"
 
 
 @dataclass
@@ -222,8 +225,24 @@ class GeneralEmpathyAgent(BaseAgent):
 
         # 5. Preferences & No-Advice detection
         prefs = dict(input_data.preferences or {})
-        no_advice = bool(prefs.get("no_advice_requested")) or is_no_advice_requested(message)
+        if "no_advice_requested" in prefs:
+            no_advice = bool(prefs["no_advice_requested"]) or is_no_advice_requested(message)
+        elif state is not None and getattr(state, "no_advice_requested", False) and not is_advice_resumed_requested(message):
+            no_advice = True
+        else:
+            no_advice = is_no_advice_requested(message)
         prefs["no_advice_requested"] = no_advice
+
+        if not prefs.get("language") and state is not None and getattr(state, "language_preference", None):
+            prefs["language"] = state.language_preference
+
+        raw_style = (
+            input_data.answer_style
+            if input_data.answer_style in {"short", "long"}
+            else prefs.get("answer_style") or (getattr(state, "answer_style", "short") if state is not None else "short")
+        )
+        answer_style = raw_style if raw_style in {"short", "long"} else "short"
+        prefs["answer_style"] = answer_style
 
         # 6. Build prompt turns
         prompt_contents = build_general_empathy_prompt(
@@ -253,12 +272,15 @@ class GeneralEmpathyAgent(BaseAgent):
             except Exception as client_err:
                 logger.warning("Could not instantiate Gemini client: %s", client_err)
 
+        max_tokens = 2048 if answer_style == "long" else 512
+
         if client is not None:
+            system_instruction = build_general_empathy_system_instruction(answer_style)
             for attempt in range(2):
                 try:
                     config = types.GenerateContentConfig(
-                        system_instruction=GENERAL_EMPATHY_SYSTEM_INSTRUCTION,
-                        max_output_tokens=1024,
+                        system_instruction=system_instruction,
+                        max_output_tokens=max_tokens,
                         temperature=0.7,
                     ) if types and hasattr(types, "GenerateContentConfig") else None
 
@@ -292,7 +314,29 @@ class GeneralEmpathyAgent(BaseAgent):
 
             is_fallback = True
             lowered = message.lower()
-            if no_advice:
+            if answer_style == "long":
+                if no_advice:
+                    response_text = (
+                        "You don't have to figure anything out or jump to solutions right now, and I won't push any advice. "
+                        "I'm here to sit with what you're carrying and listen carefully to whatever is on your mind.\n\n"
+                        "Sometimes just putting the weight of a situation into your own words helps make it feel a little less isolating. "
+                        "Take all the space you need—what part of what you're going through feels most present for you right now?"
+                    )
+                elif "exam" in lowered or "study" in lowered or "assignment" in lowered:
+                    response_text = (
+                        "Exam and academic pressures can feel deeply exhausting, especially when deadlines, expectations, "
+                        "and the fear of falling behind all build up at the same time. It makes complete sense that you're feeling stretched thin.\n\n"
+                        "When everything feels urgent at once, it can help to separate what is weighing on you emotionally from what is simply a lot of work on your plate. "
+                        "What has been the toughest part of your week so far—the workload itself, or the pressure around the results?"
+                    )
+                else:
+                    response_text = (
+                        "Thank you for sharing that with me—it takes real openness to put what you're experiencing into words. "
+                        "I'm right here with you, and we can take this at whatever pace feels comfortable for you.\n\n"
+                        "When a lot is happening at once, different pieces of a situation can pull on your energy in different ways. "
+                        "What feels like the heaviest or most frustrating part of what you're dealing with today?"
+                    )
+            elif no_advice:
                 response_text = (
                     "I hear you, and you don't have to figure anything out right now. "
                     "I'm here to listen. Take all the time and space you need."
@@ -312,6 +356,7 @@ class GeneralEmpathyAgent(BaseAgent):
             "model": model_name,
             "request_id": input_data.request_id,
             "history_turns_count": len(sanitized_history),
+            "answer_style": answer_style,
         }
 
         output = GeneralEmpathyOutput(

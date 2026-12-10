@@ -135,7 +135,7 @@ def test_orchestrator_routes_no_match_to_general_empathy_without_tutor_or_progre
 
     state = orchestrator.state_manager.get_state("STU-NM-3", "conv-nm-3")
     assert state is not None
-    assert state.current_learning_stage == LearningStage.COMPLETED
+    assert state.current_learning_stage == LearningStage.EMOTIONAL_SUPPORT
 
 
 def test_support_then_tutor_with_no_match_skips_support_and_tutor(mock_learning_store):
@@ -170,19 +170,12 @@ def test_support_then_tutor_with_no_match_skips_support_and_tutor(mock_learning_
 
 
 def test_support_then_tutor_with_valid_learning_path_preserves_support_intro(mock_learning_store):
-    """Dual-intent support_then_tutor with valid SEEK path must still run support_agent then TutorAgent."""
+    """Dual-intent support_then_tutor with valid SEEK path skips duplicate support_agent and passes empathetic opening to TutorAgent."""
     orchestrator = EmpathyOrchestrator(learning_store=mock_learning_store)
-    support_out = EmotionalSupportOutput(
-        empathetic_acknowledgment="It makes sense that you're feeling stressed.",
-        gentle_transition_offer="Would you like to try a grounding step?",
-        readiness_for_learning=True,
-        support_message="It makes sense that you're feeling stressed.",
-        emotional_context={"detected_emotion": "anxious"},
-    )
     tutor_out = TutorOutput(
         answer="It makes sense that you're feeling stressed. Grounding helps calm the nervous system.",
         suggested_questions=["What helps you notice body sensations?"],
-        steps=[{"step": 1, "type": "direct_answer", "content": "Grounding helps."}],
+        steps=[{"step": 1, "type": "direct_answer", "content": "It makes sense that you're feeling stressed. Grounding helps."}],
         skill_id="skill_01",
         objective_id="obj_01_02",
     )
@@ -194,7 +187,7 @@ def test_support_then_tutor_with_valid_learning_path_preserves_support_intro(moc
              "route_target": "support_then_tutor",
              "confidence": 0.85,
          }), \
-         patch.object(orchestrator.support_agent, "execute", return_value=support_out) as mock_support, \
+         patch.object(orchestrator.support_agent, "execute", side_effect=AssertionError("support_agent must not be called")) as mock_support, \
          patch.object(orchestrator.tutor_agent, "execute", return_value=tutor_out) as mock_tutor:
         payload, status_code = orchestrator.orchestrate_turn(
             student_id="STU-STT-OK",
@@ -206,9 +199,11 @@ def test_support_then_tutor_with_valid_learning_path_preserves_support_intro(moc
     assert status_code == 200
     assert payload["active_agent"] == "tutor_agent"
     assert payload["learning_context"]["status"] == "learning_path_selected"
-    mock_support.assert_called_once()
+    mock_support.assert_not_called()
     mock_tutor.assert_called_once()
-    assert mock_tutor.call_args.args[0].support_intro == "It makes sense that you're feeling stressed."
+    tutor_inp = mock_tutor.call_args.args[0]
+    assert tutor_inp.needs_empathetic_opening is True
+    assert tutor_inp.detected_emotion == "anxious"
 
 
 def test_general_empathy_branch_none_returns_safe_503_without_tutor(mock_learning_store):

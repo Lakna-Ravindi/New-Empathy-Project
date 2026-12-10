@@ -25,7 +25,10 @@ def _preview_message(text: str, limit: int = 80) -> str:
         return cleaned
     return f"{cleaned[:limit]}..."
 
-from agents.prompts.general_empathy_prompts import is_no_advice_requested
+from agents.prompts.general_empathy_prompts import (
+    is_advice_resumed_requested,
+    is_no_advice_requested,
+)
 from learning.pedagogical_controller import (
     EMOTION_KEYWORDS,
     MEANINGFUL_CONCEPTS,
@@ -63,6 +66,58 @@ class StudentIntent(str, Enum):
     PRACTICE_CHECK = "practice_check"
     REFLECTION = "reflection"
     GENERAL_CHAT = "general_chat"
+
+
+_EIGHT_SKILLS_PATTERNS = (
+    r"\b(?:what|which)\s+are\s+(?:the\s+)?(?:8|eight)(?:\s+seek)?\s+skills?\b",
+    r"\b(?:list|show|tell\s+me|name|give\s+me)\s+(?:the\s+)?(?:all\s+)?(?:8|eight)(?:\s+seek)?\s+skills?\b",
+    r"\b(?:what|which)\s+(?:are\s+)?(?:all\s+)?(?:the\s+)?seek\s+skills?\b",
+    r"\b(?:list|show|name)\s+(?:all\s+)?(?:the\s+)?seek\s+skills?\b",
+    r"\b(?:8|eight)\s+skills?\s+(?:of|in)\s+seek\b",
+)
+
+_LEARNING_FOLLOWUP_PATTERNS = (
+    r"\bexplain\s+(?:this|that|it)\s+(?:in\s+)?simple(?:r)?\s+words\b",
+    r"\bexplain\s+(?:this|that|it)\s+simply\b",
+    r"\bcan\s+you\s+simplify\s+(?:this|that|it)\b",
+    r"\bsimplify\s+(?:this|that|it)\b",
+    r"\bin\s+simple(?:r)?\s+words\b",
+    r"\bmake\s+(?:this|that|it)\s+simpler\b",
+    r"\bgive\s+(?:me\s+)?(?:an|another)\s+example\b",
+    r"\bcan\s+you\s+give\s+(?:me\s+)?(?:an|another)\s+example\b",
+    r"\btell\s+me\s+more(?:\s+about\s+(?:this|that|it))?\b",
+    r"\bmore\s+details?\b",
+    r"\belaborate(?:\s+on\s+(?:this|that|it))?\b",
+    r"\bbreak\s+(?:this|that|it)\s+down\b",
+    r"\bwhat\s+does\s+(?:this|that)\s+mean\b",
+    r"\bwhat\s+do\s+you\s+mean\b",
+    r"\bexplain\s+(?:this|that|it)\s+again\b",
+)
+
+
+def is_eight_skills_query(text: str) -> bool:
+    """Return True when the user explicitly asks for the list of 8 SEEK skills."""
+    cleaned = normalize_text(text or "")
+    return any(re.search(pattern, cleaned) for pattern in _EIGHT_SKILLS_PATTERNS)
+
+
+def is_learning_followup_query(text: str, state: Optional[Any] = None) -> bool:
+    """Return True for follow-up requests when an active learning context exists."""
+    if state is None:
+        return False
+    has_active_learning = bool(
+        getattr(state, "current_skill_id", None)
+        and getattr(state, "current_objective_id", None)
+    )
+    if not has_active_learning:
+        return False
+    stage = getattr(state, "current_learning_stage", None)
+    stage_val = stage.value if hasattr(stage, "value") else str(stage)
+    mode = getattr(state, "interaction_mode", None)
+    if mode not in {"seek_learning", "mixed"} and stage_val not in {"tutoring", "learning_planning", "assessment"}:
+        return False
+    cleaned = normalize_text(text or "")
+    return any(re.search(pattern, cleaned) for pattern in _LEARNING_FOLLOWUP_PATTERNS)
 
 
 class AgentRouter:
@@ -121,14 +176,26 @@ class AgentRouter:
                 "confidence": 1.0,
             })
 
+        # 1.5 Check for explicit eight-skills curriculum overview query
+        if is_eight_skills_query(text):
+            return _finalize({
+                "intent": StudentIntent.CURRICULUM_INQUIRY.value,
+                "detected_emotion": "calm",
+                "route_target": "tutor_agent",
+                "has_seek_concept": True,
+                "is_eight_skills_query": True,
+                "confidence": 0.99,
+            })
+
         # 2. Extract emotion and meaningful terms
         detected_emotion = detect_emotion(text)
         terms = get_terms(text)
         has_seek_concept = any(term in SEEK_CONCEPTS for term in terms)
+        is_learning_followup = is_learning_followup_query(text, state)
 
         # Check for emotional distress and personal venting indicators
         words = set(cleaned.split())
-        has_no_advice = is_no_advice_requested(text) or any(
+        explicit_no_advice = is_no_advice_requested(text) or any(
             phrase in cleaned
             for phrase in (
                 "no advice", "don't give me advice", "dont give me advice",
@@ -136,6 +203,9 @@ class AgentRouter:
                 "just listen", "someone to listen", "need to vent", "just want to vent",
             )
         )
+        advice_resumed = is_advice_resumed_requested(text)
+        persisted_no_advice = bool(getattr(state, "no_advice_requested", False)) and not advice_resumed
+        has_no_advice = explicit_no_advice or persisted_no_advice
         has_distress = (
             has_no_advice
             or any(word in DISTRESS_INDICATORS for word in words)
@@ -160,7 +230,7 @@ class AgentRouter:
         )
 
         # Check for explicit curriculum asking phrases ("what is", "how do I practice", "tell me about")
-        curriculum_query = has_seek_concept or any(
+        curriculum_query = has_seek_concept or is_learning_followup or any(
             phrase in cleaned
             for phrase in (
                 "what is", "what does", "how do i", "how can i", "how to",
@@ -182,10 +252,24 @@ class AgentRouter:
             except Exception as sem_err:
                 logger.debug("Router semantic intent check skipped: %s", sem_err)
 
+        # Explicit reflection submission check
+        is_explicit_reflection = any(
+            cleaned.startswith(prefix)
+            for prefix in ("reflection ", "my reflection ", "reflecting on ")
+        ) or text.lower().startswith(("reflection:", "my reflection:"))
+
+        is_explicit_answer = any(
+            cleaned.startswith(prefix)
+            for prefix in ("answer ", "my answer is ", "my answer ")
+        ) or text.lower().startswith(("answer:", "my answer:"))
+
         # Context-aware state evaluation
         if state is not None:
             stage = getattr(state, "current_learning_stage", None)
             stage_val = stage.value if hasattr(stage, "value") else str(stage)
+            state_meta = getattr(state, "metadata", None) or {}
+            has_pending_practice = bool(state_meta.get("pending_practice_check"))
+            has_pending_reflection = bool(state_meta.get("pending_reflection"))
 
             # If student is in emotional support and asks to learn or manage
             if stage_val == "emotional_support" and any(
@@ -200,18 +284,65 @@ class AgentRouter:
                 if not any(w in words for w in {"crying", "hopeless", "panic"}):
                     has_distress = False
 
-            # If student is in tutoring/assessment and answers a quick check
-            elif stage_val in {"tutoring", "assessment"} and cleaned in {"true", "false", "yes", "no", "a", "b", "c", "d"}:
+            elif is_explicit_reflection or (
+                has_pending_reflection
+                and not has_distress
+                and not curriculum_query
+                and not is_explicit_answer
+            ):
+                return _finalize({
+                    "intent": StudentIntent.REFLECTION.value,
+                    "detected_emotion": detected_emotion,
+                    "route_target": "assessment_agent",
+                    "has_seek_concept": True,
+                    "confidence": 0.94,
+                })
+
+            # If student is in tutoring/assessment and answers a quick check (short choice or semantic answer)
+            elif stage_val in {"tutoring", "assessment"} and (
+                cleaned in {"true", "false", "yes", "no", "a", "b", "c", "d"}
+                or is_explicit_answer
+                or (
+                    has_pending_practice
+                    and not has_distress
+                    and not text.strip().endswith("?")
+                    and not any(
+                        cleaned.startswith(q_prefix)
+                        for q_prefix in (
+                            "what is", "what are", "what does", "how do", "how can",
+                            "how to", "explain", "teach me", "tell me about", "learn about",
+                        )
+                    )
+                )
+            ):
                 return _finalize({
                     "intent": StudentIntent.PRACTICE_CHECK.value,
                     "detected_emotion": detected_emotion,
-                    "route_target": "tutor_agent",
+                    "route_target": "assessment_agent",
                     "has_seek_concept": True,
-                    "confidence": 0.98,
+                    "confidence": 0.98 if cleaned in {"true", "false", "yes", "no", "a", "b", "c", "d"} else 0.9,
                 })
 
+        if is_explicit_reflection:
+            return _finalize({
+                "intent": StudentIntent.REFLECTION.value,
+                "detected_emotion": detected_emotion,
+                "route_target": "assessment_agent",
+                "has_seek_concept": True,
+                "confidence": 0.9,
+            })
+
+        if is_explicit_answer:
+            return _finalize({
+                "intent": StudentIntent.PRACTICE_CHECK.value,
+                "detected_emotion": detected_emotion,
+                "route_target": "assessment_agent",
+                "has_seek_concept": True,
+                "confidence": 0.9,
+            })
+
         # 3. Routing heuristic
-        if has_no_advice:
+        if explicit_no_advice:
             return _finalize({
                 "intent": StudentIntent.EMOTIONAL_DISTRESS.value,
                 "detected_emotion": detected_emotion,
@@ -228,7 +359,7 @@ class AgentRouter:
                 "has_seek_concept": has_seek_concept,
                 "confidence": 0.85,
             })
-        elif has_distress:
+        elif has_distress or (persisted_no_advice and not curriculum_query):
             return _finalize({
                 "intent": StudentIntent.EMOTIONAL_DISTRESS.value,
                 "detected_emotion": detected_emotion,
@@ -241,7 +372,8 @@ class AgentRouter:
                 "intent": StudentIntent.CURRICULUM_INQUIRY.value,
                 "detected_emotion": detected_emotion,
                 "route_target": "tutor_agent",
-                "has_seek_concept": has_seek_concept,
+                "has_seek_concept": has_seek_concept or is_learning_followup,
+                "is_learning_followup": is_learning_followup,
                 "confidence": 0.95,
             })
         else:

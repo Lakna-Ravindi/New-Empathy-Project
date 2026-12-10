@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -38,7 +39,6 @@ OBJECTIVE_CANONICAL_MAP: Dict[str, str] = {
     "obj_06_06": "obj_06_03",  # Strategies to cultivate gratitude -> Gratitude
     "obj_07_05": "obj_07_01",  # Significance of empathic concern -> Empathy
     "obj_07_06": "obj_07_02",  # Empathic distress strategies -> Types of empathy
-    "obj_08_05": "obj_08_01",  # Thinking traps to compassion -> Compassion
 }
 
 # Base output path
@@ -102,6 +102,85 @@ def get_keyword_skill_map() -> List[Dict[str, Any]]:
         with map_path.open("r", encoding="utf-8") as file:
             _CACHED_KEYWORD_SKILL_MAP = json.load(file)
     return _CACHED_KEYWORD_SKILL_MAP
+
+
+def _bridge_skipped_list_continuations(
+    approved_chunks: List[Dict[str, Any]],
+    kb: List[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+    """Merge a skipped adjacent continuation fragment when both surrounding siblings are selected.
+
+    Only bridges a single skipped node (section_order + 1) that:
+    - shares the exact same skill_id, objective_id, and parent_id as both surrounding chunks,
+    - is an approved content/activity/practice/reflection/example node, and
+    - is a short continuation/list-item fragment (<= 200 chars).
+    Preserves chunk count (<= limit) and avoids pulling in unrelated neighboring nodes.
+    """
+    if len(approved_chunks) < 2 or not kb:
+        return approved_chunks
+
+    kb_by_id: Dict[str, Dict[str, Any]] = {}
+    kb_by_order: Dict[int, Dict[str, Any]] = {}
+    for node in kb:
+        if not isinstance(node, dict):
+            continue
+        nid = node.get("id")
+        if nid:
+            kb_by_id[nid] = node
+        order = node.get("section_order")
+        if isinstance(order, int):
+            kb_by_order[order] = node
+
+    selected_ids = {c.get("id") for c in approved_chunks if c.get("id")}
+    selected_orders: Dict[int, Dict[str, Any]] = {}
+    for chunk in approved_chunks:
+        node = kb_by_id.get(chunk.get("id") or "")
+        if node and isinstance(node.get("section_order"), int):
+            selected_orders[node["section_order"]] = chunk
+
+    for order_a, chunk_a in selected_orders.items():
+        chunk_b = selected_orders.get(order_a + 2)
+        if not chunk_b:
+            continue
+        node_a = kb_by_id.get(chunk_a.get("id") or "")
+        node_b = kb_by_id.get(chunk_b.get("id") or "")
+        mid = kb_by_order.get(order_a + 1)
+        if not node_a or not node_b or not mid:
+            continue
+        if mid.get("id") in selected_ids:
+            continue
+        if mid.get("validation_status", "approved") != "approved":
+            continue
+        if mid.get("type") not in {"content", "activity", "practice", "reflection", "example"}:
+            continue
+        if (
+            mid.get("skill_id") != chunk_a.get("skill_id")
+            or mid.get("objective_id") != chunk_a.get("objective_id")
+            or chunk_b.get("skill_id") != chunk_a.get("skill_id")
+            or chunk_b.get("objective_id") != chunk_a.get("objective_id")
+        ):
+            continue
+        if node_a.get("parent_id") and (
+            mid.get("parent_id") != node_a.get("parent_id")
+            or node_b.get("parent_id") != node_a.get("parent_id")
+        ):
+            continue
+
+        mid_text = str(mid.get("content") or "").strip()
+        a_text = str(chunk_a.get("content") or "").strip()
+        if not mid_text or len(mid_text) > 200:
+            continue
+        is_list_or_continuation = bool(
+            a_text.endswith((":", ",", "and"))
+            or re.match(r"^\s*(\d+[.)]|[-•*])\s+", mid_text)
+        )
+        if not is_list_or_continuation:
+            continue
+
+        chunk_a["content"] = f"{a_text} {mid_text}".strip()
+        selected_ids.add(mid.get("id"))
+
+    return approved_chunks
 
 
 def retrieve_approved_seek_content(
@@ -206,6 +285,8 @@ def retrieve_approved_seek_content(
         if len(approved_chunks) >= limit:
             break
 
+    approved_chunks = _bridge_skipped_list_continuations(approved_chunks, kb)
+
     # If KB had no semantic hits for this exact objective, check canonical learning_content in content_skills.json
     if not approved_chunks and objective_id and (effective_skill_id or skill_id):
         target_sk = effective_skill_id or skill_id
@@ -304,15 +385,23 @@ def get_learning_activity(
     matched_item = None
     parent_objective = None
 
-    # Search for specific activity_id or first activity in objective / chapter
+    # Search for specific activity_id or first approved learning item (activity, practice, reflection, or playable video)
+    def _is_selectable_item(item: Dict[str, Any]) -> bool:
+        item_type = str(item.get("type", "")).lower()
+        if item_type in {"activity", "practice", "reflection"}:
+            return True
+        if item_type == "video":
+            url = str(item.get("url") or "").strip()
+            return bool(activity_id) or bool(url)
+        return False
+
     for obj in chapter.get("objectives", []):
         obj_id = obj.get("objective_id")
         if objective_id and obj_id != objective_id:
             continue
 
         for item in obj.get("items", []):
-            item_type = str(item.get("type", "")).lower()
-            if item_type in {"activity", "practice", "reflection"}:
+            if _is_selectable_item(item):
                 if activity_id:
                     if item.get("item_id") == activity_id.strip():
                         matched_item = item
@@ -333,8 +422,7 @@ def get_learning_activity(
                 if obj.get("objective_id") != fallback_obj_id:
                     continue
                 for item in obj.get("items", []):
-                    item_type = str(item.get("type", "")).lower()
-                    if item_type in {"activity", "practice", "reflection"}:
+                    if _is_selectable_item(item):
                         matched_item = item
                         parent_objective = obj
                         break
@@ -352,17 +440,20 @@ def get_learning_activity(
         )
 
     # Return normalized activity contract
+    matched_type = str(matched_item.get("type", "activity")).lower()
     interaction_type = matched_item.get("interaction_type")
     if interaction_type not in {"practical", "reflective", "combined"}:
-        interaction_type = "reflective" if matched_item.get("type") == "reflection" else "practical"
+        interaction_type = "reflective" if matched_type == "reflection" else "practical"
+
+    progress_item_type = "activity" if matched_type in {"activity", "practice"} else matched_type
 
     result = {
         "id": matched_item.get("item_id"),
         "progress_item_id": matched_item.get("item_id"),
-        "progress_item_type": "activity",
+        "progress_item_type": progress_item_type,
         "title": matched_item.get("title", ""),
-        "content": matched_item.get("content", ""),
-        "type": matched_item.get("type", "activity"),
+        "content": matched_item.get("content") or matched_item.get("description") or matched_item.get("question") or "",
+        "type": matched_type,
         "interaction_type": interaction_type,
         "skill_id": normalized_skill,
         "objective_id": (parent_objective or {}).get("objective_id"),
@@ -375,6 +466,10 @@ def get_learning_activity(
         "best_answer",
         "feedback",
         "duration",
+        "url",
+        "description",
+        "category",
+        "display_category",
         "buckets",
         "items",
         "self_categorize",
@@ -389,6 +484,7 @@ def get_learning_activity(
         "components",
         "statements",
         "question",
+        "questions",
     ):
         if matched_item.get(field) is not None:
             result[field] = matched_item[field]

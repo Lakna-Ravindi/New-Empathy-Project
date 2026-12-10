@@ -323,8 +323,29 @@ def test_two_voices_retrieval_surfaces_inner_critic_and_compassionate_voice():
         limit=5,
     )
     assert len(chunks) > 0
+    assert len(chunks) <= 5
     assert all(c["skill_id"] == "skill_04" for c in chunks)
     joined = " ".join(f"{c.get('title','')} {c.get('content','')}" for c in chunks).lower()
     assert "two voices" in joined
     assert "inner critic" in joined
     assert "self-compassionate voice" in joined
+    # Adjacent unrelated node_0293 before Two Voices must NOT be pulled in
+    assert "perceptual distortion" not in joined
+
+
+def test_retrieval_continuation_bridge_respects_skill_and_objective_boundaries():
+    """Adjacent bridging must never pull in nodes from a different skill, objective, or unapproved status."""
+    from agents.tools.curriculum_tools import _bridge_skipped_list_continuations
+
+    synthetic_kb = [
+        {"id": "n1", "type": "content", "skill_id": "skill_04", "objective_id": "obj_04_02", "parent_id": "p1", "section_order": 10, "validation_status": "approved", "content": "Intro:"},
+        {"id": "n2_diff_obj", "type": "content", "skill_id": "skill_04", "objective_id": "obj_04_03", "parent_id": "p1", "section_order": 11, "validation_status": "approved", "content": "1. wrong objective"},
+        {"id": "n3", "type": "content", "skill_id": "skill_04", "objective_id": "obj_04_02", "parent_id": "p1", "section_order": 12, "validation_status": "approved", "content": "2. right objective"},
+    ]
+    selected = [
+        {"id": "n1", "skill_id": "skill_04", "objective_id": "obj_04_02", "content": "Intro:"},
+        {"id": "n3", "skill_id": "skill_04", "objective_id": "obj_04_02", "content": "2. right objective"},
+    ]
+    bridged = _bridge_skipped_list_continuations(selected, synthetic_kb)
+    assert len(bridged) == 2
+    assert "wrong objective" not in bridged[0]["content"]
