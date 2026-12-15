@@ -36,4 +36,4 @@ dist/
 *.egg-info/
 
 # Generated output
-output/
+#output/

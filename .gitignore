@@ -36,6 +36,6 @@ dist/
 *.egg-info/
 
 # Generated output
-output/
+#output/
 Empathy-project New/backend/learning/__pycache__/gemini_responder.cpython-313.pyc
 Empathy-project New/backend/.cache/semantic_search_cache.json
