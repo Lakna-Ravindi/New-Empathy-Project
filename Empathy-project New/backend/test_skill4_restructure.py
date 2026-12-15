@@ -88,7 +88,11 @@ def test_skill4_json_has_seven_objectives_no_quizzes_and_no_duplicates(skill4_da
             seen_ids.add(item["item_id"])
 
     assert grounding_count == 7
-    assert interactive_count == 12
+    assert interactive_count == 13
+
+    obj1 = next(o for o in skill4_data["objectives"] if o["objective_id"] == "obj_04_01")
+    assert all(v.get("item_id") != "video_04_01" for v in obj1.get("videos", []))
+    assert any(a.get("item_id") == "activity_04_01" for a in obj1.get("activities", []))
 
 
 def test_skill4_objective_completes_via_required_items_without_missing_video():
@@ -97,6 +101,7 @@ def test_skill4_objective_completes_via_required_items_without_missing_video():
         "skill_id": "skill_04",
         "completed_item_ids": [
             "content_04_01",
+            "activity_04_01",
             "activity_04_01_change_inner_voice",
         ],
         "completed_objective_ids": [],

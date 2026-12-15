@@ -87,7 +87,7 @@ def test_02_existing_activity_mappings(skill8_data):
 
     assert "video_08_01" in obj3_videos
     assert "Video-Based_Activity_08_03" in obj3_acts
-    assert "Video-Based_Activity_08_02" in obj4_acts
+    assert "Activity_08_02" in obj4_acts
 
 
 def test_03_objective_reflections_and_submission(skill8_data, isolated_client):
@@ -195,7 +195,7 @@ def test_06_to_13_final_quiz_gating_scoring_retry_and_no_old_quizzes(skill8_data
         ("Video-Based_Activity_08_03", "activity"),
         ("activity_08_03_compassion_or_weakness", "activity"),
         ("content_08_04", "text"),
-        ("Video-Based_Activity_08_02", "activity"),
+        ("Activity_08_02", "activity"),
         ("content_08_05", "text"),
         ("activity_08_05_compassionate_action", "activity"),
     ]

@@ -89,6 +89,18 @@ class ProgressService:
                     ("text", authored.get("learning_content", [])),
                     ("activity", authored.get("activities", [])),
                     ("video", authored.get("videos", [])),
+                    (
+                        "activity",
+                        [
+                            {
+                                **g,
+                                "category": "grounding_practice",
+                                "optional": g.get("optional", True),
+                            }
+                            for g in (authored.get("grounding_practices", []) or [])
+                            if isinstance(g, dict)
+                        ],
+                    ),
                 ]
                 if isinstance(authored.get("quiz"), dict):
                     sources.append(("quiz", [authored["quiz"]]))
@@ -122,6 +134,10 @@ class ProgressService:
                                 )
                             ):
                                 existing["title"] = entry["title"]
+                            if item_type == "quiz" and isinstance(entry.get("questions"), list):
+                                existing["questions"] = entry["questions"]
+                                if "passing_score" in entry:
+                                    existing["passing_score"] = entry["passing_score"]
                             continue
                         objective["items"].append({
                             **entry,
@@ -241,15 +257,21 @@ class ProgressService:
                 "quiz_passing_scores": quiz_passing_scores,
                 "require_all_activities": True,
             }
+        is_skill_03 = objective_id.startswith("obj_03_")
+        is_skill_06 = objective_id.startswith("obj_06_")
+        is_skill_07 = objective_id.startswith("obj_07_")
         is_skill_08 = objective_id.startswith("obj_08_")
+        required_ids = set(objective.get("required_item_ids") or []) if (is_skill_03 or is_skill_06 or is_skill_07) else set()
         allowed_types = (
             {"activity", "practice", "video", "text"}
-            if is_skill_08
+            if (is_skill_08 or is_skill_03 or is_skill_06 or is_skill_07)
             else {"activity", "practice", "reflection"}
         )
         for item in objective.get("items", []):
             item_id = item.get("item_id")
             if not item_id or item.get("optional") is True:
+                continue
+            if required_ids and item_id not in required_ids:
                 continue
             item_type = str(item.get("type") or "").lower()
             if item_type in allowed_types:
@@ -263,7 +285,7 @@ class ProgressService:
         return {
             "activity_item_ids": activity_item_ids,
             "quiz_passing_scores": quiz_passing_scores,
-            "require_all_activities": is_skill_08,
+            "require_all_activities": is_skill_08 or is_skill_03 or is_skill_06 or is_skill_07,
         }
 
     @classmethod

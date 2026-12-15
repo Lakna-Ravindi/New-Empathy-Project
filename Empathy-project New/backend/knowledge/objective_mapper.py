@@ -70,9 +70,9 @@ CANONICAL_OBJECTIVE_IDS = {
     "skill_07": {1: "obj_07_01",   # Define empathy vs sympathy
                  2: "obj_07_02",   # Affective and cognitive empathy
                  3: "obj_07_03",   # Thinking traps against empathy
-                 4: "obj_07_05",   # Significance of empathic concern
-                 5: "obj_07_06",   # Empathic distress strategies
-                 6: "obj_07_04"},  # Sympathetic joy
+                 4: "obj_07_04",   # Significance of empathic concern
+                 5: "obj_07_05",   # Empathic distress strategies
+                 6: "obj_07_06"},  # Sympathetic joy
     "skill_08": {1: "obj_08_01",   # Define Compassion
                  2: "obj_08_02",   # Identify Thinking Traps to Compassion
                  3: "obj_08_03",   # Recognize Compassion Is Not a Weakness
