@@ -1,0 +1,570 @@
+[
+  {
+    "index": 1,
+    "question": "What is body literacy and how does it help identify emotional states?",
+    "expected_skill": "skill_01",
+    "selected_skill": "skill_01",
+    "selected_objective": "obj_01_01",
+    "selected_title": "1. Discuss the importance of Body literacy and recognize the emotional state in a given situation.",
+    "retrieved_count": 3,
+    "nodes": [
+      {
+        "id": "node_0022",
+        "type": "content",
+        "title": "Definition of Body Literacy: Body literacy is the ability to understand and interpret sensations in our bodies. It invol",
+        "objective_id": "obj_01_01",
+        "snippet": "Definition of Body Literacy: Body literacy is the ability to understand and interpret sensations in our bodies. It involves recognizing and responding"
+      },
+      {
+        "id": "node_0024",
+        "type": "content",
+        "title": "Importance & Benefits: Developing body literacy improves your self-awareness and enhances your ability to manage emotion",
+        "objective_id": "obj_01_01",
+        "snippet": "Importance & Benefits: Developing body literacy improves your self-awareness and enhances your ability to manage emotions effectively. By paying atten"
+      },
+      {
+        "id": "node_0023",
+        "type": "content",
+        "title": "Recognizing Emotional States via Bodily Signals: Difficult emotions or thoughts do not appear out of nowhere; they usual",
+        "objective_id": "obj_01_01",
+        "snippet": "Recognizing Emotional States via Bodily Signals: Difficult emotions or thoughts do not appear out of nowhere; they usually begin as bodily sensations."
+      }
+    ]
+  },
+  {
+    "index": 2,
+    "question": "What is the resilient zone and what happens when we are stuck on high?",
+    "expected_skill": "skill_01",
+    "selected_skill": "skill_01",
+    "selected_objective": "obj_01_04",
+    "selected_title": "6. Use tools for better emotional regulation.",
+    "retrieved_count": 4,
+    "nodes": [
+      {
+        "id": "node_0062",
+        "type": "content",
+        "title": "Three primary tools assist us when we are bumped out of the resilient zone: tracking, grounding, and resourcing. These t",
+        "objective_id": "obj_01_04",
+        "snippet": "Three primary tools assist us when we are bumped out of the resilient zone: tracking, grounding, and resourcing. These tools increase body awareness, "
+      },
+      {
+        "id": "node_0075",
+        "type": "content",
+        "title": "When to Use: Particularly useful during high stress, anxiety, or feeling overwhelmed to anchor attention back to the pre",
+        "objective_id": "obj_01_04",
+        "snippet": "When to Use: Particularly useful during high stress, anxiety, or feeling overwhelmed to anchor attention back to the present moment."
+      },
+      {
+        "id": "node_0014",
+        "type": "content",
+        "title": "The Road Trip Analogy: Imagine you are about to go on a fun weekend road trip with packed bags, a full tank, and your pl",
+        "objective_id": "obj_01_04",
+        "snippet": "The Road Trip Analogy: Imagine you are about to go on a fun weekend road trip with packed bags, a full tank, and your playlist ready. There is some tr"
+      },
+      {
+        "id": "node_0090",
+        "type": "content",
+        "title": "Benefits & Real-World Applications: Creates calm and stability to manage stress. Useful when feeling low on energy or mo",
+        "objective_id": "obj_01_04",
+        "snippet": "Benefits & Real-World Applications: Creates calm and stability to manage stress. Useful when feeling low on energy or motivation, before a stressful e"
+      }
+    ]
+  },
+  {
+    "index": 3,
+    "question": "What is ethical mindfulness and its three core components?",
+    "expected_skill": "skill_02",
+    "selected_skill": "skill_02",
+    "selected_objective": "obj_02_02",
+    "selected_title": "2. Identify the three components of ethical mindfulness.",
+    "retrieved_count": 5,
+    "nodes": [
+      {
+        "id": "node_0106",
+        "type": "content",
+        "title": "Ethical Mindfulness comprises three key components: Heedfulness, Mindfulness, and Awareness.",
+        "objective_id": "obj_02_02",
+        "snippet": "Ethical Mindfulness comprises three key components: Heedfulness, Mindfulness, and Awareness."
+      },
+      {
+        "id": "node_0108",
+        "type": "content",
+        "title": "Definition: The first step in ethical mindfulness is being aware of how our thoughts and actions can cause harm to ourse",
+        "objective_id": "obj_02_02",
+        "snippet": "Definition: The first step in ethical mindfulness is being aware of how our thoughts and actions can cause harm to ourselves and others. We often pay "
+      },
+      {
+        "id": "node_0110",
+        "type": "content",
+        "title": "2. Mindfulness",
+        "objective_id": "obj_02_02",
+        "snippet": "2. Mindfulness"
+      },
+      {
+        "id": "node_0111",
+        "type": "content",
+        "title": "Definition in SEEK: In SEEK, mindfulness is defined as focusing your attention on something intentionally to remember it",
+        "objective_id": "obj_02_02",
+        "snippet": "Definition in SEEK: In SEEK, mindfulness is defined as focusing your attention on something intentionally to remember it better."
+      },
+      {
+        "id": "node_0112",
+        "type": "content",
+        "title": "Function: It means being conscious of the values and behaviors we want to adopt or avoid. While heedfulness helps us rea",
+        "objective_id": "obj_02_02",
+        "snippet": "Function: It means being conscious of the values and behaviors we want to adopt or avoid. While heedfulness helps us realize that critical or upsettin"
+      }
+    ]
+  },
+  {
+    "index": 4,
+    "question": "How does metacognitive awareness stabilize attention in the playful puppy metaphor?",
+    "expected_skill": "skill_02",
+    "selected_skill": "skill_02",
+    "selected_objective": "obj_02_03",
+    "selected_title": "3. Describe the significance of attention stability.",
+    "retrieved_count": 5,
+    "nodes": [
+      {
+        "id": "node_0118",
+        "type": "content",
+        "title": "Significance & Metacognitive Awareness: The significance of attention stability is understood through metacognitive awar",
+        "objective_id": "obj_02_03",
+        "snippet": "Significance & Metacognitive Awareness: The significance of attention stability is understood through metacognitive awareness (also called introspecti"
+      },
+      {
+        "id": "node_0119",
+        "type": "content",
+        "title": "The Playful Puppy Metaphor:",
+        "objective_id": "obj_02_03",
+        "snippet": "The Playful Puppy Metaphor:"
+      },
+      {
+        "id": "node_0123",
+        "type": "content",
+        "title": "The Owner Calling the Puppy Back: Represents metacognition / introspective awareness, where we recognize that our attent",
+        "objective_id": "obj_02_03",
+        "snippet": "The Owner Calling the Puppy Back: Represents metacognition / introspective awareness, where we recognize that our attention has drifted and gently bri"
+      },
+      {
+        "id": "node_0120",
+        "type": "content",
+        "title": "The Wandering Mind: The mind is like a playful puppy that wanders and jumps from thought to thought (e.g., worrying abou",
+        "objective_id": "obj_02_03",
+        "snippet": "The Wandering Mind: The mind is like a playful puppy that wanders and jumps from thought to thought (e.g., worrying about the future or past instead o"
+      },
+      {
+        "id": "node_0121",
+        "type": "content",
+        "title": "The Ball: Represents the object of attention\u2014what we are trying to focus on.",
+        "objective_id": "obj_02_03",
+        "snippet": "The Ball: Represents the object of attention\u2014what we are trying to focus on."
+      }
+    ]
+  },
+  {
+    "index": 5,
+    "question": "What is emotional awareness and how do we distinguish beneficial from harmful mental states?",
+    "expected_skill": "skill_03",
+    "selected_skill": "skill_03",
+    "selected_objective": "obj_03_01",
+    "selected_title": "1. Define emotional awareness.",
+    "retrieved_count": 5,
+    "nodes": [
+      {
+        "id": "node_0164",
+        "type": "content",
+        "title": "Core Definition: Emotional Awareness is the ability to be aware of our mental experiences at each moment and differentia",
+        "objective_id": "obj_03_01",
+        "snippet": "Core Definition: Emotional Awareness is the ability to be aware of our mental experiences at each moment and differentiate between beneficial and pote"
+      },
+      {
+        "id": "node_0165",
+        "type": "content",
+        "title": "Observational Capacity: Being emotionally aware means having the ability to observe our thoughts, feelings, emotions, an",
+        "objective_id": "obj_03_01",
+        "snippet": "Observational Capacity: Being emotionally aware means having the ability to observe our thoughts, feelings, emotions, and bodily sensations with aware"
+      },
+      {
+        "id": "node_0166",
+        "type": "content",
+        "title": "What Emotional Awareness Is NOT: It does not mean ignoring our thoughts or pushing away emotions.",
+        "objective_id": "obj_03_01",
+        "snippet": "What Emotional Awareness Is NOT: It does not mean ignoring our thoughts or pushing away emotions."
+      },
+      {
+        "id": "node_0167",
+        "type": "content",
+        "title": "Core Functions of Awareness: Emotional awareness is used to:",
+        "objective_id": "obj_03_01",
+        "snippet": "Core Functions of Awareness: Emotional awareness is used to:"
+      },
+      {
+        "id": "node_0168",
+        "type": "content",
+        "title": "Observe our mental states with less attachment.",
+        "objective_id": "obj_03_01",
+        "snippet": "Observe our mental states with less attachment."
+      }
+    ]
+  },
+  {
+    "index": 6,
+    "question": "How does selective filtering prevent the spark from becoming a forest fire?",
+    "expected_skill": "skill_03",
+    "selected_skill": "skill_03",
+    "selected_objective": "obj_03_03",
+    "selected_title": "5. Create space between speech and action to have greater mental balance and be less reactive.",
+    "retrieved_count": 3,
+    "nodes": [
+      {
+        "id": "node_0208",
+        "type": "content",
+        "title": "Achieving Mental Balance (Equanimity): By using emotional awareness to create space between internal triggers and extern",
+        "objective_id": "obj_03_03",
+        "snippet": "Achieving Mental Balance (Equanimity): By using emotional awareness to create space between internal triggers and external responses, we prevent autom"
+      },
+      {
+        "id": "node_0206",
+        "type": "content",
+        "title": "Selective Filtering (Putting Out the Spark): Although it feels as though we automatically jump straight from emotion to ",
+        "objective_id": "obj_03_03",
+        "snippet": "Selective Filtering (Putting Out the Spark): Although it feels as though we automatically jump straight from emotion to action, there is always a cruc"
+      },
+      {
+        "id": "node_0207",
+        "type": "content",
+        "title": "Creating Space: Selective filtering is the exact moment where we choose whether to act in a beneficial or harmful way, p",
+        "objective_id": "obj_03_03",
+        "snippet": "Creating Space: Selective filtering is the exact moment where we choose whether to act in a beneficial or harmful way, putting out the spark before it"
+      }
+    ]
+  },
+  {
+    "index": 7,
+    "question": "What is self-compassion and how do thinking traps cause suffering?",
+    "expected_skill": "skill_04",
+    "selected_skill": "skill_04",
+    "selected_objective": "obj_04_02",
+    "selected_title": "2. Identify the different thinking traps and how they impact well-being.",
+    "retrieved_count": 5,
+    "nodes": [
+      {
+        "id": "node_0230",
+        "type": "content",
+        "title": "Definition of Thinking Traps: Thinking traps, or cognitive distortions, are ways our mind can trick us into believing th",
+        "objective_id": "obj_04_02",
+        "snippet": "Definition of Thinking Traps: Thinking traps, or cognitive distortions, are ways our mind can trick us into believing things that are not true (e.g., "
+      },
+      {
+        "id": "node_0231",
+        "type": "content",
+        "title": "Mechanism & Impact on Well-Being: While our brain uses these thinking traps to protect us, they are harmful mental state",
+        "objective_id": "obj_04_02",
+        "snippet": "Mechanism & Impact on Well-Being: While our brain uses these thinking traps to protect us, they are harmful mental states that twist reality. They aff"
+      },
+      {
+        "id": "node_0235",
+        "type": "content",
+        "title": "Specific Thinking Traps & Biases",
+        "objective_id": "obj_04_02",
+        "snippet": "Specific Thinking Traps & Biases"
+      },
+      {
+        "id": "node_0243",
+        "type": "content",
+        "title": "Distortion & Impact: Believing we must live up to these high standards distorts reality and leads to disappointment, str",
+        "objective_id": "obj_04_02",
+        "snippet": "Distortion & Impact: Believing we must live up to these high standards distorts reality and leads to disappointment, stress, and suffering (e.g., thin"
+      },
+      {
+        "id": "node_0250",
+        "type": "content",
+        "title": "4. The Eight Worldly Concerns (as Thinking Traps)",
+        "objective_id": "obj_04_02",
+        "snippet": "4. The Eight Worldly Concerns (as Thinking Traps)"
+      }
+    ]
+  },
+  {
+    "index": 8,
+    "question": "What are the three steps to cultivate self-compassion?",
+    "expected_skill": "skill_04",
+    "selected_skill": "skill_04",
+    "selected_objective": "obj_04_07",
+    "selected_title": "5. Describe the three steps to cultivate compassion.",
+    "retrieved_count": 2,
+    "nodes": [
+      {
+        "id": "node_0269",
+        "type": "content",
+        "title": "The 3 Steps to Cultivate Self-Compassion:",
+        "objective_id": "obj_04_07",
+        "snippet": "The 3 Steps to Cultivate Self-Compassion:"
+      },
+      {
+        "id": "node_0268",
+        "type": "content",
+        "title": "Core Principle: It is often easier to be compassionate toward others than ourselves, but we cannot pour out of an empty ",
+        "objective_id": "obj_04_07",
+        "snippet": "Core Principle: It is often easier to be compassionate toward others than ourselves, but we cannot pour out of an empty cup."
+      }
+    ]
+  },
+  {
+    "index": 9,
+    "question": "What is common humanity and what do all human beings share in common?",
+    "expected_skill": "skill_05",
+    "selected_skill": "skill_05",
+    "selected_objective": "obj_05_01",
+    "selected_title": "2. Identify what all human beings have in common.",
+    "retrieved_count": 2,
+    "nodes": [
+      {
+        "id": "node_0318",
+        "type": "content",
+        "title": "Universal Human Aspirations: Beneath surface differences in background, appearance, nationality, or beliefs, all human b",
+        "objective_id": "obj_05_01",
+        "snippet": "Universal Human Aspirations: Beneath surface differences in background, appearance, nationality, or beliefs, all human beings share fundamental experi"
+      },
+      {
+        "id": "node_0319",
+        "type": "content",
+        "title": "Shared Vulnerability & Imperfection: Every human being experiences stress, emotions, mistakes, and the need for safety, ",
+        "objective_id": "obj_05_01",
+        "snippet": "Shared Vulnerability & Imperfection: Every human being experiences stress, emotions, mistakes, and the need for safety, belonging, and respect. Recogn"
+      }
+    ]
+  },
+  {
+    "index": 10,
+    "question": "What is the difference between explicit and implicit bias, and how do we weaken bias?",
+    "expected_skill": "skill_05",
+    "selected_skill": "skill_05",
+    "selected_objective": "obj_05_04",
+    "selected_title": "4. Identify explicit and implicit bias and techniques to weaken them.",
+    "retrieved_count": 4,
+    "nodes": [
+      {
+        "id": "node_0326",
+        "type": "content",
+        "title": "Explicit vs. Implicit Bias:",
+        "objective_id": "obj_05_04",
+        "snippet": "Explicit vs. Implicit Bias:"
+      },
+      {
+        "id": "node_0327",
+        "type": "content",
+        "title": "Explicit Bias: Conscious attitudes, beliefs, or stereotypes we hold about a group that we are aware of and may openly ex",
+        "objective_id": "obj_05_04",
+        "snippet": "Explicit Bias: Conscious attitudes, beliefs, or stereotypes we hold about a group that we are aware of and may openly express."
+      },
+      {
+        "id": "node_0328",
+        "type": "content",
+        "title": "Implicit Bias: Automatic, unconscious associations and snap judgments triggered without our deliberate awareness, shaped",
+        "objective_id": "obj_05_04",
+        "snippet": "Implicit Bias: Automatic, unconscious associations and snap judgments triggered without our deliberate awareness, shaped by culture, media, and past c"
+      },
+      {
+        "id": "node_0329",
+        "type": "content",
+        "title": "Techniques to Weaken Biases:",
+        "objective_id": "obj_05_04",
+        "snippet": "Techniques to Weaken Biases:"
+      }
+    ]
+  },
+  {
+    "index": 11,
+    "question": "What is the definition of forgiveness and why is it not a sign of weakness?",
+    "expected_skill": "skill_06",
+    "selected_skill": "skill_06",
+    "selected_objective": "obj_06_01",
+    "selected_title": "1. Define forgiveness.",
+    "retrieved_count": 3,
+    "nodes": [
+      {
+        "id": "node_0360",
+        "type": "content",
+        "title": "Forgiveness as Strength: Forgiveness is not a sign of weakness; it demonstrates inner strength.",
+        "objective_id": "obj_06_01",
+        "snippet": "Forgiveness as Strength: Forgiveness is not a sign of weakness; it demonstrates inner strength."
+      },
+      {
+        "id": "node_0358",
+        "type": "content",
+        "title": "Core Definition: Forgiveness means letting go of anger and resentment toward someone who has hurt us and replacing those",
+        "objective_id": "obj_06_01",
+        "snippet": "Core Definition: Forgiveness means letting go of anger and resentment toward someone who has hurt us and replacing those negative feelings with more p"
+      },
+      {
+        "id": "node_0359",
+        "type": "content",
+        "title": "What Forgiveness Is NOT: Forgiving someone does not mean forgetting what they did, accepting harmful behavior, or saying",
+        "objective_id": "obj_06_01",
+        "snippet": "What Forgiveness Is NOT: Forgiving someone does not mean forgetting what they did, accepting harmful behavior, or saying it was okay."
+      }
+    ]
+  },
+  {
+    "index": 12,
+    "question": "How does the Japanese Naikan practice work to cultivate gratitude?",
+    "expected_skill": "skill_06",
+    "selected_skill": "skill_06",
+    "selected_objective": "obj_06_06",
+    "selected_title": "5. List strategies to cultivate gratitude.",
+    "retrieved_count": 2,
+    "nodes": [
+      {
+        "id": "node_0385",
+        "type": "content",
+        "title": "4. Engage in Naikan Practice: A structured Japanese introspective practice (\"looking inside\")",
+        "objective_id": "obj_06_06",
+        "snippet": "4. Engage in Naikan Practice: A structured Japanese introspective practice (\"looking inside\")"
+      },
+      {
+        "id": "node_0383",
+        "type": "content",
+        "title": "2. Focus on What Others Have Not Done: Cultivate thankfulness for harms avoided because others act responsibly (e.g., dr",
+        "objective_id": "obj_06_06",
+        "snippet": "2. Focus on What Others Have Not Done: Cultivate thankfulness for harms avoided because others act responsibly (e.g., drivers following road rules saf"
+      }
+    ]
+  },
+  {
+    "index": 13,
+    "question": "What is the difference between affective empathy and cognitive empathy?",
+    "expected_skill": "skill_07",
+    "selected_skill": "skill_07",
+    "selected_objective": "obj_07_02",
+    "selected_title": "2. Identify the two types of empathy: affective and cognitive empathy.",
+    "retrieved_count": 2,
+    "nodes": [
+      {
+        "id": "node_0423",
+        "type": "content",
+        "title": "1. Affective Empathy: Emotionally connecting with and sharing someone else's feelings directly",
+        "objective_id": "obj_07_02",
+        "snippet": "1. Affective Empathy: Emotionally connecting with and sharing someone else's feelings directly"
+      },
+      {
+        "id": "node_0425",
+        "type": "content",
+        "title": "2. Cognitive Empathy: Using thinking and perspective-taking skills (\"putting yourself in someone else's shoes\") to under",
+        "objective_id": "obj_07_02",
+        "snippet": "2. Cognitive Empathy: Using thinking and perspective-taking skills (\"putting yourself in someone else's shoes\") to understand what another person is e"
+      }
+    ]
+  },
+  {
+    "index": 14,
+    "question": "What is sympathetic joy and how do we counter jealousy?",
+    "expected_skill": "skill_07",
+    "selected_skill": "skill_07",
+    "selected_objective": "obj_07_03",
+    "selected_title": "3. Identify thinking traps against empathy.",
+    "retrieved_count": 5,
+    "nodes": [
+      {
+        "id": "node_0439",
+        "type": "content",
+        "title": "Counter-Strategy (Practice Sympathetic Joy): Genuinely celebrate others' achievements and good fortune rather than compa",
+        "objective_id": "obj_07_03",
+        "snippet": "Counter-Strategy (Practice Sympathetic Joy): Genuinely celebrate others' achievements and good fortune rather than comparing yourself to them."
+      },
+      {
+        "id": "node_0429",
+        "type": "content",
+        "title": "Counter-Strategy (Remember Our Common Humanity): Practice seeing everyone\u2014",
+        "objective_id": "obj_07_03",
+        "snippet": "Counter-Strategy (Remember Our Common Humanity): Practice seeing everyone\u2014"
+      },
+      {
+        "id": "node_0433",
+        "type": "content",
+        "title": "Counter-Strategy (Use Cognitive Empathy): Use reasoned perspective-taking to recognize that helping many people in need ",
+        "objective_id": "obj_07_03",
+        "snippet": "Counter-Strategy (Use Cognitive Empathy): Use reasoned perspective-taking to recognize that helping many people in need is just as vital as helping on"
+      },
+      {
+        "id": "node_0436",
+        "type": "content",
+        "title": "Counter-Strategy (Cultivate Self-Compassion): Care for your own emotional needs and resilience so you can continue suppo",
+        "objective_id": "obj_07_03",
+        "snippet": "Counter-Strategy (Cultivate Self-Compassion): Care for your own emotional needs and resilience so you can continue supporting others sustainably."
+      },
+      {
+        "id": "node_0437",
+        "type": "content",
+        "title": "4. Jealousy / Envy:",
+        "objective_id": "obj_07_03",
+        "snippet": "4. Jealousy / Envy:"
+      }
+    ]
+  },
+  {
+    "index": 15,
+    "question": "What is compassion according to SEEK and what are its three necessary components?",
+    "expected_skill": "skill_08",
+    "selected_skill": "skill_08",
+    "selected_objective": "obj_08_03",
+    "selected_title": "4. Explain the three necessary components of compassion.",
+    "retrieved_count": 1,
+    "nodes": [
+      {
+        "id": "node_0485",
+        "type": "content",
+        "title": "UNESCO MGIEP \u2014 SEEK Learning Curriculum Study Guide (Skills 1\u20138) Page 23 of 24",
+        "objective_id": "obj_08_03",
+        "snippet": "UNESCO MGIEP \u2014 SEEK Learning Curriculum Study Guide (Skills 1\u20138) Page 23 of 24"
+      }
+    ]
+  },
+  {
+    "index": 16,
+    "question": "What are the three levels of compassion: wishing, aspiring, and engaged?",
+    "expected_skill": "skill_08",
+    "selected_skill": "skill_08",
+    "selected_objective": "obj_08_04",
+    "selected_title": "5. Demonstrate techniques to practice compassion to different groups.",
+    "retrieved_count": 5,
+    "nodes": [
+      {
+        "id": "node_0492",
+        "type": "content",
+        "title": "Balancing Scope with Self-Compassion: It is impossible to practice Engaged Compassion for every crisis in the world. Gro",
+        "objective_id": "obj_08_04",
+        "snippet": "Balancing Scope with Self-Compassion: It is impossible to practice Engaged Compassion for every crisis in the world. Grounding compassion in self-comp"
+      },
+      {
+        "id": "node_0487",
+        "type": "content",
+        "title": "The Three Levels of Compassion",
+        "objective_id": "obj_08_04",
+        "snippet": "The Three Levels of Compassion"
+      },
+      {
+        "id": "node_0488",
+        "type": "content",
+        "title": "1. Wishing Compassion: Noticing that others are suffering (e.g., hearing about floods in another city) and sincerely wis",
+        "objective_id": "obj_08_04",
+        "snippet": "1. Wishing Compassion: Noticing that others are suffering (e.g., hearing about floods in another city) and sincerely wishing them safety and relief, w"
+      },
+      {
+        "id": "node_0489",
+        "type": "content",
+        "title": "2. Aspiring Compassion: Experiencing greater urgency and willingness to take small, practical steps to ease suffering\u2014su",
+        "objective_id": "obj_08_04",
+        "snippet": "2. Aspiring Compassion: Experiencing greater urgency and willingness to take small, practical steps to ease suffering\u2014such as donating to a relief fun"
+      },
+      {
+        "id": "node_0490",
+        "type": "content",
+        "title": "3. Engaged Compassion: Feeling deep urgency and taking active personal responsibility to do everything within your capac",
+        "objective_id": "obj_08_04",
+        "snippet": "3. Engaged Compassion: Feeling deep urgency and taking active personal responsibility to do everything within your capacity to help\u2014such as collecting"
+      }
+    ]
+  }
+]
