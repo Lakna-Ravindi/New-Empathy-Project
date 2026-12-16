@@ -5,6 +5,7 @@ CHATBOT_PRACTICES = {
         "item_id": "chat_practice_obj_01_01",
         "type": "activity",
         "interaction_type": "practical",
+        "optional": True,
         "title": "Body-signal check-in",
         "content": (
             "Create one short, optional practice from the approved Body Literacy "
