@@ -575,7 +575,8 @@ class EmpathyOrchestrator:
                         )
                 response_payload["interaction_id"] = interaction_id
 
-                # Track pending practice check for multi-turn assessment evaluation
+                # Track pending practice check & reflection for multi-turn assessment evaluation
+                final_rec_activity = learning_context.get("recommended_activity") or {}
                 practice_step = next(
                     (
                         s for s in (response_payload.get("steps") or [])
@@ -588,13 +589,30 @@ class EmpathyOrchestrator:
                         "interaction_id": interaction_id,
                         "skill_id": planner_out.skill["id"],
                         "objective_id": planner_out.learning_objective["id"],
+                        "activity_id": final_rec_activity.get("progress_item_id") or final_rec_activity.get("id"),
                         "question": practice_step.get("question"),
                         "options": practice_step.get("options"),
                         "correct_answer": practice_step.get("correct_answer"),
                     }
 
+                is_reflective_activity = (
+                    str(final_rec_activity.get("type") or "").lower() == "reflection"
+                    or str(final_rec_activity.get("interaction_type") or "").lower() == "reflective"
+                )
+                if is_reflective_activity:
+                    state.metadata["pending_reflection"] = {
+                        "interaction_id": interaction_id,
+                        "skill_id": planner_out.skill["id"],
+                        "objective_id": planner_out.learning_objective["id"],
+                        "activity_id": final_rec_activity.get("progress_item_id") or final_rec_activity.get("id"),
+                        "prompt": final_rec_activity.get("content") or final_rec_activity.get("title"),
+                    }
+                else:
+                    existing_ref = state.metadata.get("pending_reflection")
+                    if isinstance(existing_ref, dict) and existing_ref.get("objective_id") != planner_out.learning_objective["id"]:
+                        state.metadata.pop("pending_reflection", None)
+
                 # Record learning event if activity present
-                final_rec_activity = learning_context.get("recommended_activity") or {}
                 progress_item_id = final_rec_activity.get("progress_item_id")
                 if progress_item_id and planner_out.skill.get("id"):
                     self.learning_store.record_learning_event(
@@ -693,10 +711,15 @@ class EmpathyOrchestrator:
     ) -> Tuple[Dict[str, Any], int]:
         """Evaluates student practice answers and reflections via AssessmentAgent."""
         is_reflection = intent == StudentIntent.REFLECTION.value
-        pending = (state.metadata or {}).get("pending_practice_check") or {}
+        pending = (
+            ((state.metadata or {}).get("pending_reflection") or {})
+            if is_reflection
+            else ((state.metadata or {}).get("pending_practice_check") or {})
+        )
         skill_id = pending.get("skill_id") or state.current_skill_id
         objective_id = pending.get("objective_id") or state.current_objective_id
         interaction_id = pending.get("interaction_id")
+        item_id = pending.get("activity_id")
 
         if not skill_id or not objective_id:
             clarify = (
@@ -747,10 +770,11 @@ class EmpathyOrchestrator:
                 student_answer=cleaned_answer,
                 objective_id=objective_id,
                 skill_id=skill_id,
+                item_id=item_id if is_reflection else None,
                 interaction_id=interaction_id,
                 commit_progress=commit_progress,
-                question=pending.get("question"),
-                expected_answer=pending.get("correct_answer"),
+                question=pending.get("prompt") if is_reflection else pending.get("question"),
+                expected_answer=None if is_reflection else pending.get("correct_answer"),
                 language_preference=state.language_preference,
             ),
             state=state,
