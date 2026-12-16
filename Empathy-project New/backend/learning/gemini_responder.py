@@ -748,9 +748,22 @@ def _fallback_response(learning_context: dict, answer_style: str = "short") -> d
                     f"Step-by-step concept ({objective_title}): {objective_step_content}"
                 )
         else:
-            objective_step_content = _compact_text(
-                str(valid_question_content[0].get("content") or "").strip()
+            second_chunk = (
+                _compact_text(str(valid_question_content[1].get("content") or "").strip())
+                if len(valid_question_content) > 1
+                and _is_valid_curriculum_text(valid_question_content[1].get("content"))
+                else ""
             )
+            if second_chunk and second_chunk != answer:
+                objective_step_content = second_chunk
+            elif objective_content and _is_valid_curriculum_text(objective_content) and _compact_text(objective_content) != answer:
+                objective_step_content = _compact_text(objective_content)
+            elif objective_title and _is_valid_curriculum_text(objective_title):
+                objective_step_content = f"Approved learning objective: {objective_title}."
+            else:
+                objective_step_content = _compact_text(
+                    str(valid_question_content[0].get("content") or "").strip()
+                )
     elif objective_content and _is_valid_curriculum_text(objective_content):
         objective_step_content = _compact_text(objective_content)
     elif objective_title and _is_valid_curriculum_text(objective_title):
