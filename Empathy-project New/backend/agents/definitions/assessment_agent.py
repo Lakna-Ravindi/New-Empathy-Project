@@ -210,22 +210,11 @@ class AssessmentAgent(BaseAgent):
             except UnauthorizedProgressMutationError as err:
                 logger.warning("AssessmentAgent progress update not authorized: %s", err)
                 progress_applied = False
-                feedback = f"{feedback} (Objective not completed yet: {err})".strip()
+                feedback = f"{feedback} (Objective not completed: {err})".strip()
             except Exception as err:
-                cause = getattr(err, "__cause__", None)
-                if isinstance(cause, UnauthorizedProgressMutationError):
-                    logger.warning("AssessmentAgent progress update blocked by validation: %s", cause)
-                    progress_applied = False
-                    if "required activity has not been completed" in str(cause):
-                        feedback = (
-                            f"{feedback} Complete the objective's required activity to mark this objective complete."
-                        ).strip()
-                    else:
-                        feedback = f"{feedback} (Objective not completed yet: {cause})".strip()
-                else:
-                    logger.error("Failed to commit progress via tool: %s", err)
-                    progress_applied = False
-                    feedback = f"{feedback} (Note: Progress update could not be saved right now.)".strip()
+                logger.error("Failed to commit progress via tool: %s", err)
+                progress_applied = False
+                feedback = f"{feedback} (Note: Progress update could not be saved: {err})".strip()
 
         # Determine if objective is actually completed in verified progress
         objective_completed = False

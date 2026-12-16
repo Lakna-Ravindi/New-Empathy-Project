@@ -16,11 +16,7 @@ from agents.prompts.learning_planner_prompts import (
     LEARNING_PLANNER_SYSTEM_INSTRUCTION,
     build_planner_prompt,
 )
-from agents.router import (
-    is_learning_followup_query,
-    is_next_objective_query,
-    is_resume_learning_query,
-)
+from agents.router import is_learning_followup_query
 from agents.state import (
     ALL_CANONICAL_OBJECTIVE_IDS,
     ALL_CANONICAL_SKILL_IDS,
@@ -161,46 +157,13 @@ class LearningPlannerAgent(BaseAgent):
 
         if (
             state is not None
-            and (is_learning_followup_query(question, state) or is_resume_learning_query(question))
+            and is_learning_followup_query(question, state)
             and state.current_skill_id in ALL_CANONICAL_SKILL_IDS
             and state.current_objective_id in ALL_CANONICAL_OBJECTIVE_IDS
         ):
             matched_skill_id = state.current_skill_id
             matched_objective_id = state.current_objective_id
-            prev_act = (state.metadata or {}).get("recommended_activity")
-            if isinstance(prev_act, dict) and (
-                prev_act.get("objective_id") == matched_objective_id
-                or prev_act.get("objective_id") == OBJECTIVE_CANONICAL_MAP.get(matched_objective_id)
-            ):
-                activity = prev_act
-
-        if not (matched_skill_id and matched_objective_id) and is_next_objective_query(question):
-            anchor_skill = (
-                (state.current_skill_id if state and state.current_skill_id in ALL_CANONICAL_SKILL_IDS else None)
-                or (input_data.current_skill_id if input_data.current_skill_id in ALL_CANONICAL_SKILL_IDS else None)
-                or active_skill_info.get("skill_id")
-                or "skill_01"
-            )
-            anchor_obj = state.current_objective_id if state else input_data.current_objective_id
-            pending_in_skill = [o for o in pending_objectives if o.get("skill_id") == anchor_skill]
-            if pending_in_skill:
-                anchor_idx = next(
-                    (i for i, o in enumerate(pending_in_skill) if o.get("objective_id") == anchor_obj),
-                    None,
-                )
-                if anchor_idx is not None and anchor_idx + 1 < len(pending_in_skill):
-                    chosen = pending_in_skill[anchor_idx + 1]
-                else:
-                    chosen = next(
-                        (o for o in pending_in_skill if o.get("objective_id") != anchor_obj),
-                        pending_in_skill[0],
-                    )
-                matched_skill_id = chosen.get("skill_id", anchor_skill)
-                matched_objective_id = chosen.get("objective_id")
-            elif pending_objectives:
-                chosen = pending_objectives[0]
-                matched_skill_id = chosen.get("skill_id", anchor_skill)
-                matched_objective_id = chosen.get("objective_id")
+            activity = (state.metadata or {}).get("recommended_activity")
 
         if not (matched_skill_id and matched_objective_id):
             try:
@@ -310,18 +273,10 @@ class LearningPlannerAgent(BaseAgent):
             target_objective_id = matched_objective_id
             target_skill_title = matched_skill_title or ""
         else:
-            target_skill_id = (
-                (state.current_skill_id if state and state.current_skill_id in ALL_CANONICAL_SKILL_IDS else None)
-                or input_data.current_skill_id
-                or active_skill_info.get("skill_id", "skill_01")
-            )
+            target_skill_id = input_data.current_skill_id or active_skill_info.get("skill_id", "skill_01")
             target_skill_title = active_skill_info.get("title", "")
             target_objective_id = None
-            state_obj = state.current_objective_id if state else input_data.current_objective_id
-            if state_obj and state_obj in ALL_CANONICAL_OBJECTIVE_IDS:
-                if any(o.get("objective_id") == state_obj and o.get("skill_id") == target_skill_id for o in pending_objectives):
-                    target_objective_id = state_obj
-            if not target_objective_id and pending_objectives:
+            if pending_objectives:
                 skill_pending = [o for o in pending_objectives if o.get("skill_id") == target_skill_id]
                 if skill_pending:
                     target_objective_id = skill_pending[0].get("objective_id")
@@ -369,15 +324,6 @@ class LearningPlannerAgent(BaseAgent):
             c for c in (relevant_chunks or [])
             if c.get("skill_id") == target_skill_id
         ]
-
-        # Ensure activity strictly belongs to target_objective_id (or its canonical mapped parent)
-        if isinstance(activity, dict):
-            act_obj = activity.get("objective_id")
-            allowed_act_objs = {target_objective_id}
-            if target_objective_id in OBJECTIVE_CANONICAL_MAP:
-                allowed_act_objs.add(OBJECTIVE_CANONICAL_MAP[target_objective_id])
-            if act_obj and act_obj not in allowed_act_objs:
-                activity = None
 
         if not activity:
             try:

@@ -33,7 +33,6 @@ from rate_limiter import rate_limit
 from learning.pedagogical_controller import answer_student_question, belongs_to_skill, answer_student_question as _default_answer_student_question
 from learning.interaction_store import LearningStore
 from learning.progress_service import ProgressService
-from learning.response_sanitizer import sanitize_student_payload
 from learning.learning_recommendation_service import LearningRecommendationService
 from agents import (
     AgentExecutionError,
@@ -534,7 +533,7 @@ def _skill_summary(skill):
 
 @app.get("/api/content/skills")
 def list_content_skills():
-    return jsonify({"skills": sanitize_student_payload([_skill_summary(skill) for skill in content_skills])}), 200
+    return jsonify({"skills": [_skill_summary(skill) for skill in content_skills]}), 200
 
 
 @app.get("/api/content/skills/<skill_id>")
@@ -545,7 +544,7 @@ def get_content_skill(skill_id):
     )
     if skill is None:
         return jsonify({"error": "Skill was not found."}), 404
-    return jsonify(sanitize_student_payload(skill)), 200
+    return jsonify(skill), 200
 
 
 PDF_DOCUMENT_PATH = BASE_DIR / "data" / "New SEEK_Learning.pdf"
@@ -2168,7 +2167,7 @@ def all_student_progress():
 @require_auth
 def progress_structure():
     try:
-        return jsonify(sanitize_student_payload(progress_service.get_structure())), 200
+        return jsonify(progress_service.get_structure()), 200
     except Exception:
         return jsonify({
             "error": "Could not load progress structure."

@@ -94,38 +94,11 @@ _LEARNING_FOLLOWUP_PATTERNS = (
     r"\bexplain\s+(?:this|that|it)\s+again\b",
 )
 
-_NEXT_OBJECTIVE_PATTERNS = (
-    r"\b(?:move|go|proceed|advance|continue)\s+(?:on\s+)?to\s+(?:the\s+)?next\s+objective\b",
-    r"\bnext\s+objective\b",
-    r"\bwhat\s+(?:should|can)\s+i\s+learn\s+next\b",
-    r"\bwhat\s+is\s+(?:the\s+)?next\s+objective\b",
-    r"\bwhats\s+(?:the\s+)?next\s+objective\b",
-)
-
-_RESUME_LEARNING_PATTERNS = (
-    r"\b(?:ready\s+to\s+)?continue\s+learning\b",
-    r"\bback\s+to\s+(?:learning|what\s+we\s+were\s+learning|the\s+lesson)\b",
-    r"\bresume\s+(?:learning|our\s+lesson|the\s+objective)\b",
-    r"\blet\s*'?s\s+continue\b",
-)
-
 
 def is_eight_skills_query(text: str) -> bool:
     """Return True when the user explicitly asks for the list of 8 SEEK skills."""
     cleaned = normalize_text(text or "")
     return any(re.search(pattern, cleaned) for pattern in _EIGHT_SKILLS_PATTERNS)
-
-
-def is_next_objective_query(text: str) -> bool:
-    """Return True when the user explicitly asks to move to the next learning objective."""
-    cleaned = normalize_text(text or "")
-    return any(re.search(pattern, cleaned) for pattern in _NEXT_OBJECTIVE_PATTERNS)
-
-
-def is_resume_learning_query(text: str) -> bool:
-    """Return True when the user asks to resume or continue their previous learning."""
-    cleaned = normalize_text(text or "")
-    return any(re.search(pattern, cleaned) for pattern in _RESUME_LEARNING_PATTERNS)
 
 
 def is_learning_followup_query(text: str, state: Optional[Any] = None) -> bool:
@@ -219,10 +192,6 @@ class AgentRouter:
         terms = get_terms(text)
         has_seek_concept = any(term in SEEK_CONCEPTS for term in terms)
         is_learning_followup = is_learning_followup_query(text, state)
-        is_next_objective = is_next_objective_query(text)
-        is_resume_learning = is_resume_learning_query(text) and bool(
-            state is not None and getattr(state, "current_skill_id", None)
-        )
 
         # Check for emotional distress and personal venting indicators
         words = set(cleaned.split())
@@ -261,19 +230,13 @@ class AgentRouter:
         )
 
         # Check for explicit curriculum asking phrases ("what is", "how do I practice", "tell me about")
-        curriculum_query = (
-            has_seek_concept
-            or is_learning_followup
-            or is_next_objective
-            or is_resume_learning
-            or any(
-                phrase in cleaned
-                for phrase in (
-                    "what is", "what does", "how do i", "how can i", "how to",
-                    "explain", "teach me", "tell me about", "learn about",
-                    "resilient zone", "body literacy", "somatic", "grounding",
-                    "tracking", "mindfulness", "compassion", "empathy",
-                )
+        curriculum_query = has_seek_concept or is_learning_followup or any(
+            phrase in cleaned
+            for phrase in (
+                "what is", "what does", "how do i", "how can i", "how to",
+                "explain", "teach me", "tell me about", "learn about",
+                "resilient zone", "body literacy", "somatic", "grounding",
+                "tracking", "mindfulness", "compassion", "empathy",
             )
         )
 
@@ -336,7 +299,7 @@ class AgentRouter:
                 })
 
             # If student is in tutoring/assessment and answers a quick check (short choice or semantic answer)
-            elif stage_val in {"tutoring", "assessment"} and not is_learning_followup and not is_next_objective and not is_resume_learning and (
+            elif stage_val in {"tutoring", "assessment"} and (
                 cleaned in {"true", "false", "yes", "no", "a", "b", "c", "d"}
                 or is_explicit_answer
                 or (
