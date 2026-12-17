@@ -2,12 +2,13 @@
 
 import os
 import logging
+import hashlib
 from datetime import datetime, timezone
 import uuid
 
 from bson import ObjectId
 from pymongo import MongoClient
-from pymongo.errors import PyMongoError
+from pymongo.errors import DuplicateKeyError, PyMongoError
 from mongo_config import MONGODB_DATABASE, MONGODB_URI
 
 logger = logging.getLogger(__name__)
@@ -381,6 +382,8 @@ class LearningStore:
                 if item.get("student_id") == student_id
                 and self._normalize_conversation_id(item.get("conversation_id")) == conv_id
             ]
+            for item in messages:
+                item.setdefault("interaction_id", str(item.get("_id") or ""))
             messages = messages[-message_limit:]
             if conv is None and not messages:
                 return None
@@ -406,11 +409,12 @@ class LearningStore:
         messages = list(
             self.interactions.find(
                 {"student_id": student_id, "conversation_id": conv_id},
-                {"_id": 0},
             )
             .sort("timestamp", 1)
             .limit(message_limit)
         )
+        for item in messages:
+            item["interaction_id"] = str(item.pop("_id"))
 
         if conv is None and not messages:
             return None
@@ -467,6 +471,9 @@ class LearningStore:
             "response": educational_response,
             "timestamp": self._now(),
         }
+        assessment_result = learning_context.get("_assessment_result")
+        if isinstance(assessment_result, dict):
+            document["assessment_result"] = assessment_result
         if learning_steps is not None:
             document["learning_steps"] = learning_steps
 
@@ -526,6 +533,96 @@ class LearningStore:
             "_id": ObjectId(interaction_id),
             "student_id": student_id,
         })
+
+    @staticmethod
+    def reflection_receipt_id(student_id, skill_id, objective_id, item_id, answer_fingerprint):
+        key = "\x1f".join((
+            str(student_id),
+            str(skill_id),
+            str(objective_id),
+            str(item_id),
+            str(answer_fingerprint),
+        ))
+        return str(ObjectId(hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]))
+
+    def get_reflection_assessment_receipt(
+        self,
+        student_id,
+        skill_id,
+        objective_id,
+        item_id,
+        answer_fingerprint,
+    ):
+        receipt_id = self.reflection_receipt_id(
+            student_id,
+            skill_id,
+            objective_id,
+            item_id,
+            answer_fingerprint,
+        )
+        return self.get_interaction(student_id, receipt_id)
+
+    def save_reflection_assessment_receipt(
+        self,
+        student_id,
+        skill_id,
+        objective_id,
+        item_id,
+        answer,
+        answer_fingerprint,
+        assessment_result,
+        source,
+    ):
+        receipt_id = self.reflection_receipt_id(
+            student_id,
+            skill_id,
+            objective_id,
+            item_id,
+            answer_fingerprint,
+        )
+        receipt_object_id = ObjectId(receipt_id)
+        document = {
+            "_id": receipt_object_id,
+            "student_id": student_id,
+            "conversation_id": f"activity-assessment-{receipt_id}",
+            "question": f"Reflection: {answer}",
+            "status": "assessment_evaluated",
+            "selected_skill": {"id": skill_id, "skill_id": skill_id},
+            "learning_objective": {
+                "id": objective_id,
+                "objective_id": objective_id,
+            },
+            "item_id": item_id,
+            "source": source,
+            "assessment_result": assessment_result,
+            "timestamp": self._now(),
+        }
+
+        if not self.is_available and not self._check_or_reconnect():
+            if is_production_mode():
+                raise PyMongoError(
+                    "MongoDB is unavailable. Reflection assessments cannot be persisted in production."
+                )
+            local_receipt_id = str(receipt_object_id)
+            existing = next(
+                (
+                    interaction
+                    for interaction in self.local_storage["interactions"]
+                    if interaction.get("_id") == local_receipt_id
+                    and interaction.get("student_id") == student_id
+                ),
+                None,
+            )
+            if existing is None:
+                document["_id"] = local_receipt_id
+                self.local_storage["interactions"].append(document)
+            return local_receipt_id
+
+        try:
+            self.interactions.insert_one(document)
+        except DuplicateKeyError:
+            pass
+        return receipt_id
 
     def list_interactions(self, student_id, limit=100, conversation_id=None):
         """Return the authenticated student's most recent interactions, optionally scoped to conversation_id."""
@@ -662,12 +759,15 @@ class LearningStore:
         source,
         status,
         timestamp,
+        completion_evidence=None,
     ):
         events = progress.setdefault("learning_events", [])
         event = next(
             (item for item in events if item.get("content_item_id") == item_id),
             None,
         )
+        is_new_event = event is None
+        was_completed = bool(event and event.get("status") == "completed")
         if event is None:
             event = {
                 "skill_id": skill_id,
@@ -691,6 +791,8 @@ class LearningStore:
         if status == "completed":
             event["status"] = "completed"
             event["completed_at"] = timestamp
+            if completion_evidence is not None and (is_new_event or not was_completed):
+                event["completion_evidence"] = completion_evidence
 
     def record_learning_event(
         self,
@@ -700,6 +802,7 @@ class LearningStore:
         objective_id=None,
         source="skills_page",
         status="completed",
+        completion_evidence=None,
     ):
         """Record one deduplicated learning event for a curriculum item."""
 
@@ -723,6 +826,7 @@ class LearningStore:
                 source,
                 status,
                 timestamp,
+                completion_evidence,
             )
             if status == "completed" and item_id not in progress["completed_item_ids"]:
                 progress["completed_item_ids"].append(item_id)
@@ -738,6 +842,7 @@ class LearningStore:
             source,
             status,
             timestamp,
+            completion_evidence,
         )
         update = {
             "$set": {
@@ -767,6 +872,7 @@ class LearningStore:
         quiz_score=None,
         source="skills_page",
         reflection_text=None,
+        completion_evidence=None,
     ):
         """
         Mark a learning item as completed.
@@ -825,6 +931,7 @@ class LearningStore:
                 source,
                 "completed",
                 now,
+                completion_evidence,
             )
 
             requirements = objective_completion_requirements
@@ -964,6 +1071,7 @@ class LearningStore:
             objective_id=objective_id,
             source=source,
             status="completed",
+            completion_evidence=completion_evidence,
         )
 
         progress = self.get_progress(student_id, skill_id)

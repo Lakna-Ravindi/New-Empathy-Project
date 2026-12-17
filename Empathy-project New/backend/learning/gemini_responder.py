@@ -698,7 +698,12 @@ def _fallback_response(learning_context: dict, answer_style: str = "short") -> d
             "help now or contact local emergency services, and tell a trusted "
             "person nearby if you can. I can't determine the cause here."
         )
-    elif practice_question and activity and approved_activity_content:
+    elif (
+        practice_question
+        and activity
+        and approved_activity_content
+        and selected_activity.get("type") != "reflection"
+    ):
         answer = approved_activity_content
     elif related_topic:
         answer = related_topic

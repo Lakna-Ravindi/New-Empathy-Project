@@ -24,7 +24,7 @@ from agents.state import (
 from agents.tools.curriculum_tools import get_progress_structure
 from agents.tools.registry import ToolValidationError
 from learning.interaction_store import LearningStore
-from learning.progress_service import ProgressService
+from learning.progress_service import CompletionEvidenceError, ProgressService
 
 logger = logging.getLogger(__name__)
 
@@ -365,6 +365,7 @@ def update_student_progress(
     quiz_score: Optional[float] = None,
     source: str = "chatbot",
     verification_result: Optional[Dict[str, Any]] = None,
+    completion_evidence: Optional[Dict[str, Any]] = None,
     learning_store: Optional[LearningStore] = None,
     progress_service: Optional[ProgressService] = None,
 ) -> Dict[str, Any]:
@@ -427,6 +428,24 @@ def update_student_progress(
             (o for o in (chapter or {}).get("objectives", []) if o.get("objective_id") == assigned_obj_id),
             None,
         )
+        assigned_item_def = next(
+            (
+                item
+                for item in (assigned_obj_def or {}).get("items", [])
+                if item.get("item_id") == norm_item
+            ),
+            None,
+        )
+        if assigned_item_def is None and assigned_type == "quiz":
+            assigned_item_def = next(
+                (
+                    (chapter or {}).get(key)
+                    for key in ("quiz", "final_quiz")
+                    if isinstance((chapter or {}).get(key), dict)
+                    and (chapter or {}).get(key, {}).get("item_id") == norm_item
+                ),
+                None,
+            )
         item_reqs = (
             ProgressService.completion_requirements(assigned_obj_def)
             if assigned_obj_def
@@ -437,17 +456,37 @@ def update_student_progress(
         if validation["already_completed"] and assigned_type != "quiz":
             item_already_completed = True
         else:
+            if assigned_item_def is None:
+                raise ToolValidationError(
+                    "The assigned item has no canonical completion evidence definition."
+                )
+            try:
+                evidence_result = service.validate_completion_evidence(
+                    assigned_item_def,
+                    completion_evidence,
+                    student_id=student_id,
+                    skill_id=norm_skill,
+                    objective_id=assigned_obj_id,
+                    item_id=norm_item,
+                    learning_store=store,
+                )
+            except CompletionEvidenceError as err:
+                raise ToolValidationError(str(err)) from err
+            validated_score = evidence_result.get("score")
             if assigned_type == "quiz":
-                if quiz_score is None or not isinstance(quiz_score, (int, float)) or quiz_score < 0 or quiz_score > 100:
-                    raise ToolValidationError("Valid quiz_score between 0 and 100 is required for quizzes.")
+                if evidence_result.get("passed") is not True:
+                    raise ToolValidationError(
+                        "Quiz answers did not meet the curriculum passing threshold."
+                    )
                 store.complete_item(
                     student_id=student_id,
                     skill_id=norm_skill,
                     item_id=norm_item,
-                    quiz_score=float(quiz_score),
+                    quiz_score=float(validated_score),
                     objective_id=assigned_obj_id,
                     objective_completion_requirements=item_reqs,
                     source=source,
+                    completion_evidence=evidence_result,
                 )
             else:
                 store.complete_item(
@@ -457,6 +496,7 @@ def update_student_progress(
                     objective_id=assigned_obj_id,
                     objective_completion_requirements=item_reqs,
                     source=source,
+                    completion_evidence=evidence_result,
                 )
             mutation_performed = True
 
@@ -471,21 +511,10 @@ def update_student_progress(
             raise UnauthorizedProgressMutationError(
                 f"Objective '{norm_obj}' cannot be marked complete from reflection text alone."
             )
-
         if norm_obj in current_progress.get("completed_objective_ids", []):
             objective_already_completed = True
         else:
-            # 2b. Strictly require verification proof - remove generic success=True or raw score >= 90 bypass!
-            is_verified = False
-            if verification_result and isinstance(verification_result, dict):
-                is_verified = verification_result.get("verified") is True
-
-            if not is_verified:
-                raise UnauthorizedProgressMutationError(
-                    f"Objective '{norm_obj}' cannot be marked complete without verified proof."
-                )
-
-            # 2c. Enforce ProgressService completion rules: Activity MUST be completed!
+            # Objective completion is derived only from persisted, validated item and quiz evidence.
             structure = getattr(service, "structure", None) or get_progress_structure()
             chapter = next(
                 (c for c in structure.get("chapters", []) if c.get("chapter_id") == norm_skill),
@@ -496,43 +525,25 @@ def update_student_progress(
                 None,
             )
 
-            reqs = (
-                ProgressService.completion_requirements(objective_def)
-                if objective_def
-                else {"activity_item_ids": []}
-            )
-            required_activity_ids = reqs.get("activity_item_ids", [])
-
+            if objective_def is None:
+                raise ToolValidationError(
+                    f"Objective '{norm_obj}' is not assigned under skill '{norm_skill}'."
+                )
             completed_item_ids = set(current_progress.get("completed_item_ids", []))
             if item_id and mutation_performed:
                 completed_item_ids.add(item_id.strip())
-
-            activity_completed = (
-                any(act_id in completed_item_ids for act_id in required_activity_ids)
-                if required_activity_ids
-                else True
+            quiz_scores = dict(current_progress.get("quiz_scores", {}))
+            if item_id and mutation_performed and assigned_type == "quiz":
+                quiz_scores[norm_item] = float(validated_score)
+            comp_state = ProgressService.completion_state(
+                objective_def,
+                completed_item_ids,
+                quiz_scores,
             )
-
-            if not activity_completed:
+            if not comp_state["completed"]:
                 raise UnauthorizedProgressMutationError(
-                    f"Objective '{norm_obj}' cannot be marked complete because its required activity has not been completed."
+                    f"Objective '{norm_obj}' cannot be marked complete until all curriculum requirements are satisfied."
                 )
-
-            # 2d. If verification is via quiz submission, enforce that the quiz is passed in trusted storage
-            if verification_result and verification_result.get("submission_type") == "quiz":
-                quiz_scores = dict(current_progress.get("quiz_scores", {}))
-                if item_id and assigned_type == "quiz" and quiz_score is not None:
-                    quiz_scores[norm_item] = float(quiz_score)
-
-                comp_state = ProgressService.completion_state(
-                    objective_def,
-                    completed_item_ids,
-                    quiz_scores,
-                )
-                if not comp_state["quiz_passed"]:
-                    raise UnauthorizedProgressMutationError(
-                        f"Objective '{norm_obj}' cannot be marked complete because its quiz has not been passed in trusted server records."
-                    )
 
             # Construct canonical objective record using actual curriculum structure
             objective_record = {

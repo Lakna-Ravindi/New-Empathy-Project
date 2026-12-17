@@ -7,7 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-BACKEND_DIR = Path(__file__).resolve().parent
+TESTS_DIR = Path(__file__).resolve().parent
+BACKEND_DIR = TESTS_DIR.parent
 OUTPUT_DIR = BACKEND_DIR.parent / "output"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
@@ -61,7 +62,7 @@ def isolated_client(monkeypatch):
 
 def test_skill4_json_has_seven_objectives_no_quizzes_and_no_duplicates(skill4_data):
     assert len(skill4_data["objectives"]) == 7
-    assert skill4_data.get("quiz") is None
+    assert (skill4_data.get("quiz") or {}).get("item_id") == "quiz_04_final"
 
     seen_ids = set()
     grounding_count = 0
@@ -125,6 +126,7 @@ def test_skill4_optional_grounding_persists_without_completing_objective(isolate
             "item_id": "grounding_04_01",
             "item_type": "activity",
             "source": "skills_page",
+            "reflection_text": "I paused, noticed my shoulders relaxing, and felt calmer.",
         },
         headers=headers,
     )

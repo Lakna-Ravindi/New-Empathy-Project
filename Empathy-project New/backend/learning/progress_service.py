@@ -1,10 +1,16 @@
 """Calculate learning progress from the assigned curriculum structure."""
 
+import copy
+import hashlib
 import json
 from pathlib import Path
 
 from learning.chatbot_practice import CHATBOT_PRACTICES
 from knowledge.objective_mapper import CANONICAL_OBJECTIVE_IDS
+
+
+class CompletionEvidenceError(ValueError):
+    """Raised when a curriculum item has no valid server-verifiable evidence."""
 
 
 def activity_metadata(activity):
@@ -23,6 +29,635 @@ class ProgressService:
     DEFAULT_QUIZ_PASSING_SCORE = 80
     SKILL_QUIZ_PROGRESS_WEIGHT = 10.0
     ACTIVITY_ELIGIBILITY_PERCENT = 50
+    COMPLETION_EVIDENCE_VERSION = 1
+
+    @classmethod
+    def completion_evidence_policy(cls, item):
+        """Resolve the evidence policy from canonical curriculum metadata."""
+        if not isinstance(item, dict):
+            return "unsupported"
+        item_type = str(item.get("type") or item.get("item_type") or "").strip().lower()
+        interaction_type = str(item.get("interaction_type") or "").strip().lower()
+        renderer_type = str(item.get("renderer_type") or "").strip().lower()
+        mode = str(item.get("activity_mode") or "").strip().lower()
+
+        if (
+            item_type == "reflection"
+            or interaction_type in {"reflective", "combined"}
+            or renderer_type == "reflection_text"
+        ):
+            return "reflection_receipt"
+        if item_type in {"quiz", "assessment"}:
+            return "quiz_answers"
+        if item_type == "video":
+            return "video_check"
+        if item_type in {"text", "content", "learning_content"}:
+            check = item.get("completion_check")
+            has_questions = bool(
+                (isinstance(check, dict) and isinstance(check.get("questions"), list) and check.get("questions"))
+                or (isinstance(item.get("questions"), list) and item.get("questions"))
+            )
+            return "content_check" if has_questions else "unsupported"
+        if item_type not in {"activity", "practice"}:
+            return "unsupported"
+
+        if mode in {"scenario_choice", "multiple_choice"}:
+            return "multiple_choice"
+        if mode in {
+            "multi_bucket_drag_drop",
+            "matching",
+            "sequence_ordering",
+            "sensation_drag_drop",
+        }:
+            return "drag_drop"
+        if mode in {
+            "body_map_sensation",
+            "guided_practice_steps",
+            "structured_prompts",
+            "interactive_dialogue",
+            "strategy_selection",
+            "interdependence_meal",
+            "naikan_practice",
+        }:
+            return "interactive"
+
+        if isinstance(item.get("scenarios"), list) or (
+            isinstance(item.get("options"), list) and item.get("best_answer") is not None
+        ):
+            return "multiple_choice"
+        questions = item.get("questions")
+        if (
+            isinstance(questions, list)
+            and questions
+            and all(
+                isinstance(question, dict)
+                and isinstance(question.get("options"), list)
+                and any(
+                    question.get(key) is not None
+                    for key in (
+                        "answer",
+                        "correct_answer",
+                        "correctAnswer",
+                        "correct_option",
+                        "best_answer",
+                        "bestAnswer",
+                    )
+                )
+                for question in questions
+            )
+        ):
+            return "multiple_choice"
+        if (
+            isinstance(item.get("buckets"), list)
+            or isinstance(item.get("pairs"), list)
+            or isinstance(item.get("correct_order"), list)
+            or any(
+                isinstance(statement, dict)
+                and any(
+                    statement.get(key) is not None
+                    for key in (
+                        "correct_meaning",
+                        "correct_purpose",
+                        "correct_type",
+                        "correct_component",
+                    )
+                )
+                for statement in item.get("statements", [])
+            )
+        ):
+            return "drag_drop"
+        if (
+            isinstance(item.get("steps"), list)
+            or isinstance(item.get("prompts"), list)
+            or isinstance(item.get("strategies"), list)
+        ):
+            return "interactive"
+        return "unsupported"
+
+    @classmethod
+    def decorate_completion_policies(cls, document):
+        """Return curriculum data with the server-derived evidence policy per item."""
+        result = copy.deepcopy(document)
+
+        def decorate_items(items):
+            for item in (items if isinstance(items, list) else []):
+                if isinstance(item, dict):
+                    item["completion_policy"] = cls.completion_evidence_policy(item)
+                    item["completion_evidence_version"] = cls.COMPLETION_EVIDENCE_VERSION
+
+        if not isinstance(result, dict):
+            return result
+        chapters = result.get("chapters")
+        if isinstance(chapters, list):
+            for chapter in chapters:
+                if not isinstance(chapter, dict):
+                    continue
+                decorate_items([chapter.get("quiz"), chapter.get("final_quiz")])
+                for objective in chapter.get("objectives", []):
+                    if isinstance(objective, dict):
+                        decorate_items(objective.get("items"))
+            return result
+
+        for objective in result.get("objectives", []):
+            if not isinstance(objective, dict):
+                continue
+            items = objective.get("items")
+            if isinstance(items, list) and items:
+                decorate_items(items)
+            else:
+                for key in ("learning_content", "activities", "videos"):
+                    decorate_items(objective.get(key))
+                decorate_items([objective.get("quiz"), objective.get("reflection")])
+        decorate_items([result.get("quiz"), result.get("final_quiz")])
+        return result
+
+    @classmethod
+    def validate_completion_evidence(
+        cls,
+        item,
+        evidence,
+        *,
+        student_id=None,
+        skill_id=None,
+        objective_id=None,
+        item_id=None,
+        learning_store=None,
+    ):
+        """Validate a versioned evidence envelope against one assigned item."""
+        policy = cls.completion_evidence_policy(item)
+        if policy == "unsupported":
+            raise CompletionEvidenceError(
+                "This curriculum item has no supported completion evidence policy."
+            )
+        if not isinstance(evidence, dict):
+            raise CompletionEvidenceError("Completion evidence is required.")
+        version = evidence.get("version")
+        if (
+            isinstance(version, bool)
+            or not isinstance(version, int)
+            or version != cls.COMPLETION_EVIDENCE_VERSION
+        ):
+            raise CompletionEvidenceError("Unsupported completion evidence version.")
+        if evidence.get("kind") != policy:
+            raise CompletionEvidenceError(
+                f"Expected completion evidence kind '{policy}'."
+            )
+        payload = evidence.get("payload")
+        if not isinstance(payload, dict):
+            raise CompletionEvidenceError("Completion evidence payload must be an object.")
+
+        if policy == "reflection_receipt":
+            reflection_text = payload.get("reflection_text")
+            receipt_id = payload.get("assessment_interaction_id")
+            if (
+                not isinstance(reflection_text, str)
+                or not reflection_text.strip()
+                or not isinstance(receipt_id, str)
+                or not receipt_id.strip()
+                or learning_store is None
+            ):
+                raise CompletionEvidenceError(
+                    "Reflection completion requires a verified assessment receipt."
+                )
+            receipt = learning_store.get_interaction(student_id, receipt_id.strip())
+            result = receipt.get("assessment_result") if isinstance(receipt, dict) else None
+            metadata = result.get("metadata") if isinstance(result, dict) else None
+            fingerprint = hashlib.sha256(
+                " ".join(reflection_text.casefold().split()).encode("utf-8")
+            ).hexdigest()
+            if not (
+                isinstance(result, dict)
+                and result.get("verified") is True
+                and result.get("outcome") == "reflective_acknowledged"
+                and result.get("objective_completed") is False
+                and result.get("objective_completion_eligible") is False
+                and result.get("item_id") == item_id
+                and result.get("objective_id") == objective_id
+                and isinstance(metadata, dict)
+                and metadata.get("submission_type") == "reflection"
+                and metadata.get("skill_id") == skill_id
+                and metadata.get("answer_fingerprint") == fingerprint
+            ):
+                raise CompletionEvidenceError(
+                    "The reflection receipt does not match this student response and curriculum item."
+                )
+            return {
+                "version": cls.COMPLETION_EVIDENCE_VERSION,
+                "kind": policy,
+                "verified": True,
+            }
+
+        if policy in {"quiz_answers", "multiple_choice", "video_check", "content_check"}:
+            questions = cls._completion_questions(item, policy)
+            correct, total, score = cls._grade_completion_answers(
+                questions,
+                payload.get("answers"),
+            )
+            threshold = item.get(
+                "passing_score",
+                100 if policy == "multiple_choice" else cls.DEFAULT_QUIZ_PASSING_SCORE,
+            )
+            if (
+                isinstance(threshold, bool)
+                or not isinstance(threshold, (int, float))
+                or not 0 <= threshold <= 100
+            ):
+                raise CompletionEvidenceError(
+                    "The curriculum item has an invalid completion threshold."
+                )
+            passed = score >= threshold
+            if policy != "quiz_answers" and not passed:
+                raise CompletionEvidenceError(
+                    "Submitted answers do not meet the curriculum completion threshold."
+                )
+            return {
+                "version": cls.COMPLETION_EVIDENCE_VERSION,
+                "kind": policy,
+                "verified": True,
+                "correct": correct,
+                "total": total,
+                "score": score,
+                "passed": passed,
+            }
+
+        if policy == "drag_drop":
+            return cls._validate_drag_drop_evidence(item, payload)
+        if policy == "interactive":
+            return cls._validate_interactive_evidence(item, payload)
+        raise CompletionEvidenceError("Unsupported completion evidence policy.")
+
+    @staticmethod
+    def _completion_questions(item, policy):
+        if policy in {"video_check", "content_check"}:
+            check = item.get("completion_check")
+            questions = check.get("questions") if isinstance(check, dict) else None
+            if questions is None:
+                questions = item.get("questions")
+        elif policy == "multiple_choice":
+            questions = item.get("scenarios")
+            if not isinstance(questions, list):
+                questions = item.get("questions")
+            if not isinstance(questions, list):
+                questions = [item]
+        else:
+            questions = item.get("questions")
+
+        if not isinstance(questions, list) or not questions:
+            raise CompletionEvidenceError(
+                "This item has no server-authored completion questions."
+            )
+        return questions
+
+    @classmethod
+    def _grade_completion_answers(cls, questions, answers):
+        if not isinstance(answers, (dict, list)):
+            raise CompletionEvidenceError("Answers are required for server-side validation.")
+
+        correct_count = 0
+        for index, question in enumerate(questions):
+            if not isinstance(question, dict):
+                raise CompletionEvidenceError("Curriculum question data is invalid.")
+            expected = next(
+                (
+                    question.get(key)
+                    for key in (
+                        "answer",
+                        "correct_answer",
+                        "correctAnswer",
+                        "correct_option",
+                        "best_answer",
+                        "bestAnswer",
+                    )
+                    if question.get(key) is not None
+                ),
+                None,
+            )
+            if expected is None:
+                raise CompletionEvidenceError(
+                    "A curriculum question is missing its server-side answer key."
+                )
+
+            question_id = (
+                question.get("question_id")
+                or question.get("id")
+                or str(index)
+            )
+            if isinstance(answers, dict):
+                if question_id in answers:
+                    submitted = answers[question_id]
+                elif str(index) in answers:
+                    submitted = answers[str(index)]
+                elif index in answers:
+                    submitted = answers[index]
+                else:
+                    raise CompletionEvidenceError(
+                        "An answer is required for every curriculum question."
+                    )
+            elif index < len(answers):
+                submitted = answers[index]
+            else:
+                raise CompletionEvidenceError(
+                    "An answer is required for every curriculum question."
+                )
+
+            options = question.get("options")
+            expected_option_values = []
+            if isinstance(options, list) and options:
+                option_attributes = []
+                option_values = set()
+                for option in options:
+                    values = (
+                        [
+                            option.get(key)
+                            for key in ("id", "key", "label", "text", "value")
+                            if option.get(key) is not None
+                        ]
+                        if isinstance(option, dict)
+                        else [option]
+                    )
+                    normalized_values = {str(value).strip() for value in values}
+                    option_attributes.append(normalized_values)
+                    option_values.update(normalized_values)
+                expected_matches = [
+                    values
+                    for values in option_attributes
+                    if str(expected).strip() in values
+                ]
+                if len(expected_matches) == 1:
+                    expected_option_values = expected_matches[0]
+                if str(submitted) not in option_values:
+                    raise CompletionEvidenceError(
+                        "An answer is not one of the curriculum options."
+                    )
+
+            if isinstance(submitted, str) and isinstance(expected, str):
+                matches = submitted.strip() == expected.strip()
+            else:
+                matches = submitted == expected
+            if expected_option_values and str(submitted).strip() in expected_option_values:
+                correct_count += 1
+            elif matches:
+                correct_count += 1
+
+        total = len(questions)
+        return correct_count, total, round(correct_count * 100 / total) if total else 0
+
+    @classmethod
+    def _validate_drag_drop_evidence(cls, item, payload):
+        mode = str(item.get("activity_mode") or "").strip().lower()
+        if mode == "sequence_ordering" or isinstance(item.get("correct_order"), list):
+            expected_order = item.get("correct_order")
+            submitted_order = payload.get("order")
+            if (
+                not isinstance(expected_order, list)
+                or not expected_order
+                or not isinstance(submitted_order, list)
+                or submitted_order != expected_order
+            ):
+                raise CompletionEvidenceError(
+                    "The submitted sequence does not match the curriculum order."
+                )
+            return {"version": 1, "kind": "drag_drop", "verified": True}
+
+        pairs = item.get("pairs")
+        if not isinstance(pairs, list) or not pairs:
+            statements = item.get("statements")
+            if isinstance(statements, list) and statements and all(
+                isinstance(statement, dict)
+                and (
+                    statement.get("correct_meaning") is not None
+                    or statement.get("correct_purpose") is not None
+                )
+                for statement in statements
+            ):
+                pairs = [
+                    {
+                        "pair_id": statement.get("id") or str(index),
+                        "correct_meaning": (
+                            statement.get("correct_meaning")
+                            or statement.get("correct_purpose")
+                        ),
+                    }
+                    for index, statement in enumerate(statements)
+                ]
+        if isinstance(pairs, list) and pairs:
+            matches = payload.get("matches")
+            if not isinstance(matches, dict) or len(matches) != len(pairs):
+                raise CompletionEvidenceError("Every matching pair must be submitted.")
+            for index, pair in enumerate(pairs):
+                pair_id = str(pair.get("pair_id") or index)
+                submitted = matches.get(pair_id)
+                if submitted != pair.get("correct_meaning"):
+                    raise CompletionEvidenceError(
+                        "The submitted matches do not match the curriculum answer key."
+                    )
+            return {"version": 1, "kind": "drag_drop", "verified": True}
+
+        items = item.get("items")
+        buckets = item.get("buckets")
+        if not isinstance(items, list) or not items:
+            statements = item.get("statements")
+            if isinstance(statements, list) and statements:
+                category_field = next(
+                    (
+                        field
+                        for field in ("correct_type", "correct_component")
+                        if all(
+                            isinstance(statement, dict)
+                            and statement.get(field) is not None
+                            for statement in statements
+                        )
+                    ),
+                    None,
+                )
+                if category_field:
+                    items = [
+                        {
+                            "id": statement.get("id") or f"stmt-{index}",
+                            "correct_bucket": statement[category_field],
+                        }
+                        for index, statement in enumerate(statements)
+                    ]
+                    buckets = item.get("options") or item.get("components")
+        if isinstance(items, list) and items and isinstance(buckets, list) and buckets:
+            placements = payload.get("placements")
+            expected_ids = {
+                str(entry.get("id"))
+                for entry in items
+                if isinstance(entry, dict) and entry.get("id") is not None
+            }
+            if (
+                not isinstance(placements, dict)
+                or set(map(str, placements.keys())) != expected_ids
+                or not expected_ids
+            ):
+                raise CompletionEvidenceError(
+                    "A placement is required for every curriculum item."
+                )
+            allowed_buckets = set(map(str, buckets))
+            for entry in items:
+                item_id = str(entry["id"])
+                bucket = placements.get(item_id)
+                if bucket not in allowed_buckets:
+                    raise CompletionEvidenceError(
+                        "A placement target is not one of the curriculum buckets."
+                    )
+                if not item.get("self_categorize"):
+                    accepted = entry.get("accepted_buckets")
+                    if accepted is None:
+                        accepted = [entry.get("correct_bucket")]
+                    accepted = {value for value in accepted if value is not None}
+                    if not accepted:
+                        raise CompletionEvidenceError(
+                            "A drag-and-drop item is missing its server-side answer key."
+                        )
+                    if bucket not in accepted:
+                        raise CompletionEvidenceError(
+                            "The submitted placement does not match the curriculum answer key."
+                        )
+            return {"version": 1, "kind": "drag_drop", "verified": True}
+
+        if mode == "sensation_drag_drop":
+            sensations = item.get("sensations")
+            categories = item.get("categories") or [
+                "Pleasant", "Neutral", "Unpleasant"
+            ]
+            placements = payload.get("placements")
+            if (
+                not isinstance(sensations, list)
+                or not sensations
+                or not isinstance(placements, dict)
+                or set(map(str, placements.keys())) != set(map(str, sensations))
+                or any(value not in categories for value in placements.values())
+            ):
+                raise CompletionEvidenceError(
+                    "Every sensation must be assigned to an allowed category."
+                )
+            return {"version": 1, "kind": "drag_drop", "verified": True}
+
+        raise CompletionEvidenceError(
+            "This drag-and-drop item has no supported canonical response schema."
+        )
+
+    @classmethod
+    def _validate_interactive_evidence(cls, item, payload):
+        mode = str(item.get("activity_mode") or "").strip().lower()
+        if mode == "body_map_sensation":
+            body_parts = payload.get("body_parts")
+            sensations = payload.get("sensations")
+            if (
+                not isinstance(body_parts, list)
+                or not body_parts
+                or not set(body_parts).issubset(set(item.get("body_parts") or []))
+                or not isinstance(sensations, list)
+                or not sensations
+                or not set(sensations).issubset(set(item.get("sensations") or []))
+            ):
+                raise CompletionEvidenceError(
+                    "Body-map evidence must contain allowed body areas and sensations."
+                )
+            return {"version": 1, "kind": "interactive", "verified": True}
+
+        if mode in {"strategy_selection", "interdependence_meal"} or (
+            mode != "interdependence_meal"
+            and isinstance(item.get("strategies"), list)
+            and item.get("strategies")
+        ):
+            is_strategy_selection = mode == "strategy_selection" or (
+                mode != "interdependence_meal"
+                and isinstance(item.get("strategies"), list)
+                and bool(item.get("strategies"))
+            )
+            field = "selected_strategies" if is_strategy_selection else "roles"
+            submitted = payload.get(field)
+            if not isinstance(submitted, list) or not submitted:
+                raise CompletionEvidenceError(
+                    "A completed interactive response is required."
+                )
+            if is_strategy_selection:
+                allowed = {
+                    str(entry.get("id"))
+                    for entry in item.get("strategies", [])
+                    if isinstance(entry, dict) and entry.get("id") is not None
+                }
+                if not allowed or not set(map(str, submitted)).issubset(allowed):
+                    raise CompletionEvidenceError(
+                        "A selected strategy is not assigned to this activity."
+                    )
+            elif any(
+                not isinstance(entry, dict)
+                or not isinstance(entry.get("role"), str)
+                or not entry["role"].strip()
+                for entry in submitted
+            ):
+                raise CompletionEvidenceError("Each submitted role must contain text.")
+            return {"version": 1, "kind": "interactive", "verified": True}
+
+        if mode == "interactive_dialogue":
+            rows = item.get("breakdown_rows")
+            selections = payload.get("selections")
+            if not isinstance(rows, list) or not rows or not isinstance(selections, dict):
+                raise CompletionEvidenceError(
+                    "A response is required for every dialogue moment."
+                )
+            expected = {
+                str(row.get("id") or f"moment-{index}"): row.get("component")
+                for index, row in enumerate(rows)
+                if isinstance(row, dict) and row.get("component") is not None
+            }
+            if (
+                not expected
+                or set(map(str, selections.keys())) != set(expected)
+                or any(selections.get(key) != value for key, value in expected.items())
+            ):
+                raise CompletionEvidenceError(
+                    "The submitted dialogue identifications do not match the curriculum answer key."
+                )
+            return {"version": 1, "kind": "interactive", "verified": True}
+
+        steps = item.get("steps") or []
+        prompts = item.get("prompts") or []
+        responses = payload.get("responses")
+        if prompts:
+            if not isinstance(responses, (dict, list)):
+                raise CompletionEvidenceError("Responses are required for this activity.")
+            required_prompt_indexes = [
+                index
+                for index, prompt in enumerate(prompts)
+                if not (
+                    isinstance(prompt, dict)
+                    and (prompt.get("optional") is True or prompt.get("required") is False)
+                )
+            ]
+            for index in required_prompt_indexes:
+                response = (
+                    responses.get(str(index), responses.get(index))
+                    if isinstance(responses, dict)
+                    else responses[index] if index < len(responses) else None
+                )
+                if not isinstance(response, str) or not response.strip():
+                    raise CompletionEvidenceError(
+                        "A response is required for every required activity prompt."
+                    )
+        elif mode == "naikan_practice":
+            answers = payload.get("answers")
+            if not isinstance(answers, dict) or not any(
+                isinstance(value, str) and value.strip()
+                for value in answers.values()
+            ):
+                raise CompletionEvidenceError(
+                    "At least one Naikan response is required."
+                )
+        elif steps:
+            raise CompletionEvidenceError(
+                "This activity needs a submitted response, not only checked steps."
+            )
+        else:
+            raise CompletionEvidenceError(
+                "This interactive activity has no supported canonical response schema."
+            )
+
+        return {"version": 1, "kind": "interactive", "verified": True}
 
     def __init__(self, structure_path=None, structure=None):
         if structure is not None:
@@ -251,6 +886,14 @@ class ProgressService:
                 if required_ids and item_id not in required_ids:
                     continue
                 item_type = str(item.get("type") or "").lower()
+                if objective_id.startswith("obj_04_") and item_type in {"text", "content", "learning_content"}:
+                    check = item.get("completion_check")
+                    has_questions = bool(
+                        (isinstance(check, dict) and isinstance(check.get("questions"), list) and check.get("questions"))
+                        or (isinstance(item.get("questions"), list) and item.get("questions"))
+                    )
+                    if not has_questions:
+                        continue
                 if item_type in {"activity", "practice", "video", "text", "reflection"}:
                     activity_item_ids.append(item_id)
             return {

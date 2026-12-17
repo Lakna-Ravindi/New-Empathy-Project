@@ -1,4 +1,5 @@
 # backend/server.py
+import hashlib
 import json
 import logging
 import os
@@ -32,15 +33,17 @@ from auth import (
 from rate_limiter import rate_limit
 from learning.pedagogical_controller import answer_student_question, belongs_to_skill, answer_student_question as _default_answer_student_question
 from learning.interaction_store import LearningStore
-from learning.progress_service import ProgressService
+from learning.progress_service import CompletionEvidenceError, ProgressService
 from learning.response_sanitizer import sanitize_student_payload
 from learning.learning_recommendation_service import LearningRecommendationService
 from agents import (
     AgentExecutionError,
+    AssessmentInput,
     EmpathyOrchestrator,
     GeneralEmpathyAgent,
     GeneralEmpathyInput,
 )
+from agents.tools.registry import ToolError
 from registration_assessment import (
     RegistrationAssessmentStore,
     score_pre_skill,
@@ -545,7 +548,9 @@ def get_content_skill(skill_id):
     )
     if skill is None:
         return jsonify({"error": "Skill was not found."}), 404
-    return jsonify(sanitize_student_payload(skill)), 200
+    return jsonify(sanitize_student_payload(
+        progress_service.decorate_completion_policies(skill)
+    )), 200
 
 
 PDF_DOCUMENT_PATH = BASE_DIR / "data" / "New SEEK_Learning.pdf"
@@ -1820,6 +1825,62 @@ def _extract_activity_reflection_text(body):
     return "\n".join(texts).strip()
 
 
+def _extract_completion_text_for_safety(body):
+    texts = [_extract_activity_reflection_text(body)]
+    evidence = body.get("completion_evidence") if isinstance(body, dict) else None
+    payload = evidence.get("payload") if isinstance(evidence, dict) else None
+
+    def collect(value):
+        if isinstance(value, str) and value.strip():
+            texts.append(value.strip())
+        elif isinstance(value, dict):
+            for entry in value.values():
+                collect(entry)
+        elif isinstance(value, list):
+            for entry in value:
+                collect(entry)
+
+    collect(payload)
+    return "\n".join(dict.fromkeys(text for text in texts if text)).strip()
+
+
+def _reflection_answer_fingerprint(answer):
+    normalized = " ".join(str(answer or "").casefold().split())
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def _is_reflective_activity(item):
+    if not isinstance(item, dict):
+        return False
+    item_type = str(item.get("type") or "").strip().lower()
+    interaction_type = str(item.get("interaction_type") or "").strip().lower()
+    renderer_type = str(item.get("renderer_type") or "").strip().lower()
+    return (
+        item_type == "reflection"
+        or interaction_type in {"reflective", "combined"}
+        or renderer_type == "reflection_text"
+    )
+
+
+def _verified_reflection_result(assessment_result, skill_id, objective_id, item_id, reflection_text):
+    if not isinstance(assessment_result, dict):
+        return False
+    metadata = assessment_result.get("metadata")
+    return (
+        assessment_result.get("verified") is True
+        and assessment_result.get("outcome") == "reflective_acknowledged"
+        and assessment_result.get("objective_completed") is False
+        and assessment_result.get("objective_completion_eligible") is False
+        and assessment_result.get("item_id") == item_id
+        and assessment_result.get("objective_id") == objective_id
+        and isinstance(metadata, dict)
+        and metadata.get("submission_type") == "reflection"
+        and metadata.get("skill_id") == skill_id
+        and metadata.get("answer_fingerprint")
+        == _reflection_answer_fingerprint(reflection_text)
+    )
+
+
 @app.post("/api/progress/item-complete")
 @require_auth
 def complete_learning_item():
@@ -1847,16 +1908,30 @@ def complete_learning_item():
     source = str(body.get("source") or "skills_page").strip().lower()
     requested_item_type = str(body.get("item_type") or "").strip().lower()
     app.logger.info(
-        "progress item-complete request student_id=%s body=%s parsed_skill_id=%s parsed_item_id=%s item_type=%s source=%s",
+        "progress item-complete request student_id=%s skill_id=%s item_id=%s item_type=%s source=%s has_completion_evidence=%s",
         g.student_id,
-        body,
         skill_id,
         item_id,
         body.get("item_type"),
         source,
+        isinstance(body.get("completion_evidence"), dict),
     )
-    if source not in {"skills_page", "chatbot"}:
-        return jsonify({"error": "source must be skills_page or chatbot."}), 400
+    if source not in {"skills_page", "chatbot", "activity_preview"}:
+        return jsonify({
+            "error": "source must be skills_page, chatbot, or activity_preview.",
+            "completed": False,
+        }), 400
+    requested_student_id = body.get("student_id")
+    if requested_student_id is not None and str(requested_student_id) != g.student_id:
+        return jsonify({
+            "error": "student_id does not match the authenticated student.",
+            "completed": False,
+        }), 403
+    if source == "activity_preview" and (not skill_id or not item_id):
+        return jsonify({
+            "error": "activity_preview completion requires assigned skill_id and item_id values.",
+            "completed": False,
+        }), 400
 
     if not skill_id and item_id:
         matching_chapters = [
@@ -1918,6 +1993,7 @@ def complete_learning_item():
             "error": "A valid assigned skill_id and item_id are required.",
             "received_skill_id": skill_id,
             "received_item_id": item_id,
+            "completed": False,
         }), 400
 
     requested_objective_id = body.get("objective_id")
@@ -1927,6 +2003,7 @@ def complete_learning_item():
     ):
         return jsonify({
             "error": "objective_id does not match the assigned curriculum item.",
+            "completed": False,
         }), 400
 
     assigned_item_type = str(assigned_item.get("type") or "").lower()
@@ -1943,46 +2020,265 @@ def complete_learning_item():
             "error": "item_type does not match the assigned curriculum item.",
             "received_item_type": requested_item_type,
             "assigned_item_type": assigned_item_type,
+            "completed": False,
         }), 400
 
     is_quiz = assigned_item_type == "quiz"
+    evidence_policy = ProgressService.completion_evidence_policy(assigned_item)
     quiz_correct = None
     quiz_total = None
+    quiz_score = None
+    completion_evidence = body.get("completion_evidence")
+    raw_answers = None
     if is_quiz:
-        questions = assigned_item.get("questions") or []
-        if not questions:
-            return jsonify({
-                "error": "This quiz does not contain any questions and cannot be graded.",
-                "completed": False,
-            }), 422
-        raw_answers = body.get("answers")
+        if isinstance(completion_evidence, dict):
+            evidence_payload = completion_evidence.get("payload")
+            if not isinstance(evidence_payload, dict):
+                evidence_payload = {}
+            raw_answers = evidence_payload.get("answers")
+        else:
+            raw_answers = body.get("answers")
+            if raw_answers is None:
+                raw_answers = body.get("quiz_answers")
         if raw_answers is None:
-            raw_answers = body.get("quiz_answers")
-        if not isinstance(raw_answers, (dict, list)):
             return jsonify({
                 "error": "Quiz answers are required for server-side grading.",
                 "completed": False,
             }), 422
-        quiz_correct, quiz_total, quiz_score = _grade_quiz_answers(questions, raw_answers)
-    elif quiz_score is not None:
-        if isinstance(quiz_score, bool) or not isinstance(quiz_score, (int, float)):
-            return jsonify({"error": "quiz_score must be a number."}), 400
-        if quiz_score < 0 or quiz_score > 100:
-            return jsonify({"error": "quiz_score must be between 0 and 100."}), 400
+    elif body.get("quiz_score") is not None:
+        return jsonify({
+            "error": "Client-supplied scores cannot verify item completion.",
+            "completed": False,
+        }), 422
 
-    # Enforce authoritative SafetyGate on free-text activity reflections before any completion mutation.
+    # Check restrictions before any assessment or progress mutation, including non-text activities.
     reflection_text = _extract_activity_reflection_text(body)
-    if reflection_text:
-        gate_payload, gate_status = _safety_gate().check_message(
-            g.student_id,
-            reflection_text,
-            request_id=_extract_request_id(body),
-            endpoint="/api/progress/item-complete",
-        )
-        if gate_payload is not None:
-            gate_response = dict(gate_payload)
-            gate_response["completed"] = False
-            return jsonify(gate_response), gate_status
+    gate_payload, gate_status = _safety_gate().check_message(
+        g.student_id,
+        _extract_completion_text_for_safety(body),
+        request_id=_extract_request_id(body),
+        endpoint="/api/progress/item-complete",
+    )
+    if gate_payload is not None:
+        gate_response = dict(gate_payload)
+        gate_response["completed"] = False
+        return jsonify(gate_response), gate_status
+
+    requires_reflection_assessment = bool(reflection_text) or _is_reflective_activity(assigned_item)
+    if not requires_reflection_assessment and not is_quiz:
+        try:
+            current_progress = learning_store.get_progress(g.student_id, skill_id)
+        except PyMongoError:
+            return jsonify({
+                "error": "Could not load student progress.",
+                "completed": False,
+            }), 503
+        if item_id in current_progress.get("completed_item_ids", []):
+            return jsonify({
+                **current_progress,
+                "completed": True,
+                "already_completed": True,
+            }), 200
+
+    assessment_result = None
+    assessment_interaction_id = None
+    if requires_reflection_assessment:
+        if not reflection_text:
+            return jsonify({
+                "error": "A reflection response is required before completing this activity.",
+                "assessment_status": "assessment_not_verified",
+                "completed": False,
+            }), 422
+
+        supplied_receipt_id = body.get("assessment_interaction_id")
+        if source == "chatbot" and (
+            not isinstance(supplied_receipt_id, str)
+            or not supplied_receipt_id.strip()
+        ):
+            return jsonify({
+                "error": "A verified reflection assessment is required before completing this activity.",
+                "assessment_status": "assessment_not_verified",
+                "completed": False,
+            }), 422
+
+        try:
+            if isinstance(supplied_receipt_id, str) and supplied_receipt_id.strip():
+                assessment_interaction_id = supplied_receipt_id.strip()
+                assessment_interaction = learning_store.get_interaction(
+                    g.student_id,
+                    assessment_interaction_id,
+                )
+            elif source != "chatbot":
+                fingerprint = _reflection_answer_fingerprint(reflection_text)
+                assessment_interaction = learning_store.get_reflection_assessment_receipt(
+                    g.student_id,
+                    skill_id,
+                    (assigned_objective or {}).get("objective_id"),
+                    item_id,
+                    fingerprint,
+                )
+                if isinstance(assessment_interaction, dict):
+                    assessment_interaction_id = str(assessment_interaction.get("_id") or "")
+            else:
+                assessment_interaction = None
+        except PyMongoError as err:
+            app.logger.error("Could not load reflection assessment receipt: %s", err)
+            return jsonify({
+                "error": "Could not verify the reflection assessment. Please retry.",
+                "completed": False,
+            }), 503
+
+        if assessment_interaction is not None:
+            assessment_result = assessment_interaction.get("assessment_result")
+            if not _verified_reflection_result(
+                assessment_result,
+                skill_id,
+                (assigned_objective or {}).get("objective_id"),
+                item_id,
+                reflection_text,
+            ):
+                return jsonify({
+                    "error": "The reflection assessment does not match this activity or response.",
+                    "assessment_status": "assessment_not_verified",
+                    "completed": False,
+                }), 422
+            assessment_interaction_id = assessment_interaction_id or str(
+                assessment_interaction.get("_id") or ""
+            )
+        elif source == "chatbot":
+            return jsonify({
+                "error": "The reflection assessment could not be found.",
+                "assessment_status": "assessment_not_verified",
+                "completed": False,
+            }), 422
+        else:
+            try:
+                assessment_output = orchestrator.assessment_agent.execute(
+                    AssessmentInput(
+                        student_id=g.student_id,
+                        authenticated_student_id=g.student_id,
+                        submission_type="reflection",
+                        student_answer=reflection_text,
+                        objective_id=(assigned_objective or {}).get("objective_id", ""),
+                        skill_id=skill_id,
+                        item_id=item_id,
+                        item_type=assigned_item_type,
+                        question=(
+                            assigned_item.get("question")
+                            or assigned_item.get("prompt")
+                            or assigned_item.get("content")
+                            or assigned_item.get("title")
+                            or ""
+                        ),
+                        commit_progress=False,
+                    )
+                )
+                assessment_result = assessment_output.to_dict()
+            except (AgentExecutionError, ToolError) as err:
+                app.logger.error("Reflection assessment failed for item %s: %s", item_id, err)
+                return jsonify({
+                    "error": "The reflection could not be assessed. Please retry.",
+                    "assessment_status": "assessment_unavailable",
+                    "completed": False,
+                }), 503
+
+            assessment_metadata = dict(assessment_result.get("metadata") or {})
+            assessment_metadata.update({
+                "submission_type": "reflection",
+                "skill_id": skill_id,
+                "answer_fingerprint": _reflection_answer_fingerprint(reflection_text),
+            })
+            assessment_result.update({
+                "item_id": item_id,
+                "objective_id": (assigned_objective or {}).get("objective_id"),
+                "objective_completed": False,
+                "objective_completion_eligible": False,
+                "metadata": assessment_metadata,
+            })
+            if not _verified_reflection_result(
+                assessment_result,
+                skill_id,
+                (assigned_objective or {}).get("objective_id"),
+                item_id,
+                reflection_text,
+            ):
+                return jsonify({
+                    "error": assessment_result.get("feedback")
+                    or "The reflection was not accepted. Please revise it and try again.",
+                    "assessment_status": "assessment_rejected",
+                    "assessment": assessment_result,
+                    "completed": False,
+                }), 422
+
+            try:
+                assessment_interaction_id = learning_store.save_reflection_assessment_receipt(
+                    student_id=g.student_id,
+                    skill_id=skill_id,
+                    objective_id=(assigned_objective or {}).get("objective_id"),
+                    item_id=item_id,
+                    answer=reflection_text,
+                    answer_fingerprint=_reflection_answer_fingerprint(reflection_text),
+                    assessment_result=assessment_result,
+                    source=source,
+                )
+            except PyMongoError as err:
+                app.logger.error("Could not persist verified reflection assessment: %s", err)
+                return jsonify({
+                    "error": "The verified reflection could not be saved. Please retry.",
+                    "assessment_status": "assessment_persistence_failed",
+                    "assessment": assessment_result,
+                    "completed": False,
+                }), 503
+
+    completion_evidence_summary = None
+    if evidence_policy != "reflection_receipt":
+        if is_quiz and not isinstance(completion_evidence, dict):
+            completion_evidence = {
+                "version": ProgressService.COMPLETION_EVIDENCE_VERSION,
+                "kind": "quiz_answers",
+                "payload": {"answers": raw_answers},
+            }
+        try:
+            completion_evidence_summary = ProgressService.validate_completion_evidence(
+                assigned_item,
+                completion_evidence,
+            )
+        except CompletionEvidenceError as err:
+            return jsonify({
+                "error": str(err),
+                "error_code": "completion_evidence_invalid",
+                "completed": False,
+            }), 422
+
+        if is_quiz:
+            quiz_correct = completion_evidence_summary["correct"]
+            quiz_total = completion_evidence_summary["total"]
+            quiz_score = completion_evidence_summary["score"]
+    else:
+        completion_evidence = {
+            "version": ProgressService.COMPLETION_EVIDENCE_VERSION,
+            "kind": "reflection_receipt",
+            "payload": {
+                "assessment_interaction_id": assessment_interaction_id,
+                "reflection_text": reflection_text,
+            },
+        }
+        try:
+            completion_evidence_summary = ProgressService.validate_completion_evidence(
+                assigned_item,
+                completion_evidence,
+                student_id=g.student_id,
+                skill_id=skill_id,
+                objective_id=(assigned_objective or {}).get("objective_id"),
+                item_id=item_id,
+                learning_store=learning_store,
+            )
+        except CompletionEvidenceError as err:
+            return jsonify({
+                "error": str(err),
+                "assessment_status": "assessment_not_verified",
+                "completed": False,
+            }), 422
 
     try:
         objective_id = (assigned_objective or {}).get("objective_id")
@@ -2060,6 +2356,7 @@ def complete_learning_item():
                 quiz_score=quiz_score,
                 source=source,
                 reflection_text=reflection_text or None,
+                completion_evidence=completion_evidence_summary,
             )
             attempt_passed = True if is_quiz else None
 
@@ -2121,6 +2418,12 @@ def complete_learning_item():
             ]
         return jsonify({
             **progress,
+            "completed": attempt_passed if is_quiz else True,
+            "assessment_status": (
+                "assessment_evaluated" if requires_reflection_assessment else "not_required"
+            ),
+            "assessment": assessment_result,
+            "assessment_interaction_id": assessment_interaction_id,
             "quiz_passed": bool(
                 (skill_summary and skill_summary.get("final_quiz", {}).get("passed"))
                 if is_skill_quiz
@@ -2148,7 +2451,13 @@ def complete_learning_item():
         }), 200
     except PyMongoError:
         return jsonify({
-            "error": "Could not update student progress."
+            "error": "Could not update student progress.",
+            "completed": False,
+            "assessment_status": (
+                "assessment_evaluated" if requires_reflection_assessment else "not_required"
+            ),
+            "assessment": assessment_result,
+            "assessment_interaction_id": assessment_interaction_id,
         }), 503
 
 
@@ -2168,7 +2477,10 @@ def all_student_progress():
 @require_auth
 def progress_structure():
     try:
-        return jsonify(sanitize_student_payload(progress_service.get_structure())), 200
+        structure = progress_service.decorate_completion_policies(
+            progress_service.get_structure()
+        )
+        return jsonify(sanitize_student_payload(structure)), 200
     except Exception:
         return jsonify({
             "error": "Could not load progress structure."
@@ -2207,79 +2519,19 @@ def _legacy_complete_objective(objective_id, student_id, body):
             current.get("completed_item_ids", []),
             current.get("quiz_scores", {}),
         )
-        chatbot_quick_check_passed = False
-        if (
-            body.get("source") == "chatbot"
-            and isinstance(body.get("quick_check_answer"), (bool, str))
-        ):
-            interaction = learning_store.get_interaction(
-                student_id,
-                body.get("interaction_id"),
-            )
-            selected_skill = (interaction or {}).get("selected_skill") or {}
-            interaction_objective = (
-                (interaction or {}).get("learning_objective") or {}
-            )
-            saved_steps = (interaction or {}).get("learning_steps")
-            practice_check = next(
-                (
-                    step
-                    for step in (
-                        saved_steps if isinstance(saved_steps, list) else []
-                    )
-                    if isinstance(step, dict)
-                    and step.get("type") == "practice_check"
-                ),
-                {},
-            )
-            interaction_skill_id = (
-                selected_skill.get("id")
-                or selected_skill.get("skill_id")
-                or selected_skill.get("chapter_id")
-            )
-            interaction_objective_id = (
-                interaction_objective.get("id")
-                or interaction_objective.get("objective_id")
-            )
-            correct_answer = practice_check.get("correct_answer")
-            submitted_answer = body.get("quick_check_answer")
-            if isinstance(correct_answer, bool) and isinstance(submitted_answer, bool):
-                answer_matches = submitted_answer is correct_answer
-            elif isinstance(correct_answer, str) and isinstance(submitted_answer, str):
-                answer_matches = submitted_answer.strip().casefold() == correct_answer.strip().casefold()
-            else:
-                answer_matches = False
-            chatbot_quick_check_passed = (
-                interaction_skill_id == skill_id
-                and interaction_objective_id == objective_id
-                and answer_matches
-            )
-        can_complete = state["completed"] or (
-            chatbot_quick_check_passed and state["activity_completed"]
-        )
+        can_complete = state["completed"]
         if not can_complete:
             missing_conditions = []
             if not state["activity_completed"]:
                 missing_conditions.append("activity")
-            if not state["quiz_passed"] and not chatbot_quick_check_passed:
+            if not state["quiz_passed"]:
                 missing_conditions.append("quiz")
-            if (
-                body.get("source") == "chatbot"
-                and not chatbot_quick_check_passed
-            ):
+            if "activity" in missing_conditions:
                 completion_error = (
-                    "A correct, verified understanding check is required "
-                    "to complete this objective."
-                )
-            elif chatbot_quick_check_passed:
-                completion_error = (
-                    "Complete the objective activity before completing this objective."
+                    "Complete the objective's required activities before completing this objective."
                 )
             else:
-                completion_error = (
-                    "Complete the objective activity and pass its quiz before "
-                    "completing this objective."
-                )
+                completion_error = "Pass the required quiz before completing this objective."
             return jsonify({
                 "error": completion_error,
                 "completed": False,
@@ -2333,6 +2585,27 @@ def _legacy_complete_objective(objective_id, student_id, body):
 def complete_objective(objective_id):
     student_id = g.student_id
     body = request.get_json(silent=True) or {}
+
+    safety_message = "\n".join(
+        value.strip()
+        for value in (
+            body.get("message"),
+            body.get("question"),
+            body.get("student_answer"),
+            body.get("quick_check_answer"),
+            body.get("reflection_text"),
+            body.get("reflection"),
+        )
+        if isinstance(value, str) and value.strip()
+    )
+    gate_payload, gate_status = _safety_gate().check_message(
+        student_id,
+        safety_message,
+        request_id=_extract_request_id(body),
+        endpoint=f"/api/objectives/{objective_id}/complete",
+    )
+    if gate_payload is not None:
+        return jsonify(gate_payload), gate_status
 
     enable_agent = os.getenv("ENABLE_AGENT_OBJECTIVE_COMPLETION", "false").lower() in {"true", "1", "yes"}
     if enable_agent:

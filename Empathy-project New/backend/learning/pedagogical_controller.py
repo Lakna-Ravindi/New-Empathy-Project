@@ -205,7 +205,8 @@ def get_terms(text):
 
 
 def expand_terms(question):
-    terms = get_terms(question)
+    from learning.semantic_intent import expand_multilingual_seek_query
+    terms = get_terms(expand_multilingual_seek_query(question))
 
     for word in list(terms):
         for related_term in CONCEPT_ALIASES.get(word, []):
@@ -975,6 +976,12 @@ def rank_learning_activities(
             or str(activity.get("question") or "").strip()
             or (activity.get("type") == "video" and _is_playable_video(activity))
         )
+        and str(activity.get("id") or activity.get("item_id") or "") not in {
+            "activity_04_02",
+            "activity_04_03_happiness_tracker",
+        }
+        and str(activity.get("question") or "").strip().lower()
+        != "how does this objective apply to your personal experience?"
     ]
     normalized_terms = {str(t).lower() for t in (query_terms or ())}
     wants_video = bool(normalized_terms & {"video", "videos", "watch", "clip", "film", "reel"})
@@ -982,23 +989,33 @@ def rank_learning_activities(
 
     def _type_priority(node):
         node_type = str(node.get("type") or "").lower()
+        is_optional_grounding = (
+            node.get("optional") is True
+            or node.get("category") == "grounding_practice"
+        )
         if wants_video:
             if node_type == "video":
                 return 0
-            if node_type in {"activity", "practice"}:
+            if node_type in {"activity", "practice"} and not is_optional_grounding:
                 return 1
-            return 2
+            if node_type in {"activity", "practice"}:
+                return 2
+            return 3
         if wants_reflection:
             if node_type == "reflection":
                 return 0
-            if node_type in {"activity", "practice"}:
+            if node_type in {"activity", "practice"} and not is_optional_grounding:
                 return 1
-            return 2
-        if node_type in {"activity", "practice"}:
+            if node_type in {"activity", "practice"}:
+                return 2
+            return 3
+        if node_type in {"activity", "practice"} and not is_optional_grounding:
             return 0
-        if node_type == "video":
+        if node_type in {"activity", "practice"}:
             return 1
-        return 2
+        if node_type == "video":
+            return 2
+        return 3
 
     return sorted(
         activities,
@@ -1540,7 +1557,9 @@ def process_student_question(
                 None,
             ) or nodes_by_id.get(selected_objective_id)
 
-            query_terms = expand_terms(question)
+            from learning.semantic_intent import expand_multilingual_seek_query
+            retrieval_query = expand_multilingual_seek_query(question)
+            query_terms = expand_terms(retrieval_query)
             activities = rank_learning_activities(
                 chapter_id,
                 objective_node,
@@ -1553,7 +1572,7 @@ def process_student_question(
 
             # Objective-strict content retrieval
             semantic_chunks = semantic_search(
-                question,
+                retrieval_query,
                 knowledge_base,
                 limit=QUESTION_RELEVANT_CONTENT_LIMIT,
                 skill_id=selected_skill_id,

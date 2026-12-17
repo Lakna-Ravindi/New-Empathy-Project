@@ -12,6 +12,7 @@ Covers:
 from __future__ import annotations
 
 import json
+import hashlib
 from unittest.mock import MagicMock
 
 import server
@@ -51,6 +52,10 @@ def _setup_test_env(monkeypatch):
     class MockLearningStore:
         def __init__(self):
             self.completed_calls = []
+            self.assessment_receipts = {}
+
+        def get_interaction(self, _student_id, interaction_id):
+            return self.assessment_receipts.get(interaction_id)
 
         def complete_item(self, student_id, skill_id, item_id, item_type=None, quiz_score=None, source=None, **kwargs):
             self.completed_calls.append({
@@ -118,6 +123,33 @@ def _setup_test_env(monkeypatch):
 
 def test_1_normal_activity_reflection_completes_successfully(monkeypatch):
     client, headers, learning_store, safety_store, skill_id, item_id = _setup_test_env(monkeypatch)
+    reflection_text = "I noticed my shoulders relax after slow breathing."
+    chapter = next(
+        item for item in server.progress_service.structure["chapters"]
+        if item["chapter_id"] == skill_id
+    )
+    objective = next(
+        objective for objective in chapter["objectives"]
+        if any(item.get("item_id") == item_id for item in objective.get("items", []))
+    )
+    fingerprint = hashlib.sha256(
+        " ".join(reflection_text.casefold().split()).encode("utf-8")
+    ).hexdigest()
+    learning_store.assessment_receipts["assessment-1"] = {
+        "assessment_result": {
+            "verified": True,
+            "outcome": "reflective_acknowledged",
+            "objective_completed": False,
+            "objective_completion_eligible": False,
+            "item_id": item_id,
+            "objective_id": objective["objective_id"],
+            "metadata": {
+                "submission_type": "reflection",
+                "skill_id": skill_id,
+                "answer_fingerprint": fingerprint,
+            },
+        },
+    }
     res = client.post(
         "/api/progress/item-complete",
         json={
@@ -125,7 +157,8 @@ def test_1_normal_activity_reflection_completes_successfully(monkeypatch):
             "item_id": item_id,
             "item_type": "activity",
             "source": "chatbot",
-            "reflection_text": "I noticed my shoulders relax after slow breathing.",
+            "reflection_text": reflection_text,
+            "assessment_interaction_id": "assessment-1",
         },
         headers=headers,
     )
@@ -231,6 +264,8 @@ def test_5_embedded_activity_reflection_responses_checked_by_safety_gate(monkeyp
 
 def test_6_structured_non_text_activity_answers_work_normally(monkeypatch):
     client, headers, learning_store, safety_store, skill_id, item_id = _setup_test_env(monkeypatch)
+    skill_id = "skill_01"
+    item_id = "activity_01_03_baskets"
     res = client.post(
         "/api/progress/item-complete",
         json={

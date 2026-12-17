@@ -1501,287 +1501,924 @@
     {
       "chapter_id": "skill_04",
       "title": "Self-Compassion",
-      "description": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being.",
+      "description": "Recognizing intrinsic self-worth, overcoming thinking traps, understanding how thoughts and emotions shape happiness, and practicing tools to cultivate self-compassion.",
       "objectives": [
         {
           "objective_id": "obj_04_01",
-          "title": "Define self-compassion as the recognition of intrinsic self-worth independent of external conditions.",
-          "content": "Define self-compassion as the recognition of intrinsic self-worth independent of external conditions.",
+          "title": "Define self-compassion.",
+          "required_item_ids": [
+            "content_04_01",
+            "activity_04_01",
+            "activity_04_01_change_inner_voice"
+          ],
           "items": [
             {
               "item_id": "content_04_01",
               "type": "text",
-              "title": "Core Principles of Self-Compassion - Objective 1",
-              "content": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being. Key objective: Define self-compassion as the recognition of intrinsic self-worth independent of external conditions."
+              "title": "What Is Self-Compassion?",
+              "content": "Self-compassion is recognizing your own intrinsic worth regardless of external circumstances, understanding what truly makes you happy or unhappy, and finding kind, constructive ways to support your well-being.\n\nWhen we experience a setback—like a low quiz score or a mistake—our inner critic often uses harsh, absolute language such as \"I always mess up\" or \"I'm not good enough.\" Self-compassion does not mean pretending a mistake did not happen or lowering your goals. It means seeing the situation accurately and talking to yourself like someone you care about.",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_01"
             },
             {
               "item_id": "activity_04_01",
               "type": "activity",
-              "title": "Self-Compassion Journaling – Two Voices",
-              "duration": "8 minutes",
-              "steps": [
-                "Write a supportive, encouraging letter to a friend facing a major personal failure.",
-                "Read the letter aloud, directing the supportive tone and words toward yourself.",
-                "Journal the emotional shifts experienced when receiving your own supportive words."
-              ],
-              "activity_mode": "structured_prompts",
+              "display_category": "Interactive Activity",
+              "activity_mode": "interactive_html",
               "interaction_type": "reflective",
-              "instructions": "Notice the difference between your inner critic and a self-compassionate voice after a setback.",
-              "prompts": [
-                "Recall a recent setback. What did your harsh inner critic say?",
-                "Now write what a self-compassionate voice would say—talk to yourself like someone you care about."
-              ],
-              "category": "activity",
-              "content": ""
+              "title": "Two Voices – A Bad Quiz Result",
+              "description": "An interactive scenario showing student Ishan looking at a 40% quiz paper, contrasting the harsh inner critic ('You always mess up') with a self-compassionate voice that reminds him of his intrinsic worth, what happiness means, and a practical next step.",
+              "duration": "3 minutes",
+              "category": "interactive",
+              "asset_path": "/Lumi/skill_04/Skill%2004%20-%20Activity%2001.html",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_01"
             },
             {
-              "item_id": "video_04_01",
-              "type": "video",
-              "title": "Overview of Self-Compassion - Part 1",
-              "duration": null,
-              "url": null,
-              "category": "video",
-              "content": ""
+              "item_id": "activity_04_01_change_inner_voice",
+              "type": "activity",
+              "display_category": "Interactive Activity",
+              "activity_mode": "scenario_choice",
+              "interaction_type": "practical",
+              "title": "Change the Inner Voice",
+              "duration": "5 minutes",
+              "instructions": "Read each everyday setback and choose the response that reflects a self-compassionate inner voice rather than harsh self-criticism or avoidance.",
+              "scenarios": [
+                {
+                  "id": "s1",
+                  "scenario": "You get a 40% on a quiz you studied for. Your inner critic says: 'Typical. You always mess up. You're not good enough.'",
+                  "options": [
+                    {
+                      "id": "A",
+                      "text": "Agree with the critic and decide you are simply bad at this subject."
+                    },
+                    {
+                      "id": "B",
+                      "text": "Acknowledge the disappointment, remember one mark does not define your worth, and identify two topics to review."
+                    },
+                    {
+                      "id": "C",
+                      "text": "Pretend the grade does not matter at all and throw the quiz away."
+                    }
+                  ],
+                  "best_answer": "B",
+                  "feedback": {
+                    "A": "Notice words like 'always' and 'not good enough'—they are thinking traps that ignore evidence.",
+                    "B": "Self-compassion sees the mark accurately while separating your worth from the score and taking a helpful next step.",
+                    "C": "Avoiding the situation does not help you learn or feel calmer in the long run."
+                  }
+                },
+                {
+                  "id": "s2",
+                  "scenario": "You forget to bring your notes to a group project meeting and your teammates look frustrated.",
+                  "options": [
+                    {
+                      "id": "A",
+                      "text": "Think: 'I'm completely irresponsible and everyone hates working with me.'"
+                    },
+                    {
+                      "id": "B",
+                      "text": "Apologize honestly, offer to send the notes right after the meeting, and set a reminder for next time."
+                    },
+                    {
+                      "id": "C",
+                      "text": "Stay silent for the rest of the meeting because you feel ashamed."
+                    }
+                  ],
+                  "best_answer": "B",
+                  "feedback": {
+                    "A": "Labeling yourself harshly adds shame without solving the problem.",
+                    "B": "Owning the mistake with kindness and a practical fix is self-compassion in action.",
+                    "C": "Pulling away out of shame makes collaboration harder for everyone."
+                  }
+                },
+                {
+                  "id": "s3",
+                  "scenario": "You stumble over your words during a class presentation.",
+                  "options": [
+                    {
+                      "id": "A",
+                      "text": "Replay the mistake all evening and tell yourself you ruined everything."
+                    },
+                    {
+                      "id": "B",
+                      "text": "Take a breath, remind yourself that everyone gets nervous sometimes, and note one thing that went well alongside one thing to practice."
+                    },
+                    {
+                      "id": "C",
+                      "text": "Blame the audience for not paying enough attention."
+                    }
+                  ],
+                  "best_answer": "B",
+                  "feedback": {
+                    "A": "Ruminating magnifies a small moment into a total failure.",
+                    "B": "Balanced self-talk recognizes common humanity and supports steady growth.",
+                    "C": "Shifting blame avoids honest reflection."
+                  }
+                }
+              ],
+              "category": "activity",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_01"
+            },
+            {
+              "item_id": "grounding_04_01",
+              "type": "practice",
+              "category": "grounding_practice",
+              "optional": true,
+              "activity_mode": "guided_practice_steps",
+              "interaction_type": "combined",
+              "title": "Pause and Acknowledge",
+              "duration": "3 minutes",
+              "instructions": "Use this brief grounding practice whenever your inner critic feels loud after a mistake.",
+              "steps": [
+                "Stop what you are doing for a moment and sit or stand comfortably.",
+                "Take one slow breath in through your nose and a longer breath out through your mouth.",
+                "Quietly name what you are feeling right now without judging it (for example: 'This feels disappointing' or 'I feel stressed').",
+                "Remind yourself: 'Making a mistake is part of being human. My worth does not disappear when things go wrong.'"
+              ],
+              "prompts": [
+                "Optional: Write one kind sentence you can say to yourself the next time you make a mistake."
+              ],
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_01"
             },
             {
               "item_id": "reflection_04_01",
-              "question": "Which of the Eight Worldly Concerns exerts the strongest influence over your daily stress levels?",
-              "category": "reflection",
               "type": "reflection",
-              "title": "Which of the Eight Worldly Concerns exerts the strongest influence over your daily stress levels?",
-              "content": "Which of the Eight Worldly Concerns exerts the strongest influence over your daily stress levels?"
+              "title": "Reflection: Two Inner Voices",
+              "question": "Think about a recent setback or mistake. What did your inner critic say, and how could a self-compassionate voice respond instead?",
+              "instructions": "Write a short, honest reflection in your own words.",
+              "category": "reflection",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_01"
             }
-          ],
-          "required_item_ids": [
-            "content_04_01",
-            "activity_04_01",
-            "video_04_01"
           ]
         },
         {
           "objective_id": "obj_04_02",
-          "title": "Identify common cognitive distortions, including the hedonic treadmill, perfectionism, and self-biases.",
-          "content": "Identify common cognitive distortions, including the hedonic treadmill, perfectionism, and self-biases.",
+          "title": "Identify the different thinking traps and how they impact well-being.",
+          "required_item_ids": [
+            "content_04_02",
+            "activity_04_02_spot_thinking_trap",
+            "activity_04_02_fact_or_thought"
+          ],
           "items": [
             {
               "item_id": "content_04_02",
               "type": "text",
-              "title": "Core Principles of Self-Compassion - Objective 2",
-              "content": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being. Key objective: Identify common cognitive distortions, including the hedonic treadmill, perfectionism, and self-biases."
+              "title": "Understanding Thinking Traps",
+              "content": "Thinking traps—also called cognitive distortions—are mental habits that twist how we see reality. Like the Müller-Lyer optical illusion where two equal lines appear different lengths, thinking traps can feel completely convincing even when they are inaccurate.\n\nCommon thinking traps in self-compassion include:\n• Hedonic Treadmill: Chasing external gains (gadgets, grades, praise, status) thinking they will bring lasting happiness, only to quickly want the next thing.\n• Unrealistic Expectations: Believing we must match idealized standards of wealth, appearance, or effortless success to be happy.\n• Superiority Bias: Overestimating ourselves as better or uniquely immune, which can crash into low self-esteem when reality differs.\n• Inferiority Bias: Underestimating our abilities and worth, leading to avoidance or burnout.\n• Perfectionism: Insisting on flawlessness and judging ourselves harshly for normal mistakes.",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_02"
             },
             {
-              "item_id": "activity_04_02",
+              "item_id": "activity_04_02_spot_thinking_trap",
               "type": "activity",
-              "title": "Hedonic Treadmill Activity",
-              "duration": "8 minutes",
-              "steps": [
-                "List three major goals currently creating stress in your life.",
-                "Classify each item as either a healthy aspiration or a rigid expectation.",
-                "Reframe rigid expectations into flexible growth targets."
+              "display_category": "Interactive Activity",
+              "activity_mode": "multi_bucket_drag_drop",
+              "interaction_type": "practical",
+              "title": "Spot the Thinking Trap",
+              "duration": "6 minutes",
+              "instructions": "Sort each thought into the thinking trap it represents.",
+              "buckets": [
+                "Hedonic Treadmill",
+                "Unrealistic Expectations",
+                "Superiority Bias",
+                "Inferiority Bias",
+                "Perfectionism"
               ],
-              "activity_mode": "structured_prompts",
-              "interaction_type": "reflective",
-              "instructions": "Reflect on how chasing things we want affects lasting happiness.",
-              "prompts": [
-                "1. List three things you wanted a lot in the last two years (for example, a new phone, a high grade, a position in a club, or a purchase).",
-                "2. How long did the excitement last after you got each one?",
-                "3. What did you start wanting next? Did getting what you wanted bring lasting happiness?"
+              "items": [
+                {
+                  "id": "trap_1",
+                  "text": "\"Once I get the newest phone, I'll finally be happy\"—then a month later wanting the next upgrade.",
+                  "correct_bucket": "Hedonic Treadmill"
+                },
+                {
+                  "id": "trap_2",
+                  "text": "\"I should be able to learn a new language fluently in one month without any prior experience.\"",
+                  "correct_bucket": "Unrealistic Expectations"
+                },
+                {
+                  "id": "trap_3",
+                  "text": "\"I'm always right and everyone else in the group just doesn't get it.\"",
+                  "correct_bucket": "Superiority Bias"
+                },
+                {
+                  "id": "trap_4",
+                  "text": "\"There's no point trying out for the team; I'll definitely fail anyway.\"",
+                  "correct_bucket": "Inferiority Bias"
+                },
+                {
+                  "id": "trap_5",
+                  "text": "\"I got 92% instead of 100%, which means I failed and didn't try hard enough.\"",
+                  "correct_bucket": "Perfectionism"
+                }
               ],
               "category": "activity",
-              "content": ""
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_02"
+            },
+            {
+              "item_id": "activity_04_02_fact_or_thought",
+              "type": "activity",
+              "display_category": "Interactive Activity",
+              "activity_mode": "multi_bucket_drag_drop",
+              "interaction_type": "practical",
+              "title": "Fact or Thought?",
+              "duration": "5 minutes",
+              "instructions": "Distinguish between observable facts and thinking traps (thoughts/interpretations).",
+              "buckets": [
+                "Observable Fact",
+                "Thinking Trap / Thought"
+              ],
+              "items": [
+                {
+                  "id": "ft_1",
+                  "text": "\"I scored 40% on today's math quiz.\"",
+                  "correct_bucket": "Observable Fact"
+                },
+                {
+                  "id": "ft_2",
+                  "text": "\"I always mess up and I'll never understand math.\"",
+                  "correct_bucket": "Thinking Trap / Thought"
+                },
+                {
+                  "id": "ft_3",
+                  "text": "\"Two questions on my essay received critical feedback.\"",
+                  "correct_bucket": "Observable Fact"
+                },
+                {
+                  "id": "ft_4",
+                  "text": "\"Unless every single assignment is flawless, I am not good enough.\"",
+                  "correct_bucket": "Thinking Trap / Thought"
+                },
+                {
+                  "id": "ft_5",
+                  "text": "\"I felt excited when I bought the laptop, and now it feels ordinary.\"",
+                  "correct_bucket": "Observable Fact"
+                },
+                {
+                  "id": "ft_6",
+                  "text": "\"If I don't have what influencers have, I can't be truly happy.\"",
+                  "correct_bucket": "Thinking Trap / Thought"
+                }
+              ],
+              "category": "activity",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_02"
+            },
+            {
+              "item_id": "grounding_04_02",
+              "type": "practice",
+              "category": "grounding_practice",
+              "optional": true,
+              "activity_mode": "guided_practice_steps",
+              "interaction_type": "combined",
+              "title": "Feet-on-the-Floor Reset",
+              "duration": "3 minutes",
+              "instructions": "When caught in overthinking or a thinking trap, bring your attention back to physical reality.",
+              "steps": [
+                "Place both feet flat on the floor and notice the solid support beneath them.",
+                "Drop your shoulders slightly away from your ears and unclench your jaw.",
+                "Look around the room and silently name three neutral objects you can see.",
+                "Say to yourself: 'Thoughts are not always facts. Right here, right now, I am okay.'"
+              ],
+              "prompts": [
+                "Optional: What shifted in your mind or body after noticing your physical surroundings?"
+              ],
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_02"
             },
             {
               "item_id": "video_04_02",
               "type": "video",
-              "title": "Overview of Self-Compassion - Part 2",
-              "duration": null,
+              "title": "The Thinking Trap Mirror",
+              "description": "Explores how perceptual distortions like the Müller-Lyer illusion mirror mental thinking traps—Hedonic Treadmill, Unrealistic Expectations, Superiority/Inferiority Bias, and Perfectionism—and how recognizing them protects well-being. [Video asset pending upload]",
+              "duration": "2 min",
               "url": null,
+              "asset_status": "missing",
+              "missing_asset": true,
+              "expected_asset": "/Videos/skill_04_thinking_trap_mirror.mp4",
               "category": "video",
-              "content": ""
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_02"
             },
             {
               "item_id": "reflection_04_02",
-              "question": "In what ways does your internal monologue differ when speaking to yourself versus speaking to a loved one?",
-              "category": "reflection",
               "type": "reflection",
-              "title": "In what ways does your internal monologue differ when speaking to yourself versus speaking to a loved one?",
-              "content": "In what ways does your internal monologue differ when speaking to yourself versus speaking to a loved one?"
+              "title": "Reflection: Spotting Your Thinking Traps",
+              "question": "Which thinking trap (Hedonic Treadmill, Unrealistic Expectations, Superiority Bias, Inferiority Bias, or Perfectionism) shows up most often for you, and how does it affect your well-being?",
+              "instructions": "Describe a pattern you have noticed and how it makes you feel.",
+              "category": "reflection",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_02"
             }
-          ],
-          "required_item_ids": [
-            "content_04_02",
-            "activity_04_02",
-            "video_04_02"
           ]
         },
         {
           "objective_id": "obj_04_05",
           "title": "Recognize the importance of self-compassion.",
-          "content": "Recognize the importance of self-compassion.",
+          "required_item_ids": [
+            "content_04_05",
+            "activity_04_05_impact_map"
+          ],
           "items": [
             {
               "item_id": "content_04_05",
               "type": "text",
-              "title": "Core Principles of Self-Compassion - Objective 5",
-              "content": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being. Key objective: Recognize the importance of self-compassion."
+              "title": "Why Self-Compassion Matters",
+              "content": "Self-compassion is not self-indulgence or making excuses—it is the foundation of resilience, mental health, and genuine care for others. You cannot pour from an empty cup.\n\nWhen you pause during a stressful day and ask whether your harsh self-talk is helping or hurting you, you create space to learn, adapt, and recover. Practicing self-compassion reduces anxiety and burnout, builds confidence in your ability to grow, and strengthens your capacity to show forgiveness, gratitude, and empathy toward others.",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_05"
+            },
+            {
+              "item_id": "activity_04_05_impact_map",
+              "type": "activity",
+              "display_category": "Interactive Activity",
+              "activity_mode": "structured_prompts",
+              "interaction_type": "reflective",
+              "title": "Self-Compassion Impact Map",
+              "duration": "6 minutes",
+              "instructions": "Map out how harsh self-criticism versus self-compassion affects three areas of your life.",
+              "steps": [
+                "Think of a demanding week when you felt under pressure.",
+                "Reflect on how self-criticism affected your stress, motivation, and relationships.",
+                "Write how a self-compassionate response could change each area."
+              ],
+              "prompts": [
+                "1. Body & Stress: How does harsh self-talk feel in your body compared to a kind, supportive response?",
+                "2. Motivation & Learning: Does beating yourself up help you improve, or does constructive kindness help more? Explain.",
+                "3. Relationships: How does being kinder to yourself affect your patience and empathy toward others?"
+              ],
+              "category": "activity",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_05"
+            },
+            {
+              "item_id": "grounding_04_05",
+              "type": "practice",
+              "category": "grounding_practice",
+              "optional": true,
+              "activity_mode": "guided_practice_steps",
+              "interaction_type": "combined",
+              "title": "Hand-on-Heart Pause",
+              "duration": "3 minutes",
+              "instructions": "A gentle soothing gesture to signal safety and care to your nervous system.",
+              "steps": [
+                "Place one or both hands gently over your heart or chest (or hold one hand in the other).",
+                "Notice the warmth and gentle pressure of your hand.",
+                "Take three slow, steady breaths, letting your exhale be slightly longer than your inhale.",
+                "Silently offer yourself a wish: 'May I be patient with myself as I figure this out.'"
+              ],
+              "prompts": [
+                "Optional: What did you notice in your chest or breathing during this pause?"
+              ],
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_05"
             },
             {
               "item_id": "video_04_05",
               "type": "video",
-              "title": "Overview of Self-Compassion - Part 5",
-              "duration": null,
+              "title": "Same Situation, Two Responses",
+              "description": "Compares how a student navigates an overwhelming day with harsh self-criticism versus self-compassion, highlighting the impact on stress, motivation, and relationships. [Video asset pending upload]",
+              "duration": "2 min",
               "url": null,
+              "asset_status": "missing",
+              "missing_asset": true,
+              "expected_asset": "/Videos/skill_04_same_situation_two_responses.mp4",
               "category": "video",
-              "content": ""
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_05"
             },
             {
               "item_id": "reflection_04_05",
-              "question": "How does this objective apply to your personal experience?",
-              "category": "reflection",
               "type": "reflection",
-              "title": "How does this objective apply to your personal experience?",
-              "content": "How does this objective apply to your personal experience?"
+              "title": "Reflection: Why Self-Compassion Matters",
+              "question": "How might treating yourself with kindness during a difficult week change your stress level, motivation, or the way you treat others?",
+              "instructions": "Share a specific example from school, work, or daily life.",
+              "category": "reflection",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_05"
             }
-          ],
-          "required_item_ids": [
-            "content_04_05",
-            "video_04_05"
           ]
         },
         {
           "objective_id": "obj_04_06",
           "title": "Examine if you practice self-compassion.",
-          "content": "Examine if you practice self-compassion.",
+          "required_item_ids": [
+            "content_04_06",
+            "activity_04_06_letter_to_friend",
+            "activity_04_06_self_compassion_checkin"
+          ],
           "items": [
             {
               "item_id": "content_04_06",
               "type": "text",
-              "title": "Core Principles of Self-Compassion - Objective 6",
-              "content": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being. Key objective: Examine if you practice self-compassion."
+              "title": "Do You Practice Self-Compassion?",
+              "content": "Most of us find it much easier to be warm, patient, and encouraging toward a friend who is struggling than toward ourselves. We often hold ourselves to harsher standards and use words we would never say to someone we care about.\n\nExamining your own habits of self-talk helps you notice the gap between how you treat others and how you treat yourself—and gives you a clear starting point for change.",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_06"
+            },
+            {
+              "item_id": "activity_04_06_letter_to_friend",
+              "type": "activity",
+              "display_category": "Interactive Activity",
+              "activity_mode": "structured_prompts",
+              "interaction_type": "reflective",
+              "title": "Write a Letter to a Friend",
+              "duration": "8 minutes",
+              "instructions": "Write supportive words to a friend going through a difficult time, then read them aloud to yourself and notice the difference.",
+              "steps": [
+                "Imagine a close friend is going through a tough setback and feels discouraged.",
+                "Write a short, supportive message offering encouragement and perspective.",
+                "Read your message out loud as if you were speaking directly to yourself."
+              ],
+              "prompts": [
+                "1. Write your supportive letter to a friend going through a difficult time.",
+                "2. After reading it aloud to yourself, how did that message make you feel?",
+                "3. Do you use similar words of encouragement when you are struggling? If not, why?"
+              ],
+              "category": "activity",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_06"
+            },
+            {
+              "item_id": "activity_04_06_self_compassion_checkin",
+              "type": "activity",
+              "display_category": "Interactive Activity",
+              "activity_mode": "scenario_choice",
+              "interaction_type": "practical",
+              "title": "My Self-Compassion Check-in",
+              "duration": "4 minutes",
+              "instructions": "Examine how you respond in these situations and identify the self-compassionate habit.",
+              "scenarios": [
+                {
+                  "id": "sc1",
+                  "scenario": "You miss an important deadline because you underestimated how long the task would take.",
+                  "options": [
+                    {
+                      "id": "A",
+                      "text": "Tell yourself: 'I'm lazy and hopeless—I deserve to feel terrible.'"
+                    },
+                    {
+                      "id": "B",
+                      "text": "Notice the frustration, forgive yourself for misjudging the time, and plan smaller milestones next time."
+                    },
+                    {
+                      "id": "C",
+                      "text": "Ignore the missed deadline and hope nobody notices."
+                    }
+                  ],
+                  "best_answer": "B",
+                  "feedback": {
+                    "A": "Harsh self-judgment drains energy you need to recover.",
+                    "B": "Self-compassion pairs kindness with honest problem-solving.",
+                    "C": "Avoidance increases stress later."
+                  }
+                },
+                {
+                  "id": "sc2",
+                  "scenario": "You compare yourself to classmates who seem to understand everything effortlessly.",
+                  "options": [
+                    {
+                      "id": "A",
+                      "text": "Assume everyone else is smarter and you do not belong here."
+                    },
+                    {
+                      "id": "B",
+                      "text": "Remind yourself that everyone has hidden struggles and learning takes different paces."
+                    },
+                    {
+                      "id": "C",
+                      "text": "Push yourself to study without rest until you burn out."
+                    }
+                  ],
+                  "best_answer": "B",
+                  "feedback": {
+                    "A": "This reflects Inferiority Bias—underestimating your worth.",
+                    "B": "Recognizing shared human struggle keeps perspective balanced.",
+                    "C": "Burnout is a common result of harsh, unrealistic pressure."
+                  }
+                }
+              ],
+              "category": "activity",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_06"
+            },
+            {
+              "item_id": "grounding_04_06",
+              "type": "practice",
+              "category": "grounding_practice",
+              "optional": true,
+              "activity_mode": "guided_practice_steps",
+              "interaction_type": "combined",
+              "title": "Five-Senses Check-in",
+              "duration": "3 minutes",
+              "instructions": "Anchor yourself in the present moment using your five senses when self-judgment feels heavy.",
+              "steps": [
+                "Notice 5 things you can see around you right now.",
+                "Notice 4 things you can physically feel (chair, clothes, feet on floor).",
+                "Notice 3 things you can hear in the background.",
+                "Notice 2 things you can smell (or take 2 slow breaths noticing the air).",
+                "Notice 1 thing you appreciate about yourself or your effort today."
+              ],
+              "prompts": [
+                "Optional: What is the one thing you appreciated about yourself or your effort today?"
+              ],
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_06"
             },
             {
               "item_id": "video_04_06",
               "type": "video",
-              "title": "Overview of Self-Compassion - Part 6",
-              "duration": null,
+              "title": "A Letter to Myself",
+              "description": "Illustrates the 'Write a Letter to a Friend' exercise, showing how reading supportive words aloud to ourselves reveals the contrast with our everyday inner critic. [Video asset pending upload]",
+              "duration": "2 min",
               "url": null,
+              "asset_status": "missing",
+              "missing_asset": true,
+              "expected_asset": "/Videos/skill_04_letter_to_myself.mp4",
               "category": "video",
-              "content": ""
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_06"
             },
             {
               "item_id": "reflection_04_06",
-              "question": "How does this objective apply to your personal experience?",
-              "category": "reflection",
               "type": "reflection",
-              "title": "How does this objective apply to your personal experience?",
-              "content": "How does this objective apply to your personal experience?"
+              "title": "Reflection: Examining My Self-Talk",
+              "question": "When you compared how you speak to a friend versus how you speak to yourself, what pattern stood out most?",
+              "instructions": "Reflect honestly without judging yourself.",
+              "category": "reflection",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_06"
             }
-          ],
-          "required_item_ids": [
-            "content_04_06",
-            "video_04_06"
           ]
         },
         {
           "objective_id": "obj_04_07",
           "title": "Describe the three steps to cultivate compassion.",
-          "content": "Describe the three steps to cultivate compassion.",
+          "required_item_ids": [
+            "content_04_07",
+            "activity_04_07_three_step_challenge"
+          ],
           "items": [
             {
               "item_id": "content_04_07",
               "type": "text",
-              "title": "Core Principles of Self-Compassion - Objective 7",
-              "content": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being. Key objective: Describe the three steps to cultivate compassion."
+              "title": "Three Steps to Cultivate Self-Compassion",
+              "content": "Cultivating self-compassion is a skill you can practice step by step:\n\n1. Remind yourself that you have value regardless of your external circumstances. A grade, compliment, or setback does not determine your worth as a person.\n2. Understand and define what happiness truly means to you. Look beyond temporary external rewards toward peace, growth, and meaningful connection.\n3. Examine your way of thinking and acting, and identify where you need to change. Ask what practical, caring step will genuinely help you move forward.",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_07"
+            },
+            {
+              "item_id": "activity_04_07_three_step_challenge",
+              "type": "activity",
+              "display_category": "Interactive Activity",
+              "activity_mode": "structured_prompts",
+              "interaction_type": "reflective",
+              "title": "Three-Step Self-Compassion Challenge",
+              "duration": "7 minutes",
+              "instructions": "Apply the three steps to cultivate self-compassion to a real challenge you are facing.",
+              "steps": [
+                "Choose a current stressor or disappointment.",
+                "Walk through Step 1 (intrinsic worth), Step 2 (what happiness means to you), and Step 3 (thought/action shift)."
+              ],
+              "prompts": [
+                "Step 1 (Intrinsic Value): What reminder affirms your worth regardless of the outcome?",
+                "Step 2 (True Happiness): In this situation, what actually matters for your peace and growth?",
+                "Step 3 (Thought & Action Shift): What thinking trap can you let go of, and what one practical action will help?"
+              ],
+              "category": "activity",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_07"
+            },
+            {
+              "item_id": "grounding_04_07",
+              "type": "practice",
+              "category": "grounding_practice",
+              "optional": true,
+              "activity_mode": "guided_practice_steps",
+              "interaction_type": "combined",
+              "title": "Three-Step Breathing Pause",
+              "duration": "3 minutes",
+              "instructions": "Pair each of the three steps of self-compassion with a calm, steady breath.",
+              "steps": [
+                "Breath 1 — Value: Breathe in slowly and remind yourself, 'I have worth as I am.'",
+                "Breath 2 — Clarity: Breathe in and ask gently, 'What do I truly need right now?'",
+                "Breath 3 — Action: Breathe out tension and choose one small, kind next step."
+              ],
+              "prompts": [
+                "Optional: What small, kind next step came to mind on your third breath?"
+              ],
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_07"
             },
             {
               "item_id": "video_04_07",
               "type": "video",
-              "title": "Overview of Self-Compassion - Part 7",
-              "duration": null,
+              "title": "Three Steps to Self-Compassion (Two Voices Recap)",
+              "description": "Revisits the 'Two Voices – A Bad Quiz Result' video (Objective 01) to break down the three steps Ishan uses: (1) Intrinsic value regardless of the mark, (2) Defining what happiness means, and (3) Examining thinking and actions. [Uses Two Voices video asset; video file pending upload]",
+              "duration": "1 min",
               "url": null,
+              "reuses_video_id": "video_04_01",
+              "asset_status": "missing",
+              "missing_asset": true,
               "category": "video",
-              "content": ""
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_07"
             },
             {
               "item_id": "reflection_04_07",
-              "question": "How does this objective apply to your personal experience?",
-              "category": "reflection",
               "type": "reflection",
-              "title": "How does this objective apply to your personal experience?",
-              "content": "How does this objective apply to your personal experience?"
+              "title": "Reflection: Practicing the Three Steps",
+              "question": "Which of the three steps—remembering your intrinsic value, defining what happiness means to you, or examining your thoughts and actions—feels most helpful right now, and why?",
+              "instructions": "Explain which step resonates most with you today.",
+              "category": "reflection",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_07"
             }
-          ],
-          "required_item_ids": [
-            "content_04_07",
-            "video_04_07"
           ]
         },
         {
           "objective_id": "obj_04_03",
-          "title": "Analyze how fixation on the Eight Worldly Concerns drives psychological suffering.",
-          "content": "Analyze how fixation on the Eight Worldly Concerns drives psychological suffering.",
+          "title": "Analyze how suffering and happiness depend on our thoughts and emotions rather than external situations.",
+          "required_item_ids": [
+            "content_04_03",
+            "activity_04_03",
+            "activity_04_03_eight_worldly_concerns"
+          ],
           "items": [
             {
               "item_id": "content_04_03",
               "type": "text",
-              "title": "Core Principles of Self-Compassion - Objective 3",
-              "content": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being. Key objective: Analyze how fixation on the Eight Worldly Concerns drives psychological suffering."
+              "title": "Eight Worldly Concerns & Lasting Happiness",
+              "content": "We often assume external things—money, possessions, praise, or status—will bring lasting happiness. While they are not inherently bad, external sources are temporary and never fully under our control.\n\nThe Eight Worldly Concerns describe four pairs of attachment and fear that pull us off balance:\n1. Financial Gain vs. Financial Loss\n2. Pleasure vs. Pain\n3. Praise vs. Blame\n4. Status vs. Insignificance\n\nWhen our happiness depends solely on chasing the positive side and fearing the negative side, our peace rises and falls with every external shift. Shifting focus to internal qualities—contentment, appreciation, and resilience—brings steadier well-being.",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_03"
+            },
+            {
+              "item_id": "activity_04_03",
+              "type": "activity",
+              "display_category": "Interactive Activity",
+              "activity_mode": "interactive_html",
+              "interaction_type": "reflective",
+              "title": "Does Getting What You Want Last?",
+              "description": "Test whether getting what you wanted lasted, using your own numbers. Rate three things you wanted in the last two years when you got them versus today, calculate the drop, and reflect on the hedonic treadmill.",
+              "duration": "7 minutes",
+              "category": "interactive",
+              "asset_path": "/Lumi/skill_04/Skill%2004%20-%20Activity%2002.html",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_03"
+            },
+            {
+              "item_id": "activity_04_03_eight_worldly_concerns",
+              "type": "activity",
+              "display_category": "Interactive Activity",
+              "activity_mode": "multi_bucket_drag_drop",
+              "interaction_type": "practical",
+              "title": "Eight Worldly Concerns Scenario Sort",
+              "duration": "6 minutes",
+              "instructions": "Match each everyday situation to the pair of Eight Worldly Concerns it illustrates.",
+              "buckets": [
+                "Gain vs. Loss",
+                "Pleasure vs. Pain",
+                "Praise vs. Blame",
+                "Status vs. Insignificance"
+              ],
+              "items": [
+                {
+                  "id": "ewc_1",
+                  "text": "Constantly upgrading to a newer phone and feeling upset when something you own gets scratched.",
+                  "correct_bucket": "Gain vs. Loss"
+                },
+                {
+                  "id": "ewc_2",
+                  "text": "Seeking constant entertainment to avoid boredom, or feeling miserable worrying about discomfort.",
+                  "correct_bucket": "Pleasure vs. Pain"
+                },
+                {
+                  "id": "ewc_3",
+                  "text": "Feeling on top of the world from compliments, then crushed by one critical comment.",
+                  "correct_bucket": "Praise vs. Blame"
+                },
+                {
+                  "id": "ewc_4",
+                  "text": "Chasing prestigious titles and fearing being overlooked or seen as unimportant by peers.",
+                  "correct_bucket": "Status vs. Insignificance"
+                }
+              ],
+              "category": "activity",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_03"
+            },
+            {
+              "item_id": "grounding_04_03",
+              "type": "practice",
+              "category": "grounding_practice",
+              "optional": true,
+              "activity_mode": "guided_practice_steps",
+              "interaction_type": "combined",
+              "title": "Present-Moment Appreciation",
+              "duration": "3 minutes",
+              "instructions": "Step off the chase for external outcomes by appreciating something already present.",
+              "steps": [
+                "Pause and take two slow, unhurried breaths.",
+                "Bring to mind one simple thing in your life today that you often take for granted (a friend, a skill, a quiet moment).",
+                "Spend 30 seconds genuinely noticing what it adds to your life.",
+                "Silently say: 'I can work toward my goals while appreciating what is already here.'"
+              ],
+              "prompts": [
+                "Optional: What simple thing did you appreciate during this pause?"
+              ],
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_03"
             },
             {
               "item_id": "video_04_03",
               "type": "video",
-              "title": "Overview of Self-Compassion - Part 3",
-              "duration": null,
+              "title": "Same Situation, Different Happiness",
+              "description": "Shows how two people facing the same external outcome experience completely different levels of peace or suffering depending on their attachment to the Eight Worldly Concerns. [Video asset pending upload]",
+              "duration": "2 min",
               "url": null,
+              "asset_status": "missing",
+              "missing_asset": true,
+              "expected_asset": "/Videos/skill_04_same_situation_different_happiness.mp4",
               "category": "video",
-              "content": ""
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_03"
             },
             {
               "item_id": "reflection_04_03",
-              "question": "How does this objective apply to your personal experience?",
-              "category": "reflection",
               "type": "reflection",
-              "title": "How does this objective apply to your personal experience?",
-              "content": "How does this objective apply to your personal experience?"
+              "title": "Reflection: External Situations vs. Inner Peace",
+              "question": "Which of the Eight Worldly Concerns pulls most strongly at your happiness right now, and what internal quality could help you stay steadier?",
+              "instructions": "Reflect on how your thoughts shape your reaction to external ups and downs.",
+              "category": "reflection",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_03"
             }
-          ],
-          "required_item_ids": [
-            "content_04_03",
-            "video_04_03"
           ]
         },
         {
           "objective_id": "obj_04_04",
-          "title": "Apply structured self-compassion tools to replace harsh self-criticism with constructive encouragement.",
-          "content": "Apply structured self-compassion tools to replace harsh self-criticism with constructive encouragement.",
+          "title": "Practice tools to develop greater self-compassion.",
+          "required_item_ids": [
+            "content_04_04",
+            "activity_04_04_aspiration_or_expectation",
+            "activity_04_04_action_plan",
+            "activity_04_04_seven_day_journal"
+          ],
           "items": [
             {
               "item_id": "content_04_04",
               "type": "text",
-              "title": "Core Principles of Self-Compassion - Objective 4",
-              "content": "Recognizing intrinsic self-worth, overcoming cognitive thinking traps, and navigating the Eight Worldly Concerns to foster genuine well-being. Key objective: Apply structured self-compassion tools to replace harsh self-criticism with constructive encouragement."
+              "title": "Daily Tools for Self-Compassion",
+              "content": "Building self-compassion takes regular practice. Three practical tools can help you turn understanding into daily habit:\n\n1. Aspiration vs. Expectation: An aspiration is a realistic, values-aligned goal that guides growth without tying your worth to perfection. A rigid expectation creates pressure and self-blame when life is messy.\n2. Seven-Day Self-Talk Noticing: Paying attention to moments of internal pressure and asking, 'Is this an aspiration or an expectation?'\n3. Self-Compassion Action Plan: Preparing a kind reframe and supportive action ahead of time for moments when stress hits.",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_04"
+            },
+            {
+              "item_id": "activity_04_04_aspiration_or_expectation",
+              "type": "activity",
+              "display_category": "Interactive Activity",
+              "activity_mode": "multi_bucket_drag_drop",
+              "interaction_type": "practical",
+              "title": "Aspiration or Expectation?",
+              "duration": "6 minutes",
+              "instructions": "Sort each goal into either a Healthy Aspiration (realistic, growth-oriented) or a Rigid Expectation (demanding, unrealistic).",
+              "buckets": [
+                "Healthy Aspiration",
+                "Rigid Expectation"
+              ],
+              "items": [
+                {
+                  "id": "ae_1",
+                  "text": "Expecting to learn a new language fluently in one month with no prior experience.",
+                  "correct_bucket": "Rigid Expectation"
+                },
+                {
+                  "id": "ae_2",
+                  "text": "Saving a small portion of income each month to buy a laptop within a year.",
+                  "correct_bucket": "Healthy Aspiration"
+                },
+                {
+                  "id": "ae_3",
+                  "text": "Expecting to never make mistakes at a new job while still learning.",
+                  "correct_bucket": "Rigid Expectation"
+                },
+                {
+                  "id": "ae_4",
+                  "text": "Aiming to improve grades by dedicating one extra focused hour to study each day.",
+                  "correct_bucket": "Healthy Aspiration"
+                },
+                {
+                  "id": "ae_5",
+                  "text": "Expecting to be in perfect physical shape after just one week of exercising.",
+                  "correct_bucket": "Rigid Expectation"
+                },
+                {
+                  "id": "ae_6",
+                  "text": "Practicing a presentation in front of a small group of friends before presenting to a larger audience.",
+                  "correct_bucket": "Healthy Aspiration"
+                }
+              ],
+              "category": "activity",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_04"
+            },
+            {
+              "item_id": "activity_04_04_action_plan",
+              "type": "activity",
+              "display_category": "Interactive Activity",
+              "activity_mode": "structured_prompts",
+              "interaction_type": "reflective",
+              "title": "My Self-Compassion Action Plan",
+              "duration": "6 minutes",
+              "instructions": "Create a personal plan you can use the next time you face a tough day or setback.",
+              "steps": [
+                "Identify a common trigger for self-criticism in your week.",
+                "Write a realistic, compassionate reframe and one supportive action."
+              ],
+              "prompts": [
+                "1. My Trigger: What situation usually triggers my harsh inner critic?",
+                "2. My Kind Reframe: What self-compassionate sentence will I remind myself of?",
+                "3. My Supportive Action: What small, healthy action will help me care for myself and move forward?"
+              ],
+              "category": "activity",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_04"
+            },
+            {
+              "item_id": "activity_04_04_seven_day_journal",
+              "type": "activity",
+              "display_category": "Interactive Activity",
+              "activity_mode": "guided_practice_steps",
+              "interaction_type": "combined",
+              "title": "Seven-Day Self-Compassion Journal",
+              "duration": "7 days (5 min/day)",
+              "instructions": "Over the next week, notice moments when you feel pressure to achieve something or do something a certain way, and check in with your body and self-talk.",
+              "steps": [
+                "Notice when you feel internal pressure or self-criticism during the day.",
+                "Pause and ask yourself: 'Is this an aspiration or an expectation?'",
+                "Notice whether the pressure feels external or internal, and observe the sensations in your body.",
+                "Write down a kinder, realistic way to talk to yourself about that situation."
+              ],
+              "prompts": [
+                "1. What sensations did you notice in your body when you felt pressure?",
+                "2. Was that pressure mostly external or internal?",
+                "3. Did you notice a shift when you asked whether your thought was an aspiration or an expectation?"
+              ],
+              "category": "activity",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_04"
+            },
+            {
+              "item_id": "grounding_04_04",
+              "type": "practice",
+              "category": "grounding_practice",
+              "optional": true,
+              "activity_mode": "guided_practice_steps",
+              "interaction_type": "combined",
+              "title": "Calm Body Reset",
+              "duration": "4 minutes",
+              "instructions": "Release physical tension built up from perfectionism or harsh self-pressure.",
+              "steps": [
+                "Sit comfortably and gently roll your shoulders backward three times.",
+                "Clench your fists for 3 seconds, then release them completely and notice the warmth of letting go.",
+                "Take three slow belly breaths—inhale for 4 counts, exhale for 6 counts.",
+                "Tell yourself: 'I am learning and growing at a human pace. I can rest and try again.'"
+              ],
+              "prompts": [
+                "Optional: Where in your body did you feel tension release?"
+              ],
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_04"
             },
             {
               "item_id": "video_04_04",
               "type": "video",
-              "title": "Overview of Self-Compassion - Part 4",
-              "duration": null,
+              "title": "A Difficult Day – Responding with Kindness",
+              "description": "Demonstrates practical self-compassion tools in action during a difficult day: turning rigid expectations into healthy aspirations and following a personal action plan. [Video asset pending upload]",
+              "duration": "2 min",
               "url": null,
+              "asset_status": "missing",
+              "missing_asset": true,
+              "expected_asset": "/Videos/skill_04_difficult_day_kindness.mp4",
               "category": "video",
-              "content": ""
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_04"
             },
             {
               "item_id": "reflection_04_04",
-              "question": "How does this objective apply to your personal experience?",
-              "category": "reflection",
               "type": "reflection",
-              "title": "How does this objective apply to your personal experience?",
-              "content": "How does this objective apply to your personal experience?"
+              "title": "Reflection: My Daily Self-Compassion Commitment",
+              "question": "Which self-compassion tool from this module will you commit to using this week when you feel stressed or self-critical, and what is your first step?",
+              "instructions": "Choose one concrete tool and describe when you will use it.",
+              "category": "reflection",
+              "skill_id": "skill_04",
+              "objective_id": "obj_04_04"
             }
-          ],
-          "required_item_ids": [
-            "content_04_04",
-            "video_04_04"
           ]
         }
       ],
@@ -1854,7 +2491,6 @@
             "explanation": "Kavindi responds to the setback kindly and chooses a specific goal that fits her current experience."
           }
         ],
-        "content": "",
         "skill_id": "skill_04"
       },
       "final_quiz": {
@@ -1925,7 +2561,6 @@
             "explanation": "Kavindi responds to the setback kindly and chooses a specific goal that fits her current experience."
           }
         ],
-        "content": "",
         "skill_id": "skill_04"
       }
     },

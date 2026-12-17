@@ -273,12 +273,23 @@ class AgentRouter:
                     "explain", "teach me", "tell me about", "learn about",
                     "resilient zone", "body literacy", "somatic", "grounding",
                     "tracking", "mindfulness", "compassion", "empathy",
+                    "activity", "video", "lesson", "objective", "curriculum",
                 )
             )
         )
 
-        # Semantic curriculum check (covers SEEK topics not in legacy keyword lists, e.g. in-group bias, sympathetic joy)
-        if not has_no_advice and (not curriculum_query or not has_seek_concept):
+        # Semantic curriculum check (covers SEEK topics not in legacy keyword lists, e.g. in-group bias, sympathetic joy,
+        # and pure Sinhala / Singlish curriculum questions)
+        has_sinhala_script = bool(re.search(r"[\u0D80-\u0DFF]", text))
+        has_singlish_curriculum_cue = any(
+            cue in cleaned
+            for cue in (
+                "kiyanne mokakda", "mokakda", "gana kiyanna", "monawada",
+                "swayang anukampawa", "swayan anukampawa", "sithiwili ugul",
+                "loka dharma", "paripurnathwaya", "piyawara thuna",
+            )
+        )
+        if not has_no_advice and (curriculum_query or has_sinhala_script or has_singlish_curriculum_cue) and not has_seek_concept:
             try:
                 from learning.semantic_intent import identify_seek_intent
                 sem_intent = identify_seek_intent(text, use_gemini=False)
@@ -326,6 +337,8 @@ class AgentRouter:
                 and not has_distress
                 and not curriculum_query
                 and not is_explicit_answer
+                and not text.strip().endswith("?")
+                and cleaned not in {"true", "false", "yes", "no", "a", "b", "c", "d"}
             ):
                 return _finalize({
                     "intent": StudentIntent.REFLECTION.value,
@@ -336,7 +349,13 @@ class AgentRouter:
                 })
 
             # If student is in tutoring/assessment and answers a quick check (short choice or semantic answer)
-            elif stage_val in {"tutoring", "assessment"} and not is_learning_followup and not is_next_objective and not is_resume_learning and (
+            elif (
+                stage_val in {"tutoring", "assessment"}
+                or (
+                    has_pending_practice
+                    and cleaned in {"true", "false", "yes", "no", "a", "b", "c", "d"}
+                )
+            ) and not is_learning_followup and not is_next_objective and not is_resume_learning and (
                 cleaned in {"true", "false", "yes", "no", "a", "b", "c", "d"}
                 or is_explicit_answer
                 or (
