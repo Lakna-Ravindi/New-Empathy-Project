@@ -520,6 +520,7 @@ class EmpathyOrchestrator:
             response_payload = tutor_out.to_dict()
             rec_activity = planner_out.recommended_activity or {}
 
+            planner_meta = planner_out.metadata or {}
             learning_context = {
                 "student_question": question,
                 "detected_emotion": planner_out.detected_emotion,
@@ -528,6 +529,8 @@ class EmpathyOrchestrator:
                 "skill": planner_out.skill,
                 "learning_objective": planner_out.learning_objective,
                 "recommended_activity": rec_activity,
+                "followup_activity": planner_meta.get("followup_activity"),
+                "personal_practice_completed": bool(planner_meta.get("personal_practice_completed")),
                 "answer_style": answer_style,
             }
 
@@ -600,8 +603,7 @@ class EmpathyOrchestrator:
 
                 is_reflective_activity = (
                     str(final_rec_activity.get("type") or "").lower() == "reflection"
-                    or str(final_rec_activity.get("interaction_type") or "").lower()
-                    in {"reflective", "combined"}
+                    and str(final_rec_activity.get("category") or "").lower() != "grounding_practice"
                 )
                 if is_reflective_activity:
                     state.metadata.pop("last_completed_assessment", None)
@@ -612,6 +614,8 @@ class EmpathyOrchestrator:
                         "activity_id": final_rec_activity.get("progress_item_id") or final_rec_activity.get("id"),
                         "prompt": final_rec_activity.get("content") or final_rec_activity.get("title"),
                     }
+                else:
+                    state.metadata.pop("pending_reflection", None)
 
                 # Record learning event if activity present
                 progress_item_id = final_rec_activity.get("progress_item_id")

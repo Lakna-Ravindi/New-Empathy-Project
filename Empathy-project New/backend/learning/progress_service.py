@@ -41,6 +41,10 @@ class ProgressService:
         renderer_type = str(item.get("renderer_type") or "").strip().lower()
         mode = str(item.get("activity_mode") or "").strip().lower()
 
+        if mode == "interactive_html":
+            return "interactive"
+        if mode in {"guided_practice_steps", "structured_prompts"} or str(item.get("category") or "").strip().lower() == "grounding_practice":
+            return "interactive"
         if (
             item_type == "reflection"
             or interaction_type in {"reflective", "combined"}
@@ -53,11 +57,12 @@ class ProgressService:
             return "video_check"
         if item_type in {"text", "content", "learning_content"}:
             check = item.get("completion_check")
-            has_questions = bool(
-                (isinstance(check, dict) and isinstance(check.get("questions"), list) and check.get("questions"))
-                or (isinstance(item.get("questions"), list) and item.get("questions"))
-            )
-            return "content_check" if has_questions else "unsupported"
+            questions = check.get("questions") if isinstance(check, dict) else None
+            if questions is None:
+                questions = item.get("questions")
+            if isinstance(questions, list) and questions:
+                return "content_check"
+            return "content_read"
         if item_type not in {"activity", "practice"}:
             return "unsupported"
 
@@ -165,7 +170,7 @@ class ProgressService:
             if isinstance(items, list) and items:
                 decorate_items(items)
             else:
-                for key in ("learning_content", "activities", "videos"):
+                for key in ("learning_content", "activities", "videos", "grounding_practices"):
                     decorate_items(objective.get(key))
                 decorate_items([objective.get("quiz"), objective.get("reflection")])
         decorate_items([result.get("quiz"), result.get("final_quiz")])
@@ -240,6 +245,17 @@ class ProgressService:
             ):
                 raise CompletionEvidenceError(
                     "The reflection receipt does not match this student response and curriculum item."
+                )
+            return {
+                "version": cls.COMPLETION_EVIDENCE_VERSION,
+                "kind": policy,
+                "verified": True,
+            }
+
+        if policy == "content_read":
+            if payload.get("acknowledged") is not True:
+                raise CompletionEvidenceError(
+                    "Reading acknowledgement is required to complete this item."
                 )
             return {
                 "version": cls.COMPLETION_EVIDENCE_VERSION,
@@ -615,6 +631,13 @@ class ProgressService:
                 )
             return {"version": 1, "kind": "interactive", "verified": True}
 
+        if mode == "interactive_html":
+            if payload.get("completed") is not True:
+                raise CompletionEvidenceError(
+                    "Interactive HTML activity completion confirmation is required."
+                )
+            return {"version": 1, "kind": "interactive", "verified": True}
+
         steps = item.get("steps") or []
         prompts = item.get("prompts") or []
         responses = payload.get("responses")
@@ -886,14 +909,6 @@ class ProgressService:
                 if required_ids and item_id not in required_ids:
                     continue
                 item_type = str(item.get("type") or "").lower()
-                if objective_id.startswith("obj_04_") and item_type in {"text", "content", "learning_content"}:
-                    check = item.get("completion_check")
-                    has_questions = bool(
-                        (isinstance(check, dict) and isinstance(check.get("questions"), list) and check.get("questions"))
-                        or (isinstance(item.get("questions"), list) and item.get("questions"))
-                    )
-                    if not has_questions:
-                        continue
                 if item_type in {"activity", "practice", "video", "text", "reflection"}:
                     activity_item_ids.append(item_id)
             return {
@@ -1117,6 +1132,7 @@ class ProgressService:
                 "title": chapter.get("title", ""),
                 "progress": skill_progress,
                 "completed": skill_completed,
+                "completed_item_ids": sorted(completed_ids),
                 "completed_items": sum(
                     objective_progress == 100.0
                     for objective_progress in objective_percentages

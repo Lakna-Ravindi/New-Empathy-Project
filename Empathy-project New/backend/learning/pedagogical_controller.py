@@ -941,7 +941,7 @@ def rank_learning_activities(
             "page": item.get("page"),
             "interaction_type": item.get("interaction_type"),
         }
-        for extra_field in ("url", "description", "question", "questions", "category", "display_category"):
+        for extra_field in ("url", "asset_path", "description", "question", "questions", "category", "display_category", "practice_subtype", "activity_type"):
             if item.get(extra_field) is not None:
                 entry[extra_field] = item.get(extra_field)
         curriculum_activities.append(entry)
@@ -989,6 +989,10 @@ def rank_learning_activities(
 
     def _type_priority(node):
         node_type = str(node.get("type") or "").lower()
+        is_personal_practice = (
+            node_type == "reflection"
+            or node.get("category") == "grounding_practice"
+        )
         is_optional_grounding = (
             node.get("optional") is True
             or node.get("category") == "grounding_practice"
@@ -1007,6 +1011,14 @@ def rank_learning_activities(
             if node_type in {"activity", "practice"} and not is_optional_grounding:
                 return 1
             if node_type in {"activity", "practice"}:
+                return 2
+            return 3
+        if resolved_curriculum_skill_id == "skill_04":
+            if is_personal_practice:
+                return 0
+            if node_type in {"activity", "practice"}:
+                return 1
+            if node_type == "video":
                 return 2
             return 3
         if node_type in {"activity", "practice"} and not is_optional_grounding:
@@ -1074,9 +1086,12 @@ def node_summary(node):
             "feedback",
             "duration",
             "url",
+            "asset_path",
             "description",
             "category",
             "display_category",
+            "practice_subtype",
+            "activity_type",
             "buckets",
             "items",
             "self_categorize",
@@ -1095,6 +1110,12 @@ def node_summary(node):
         ):
             if node.get(field) is not None:
                 summary[field] = node[field]
+        if node.get("type") == "reflection" or node.get("category") == "grounding_practice":
+            summary.setdefault("display_category", "Personal Practice")
+            summary.setdefault(
+                "practice_subtype",
+                "Grounding Practice" if node.get("category") == "grounding_practice" else "Reflection",
+            )
     return summary
 
 

@@ -278,18 +278,8 @@ class AgentRouter:
             )
         )
 
-        # Semantic curriculum check (covers SEEK topics not in legacy keyword lists, e.g. in-group bias, sympathetic joy,
-        # and pure Sinhala / Singlish curriculum questions)
-        has_sinhala_script = bool(re.search(r"[\u0D80-\u0DFF]", text))
-        has_singlish_curriculum_cue = any(
-            cue in cleaned
-            for cue in (
-                "kiyanne mokakda", "mokakda", "gana kiyanna", "monawada",
-                "swayang anukampawa", "swayan anukampawa", "sithiwili ugul",
-                "loka dharma", "paripurnathwaya", "piyawara thuna",
-            )
-        )
-        if not has_no_advice and (curriculum_query or has_sinhala_script or has_singlish_curriculum_cue) and not has_seek_concept:
+        # Semantic curriculum check (covers SEEK topics not in legacy keyword lists, e.g. in-group bias, sympathetic joy)
+        if not has_no_advice and curriculum_query and not has_seek_concept:
             try:
                 from learning.semantic_intent import identify_seek_intent
                 sem_intent = identify_seek_intent(text, use_gemini=False)

@@ -69,6 +69,7 @@ def test_skill4_json_has_seven_objectives_no_quizzes_and_no_duplicates(skill4_da
     interactive_count = 0
     for obj in skill4_data["objectives"]:
         assert obj.get("quiz") is None
+        assert obj.get("videos") == []
         req = obj.get("required_items", [])
         assert not any(str(r).startswith("quiz_04_") for r in req)
         for act in obj.get("activities", []):
@@ -79,21 +80,30 @@ def test_skill4_json_has_seven_objectives_no_quizzes_and_no_duplicates(skill4_da
             else:
                 interactive_count += 1
                 assert act["item_id"] in req
-        for item in [
+        items_to_check = [
             *obj.get("learning_content", []),
             *obj.get("videos", []),
             *obj.get("activities", []),
-            obj.get("reflection"),
-        ]:
+        ]
+        if obj.get("reflection") is not None:
+            items_to_check.append(obj["reflection"])
+        for item in items_to_check:
             assert item["item_id"] not in seen_ids
             seen_ids.add(item["item_id"])
 
-    assert grounding_count == 7
-    assert interactive_count == 13
+    assert grounding_count == 3
+    assert interactive_count == 10
 
     obj1 = next(o for o in skill4_data["objectives"] if o["objective_id"] == "obj_04_01")
-    assert all(v.get("item_id") != "video_04_01" for v in obj1.get("videos", []))
-    assert any(a.get("item_id") == "activity_04_01" for a in obj1.get("activities", []))
+    assert obj1.get("reflection") is None
+    act1 = next(a for a in obj1["activities"] if a["item_id"] == "activity_04_01")
+    assert act1["display_category"] == "Video-Based Activity"
+
+    obj4 = next(o for o in skill4_data["objectives"] if o["objective_id"] == "obj_04_06")
+    checkin = next(a for a in obj4["activities"] if a["item_id"] == "activity_04_06_self_compassion_checkin")
+    assert checkin["display_category"] == "Multiple Choice Activity"
+    assert checkin["activity_mode"] == "multiple_choice"
+    assert len(checkin["questions"]) == 2
 
 
 def test_skill4_objective_completes_via_required_items_without_missing_video():
@@ -134,3 +144,60 @@ def test_skill4_optional_grounding_persists_without_completing_objective(isolate
     data = resp.get_json()
     assert "grounding_04_01" in data["completed_item_ids"]
     assert "obj_04_01" not in data["completed_objective_ids"]
+
+
+def test_skill4_mark_as_read_and_multiple_choice_checkin_flow(isolated_client):
+    client, headers, _ = isolated_client
+
+    # Mark learning content as read (Mark as Read)
+    read_resp = client.post(
+        "/api/progress/item-complete",
+        json={
+            "skill_id": "skill_04",
+            "item_id": "content_04_01",
+            "item_type": "text",
+            "objective_id": "obj_04_01",
+            "source": "skills_page",
+            "completion_evidence": {
+                "version": 1,
+                "kind": "content_read",
+                "payload": {"acknowledged": True},
+            },
+        },
+        headers=headers,
+    )
+    assert read_resp.status_code == 200
+    assert "content_04_01" in read_resp.get_json()["completed_item_ids"]
+
+    # Complete recreated Multiple Choice Activity (My Self-Compassion Check-in)
+    mc_resp = client.post(
+        "/api/progress/item-complete",
+        json={
+            "skill_id": "skill_04",
+            "item_id": "activity_04_06_self_compassion_checkin",
+            "item_type": "activity",
+            "objective_id": "obj_04_06",
+            "source": "skills_page",
+            "completion_evidence": {
+                "version": 1,
+                "kind": "multiple_choice",
+                "payload": {"answers": {"sc1": "B", "sc2": "B"}},
+            },
+        },
+        headers=headers,
+    )
+    assert mc_resp.status_code == 200
+    assert "activity_04_06_self_compassion_checkin" in mc_resp.get_json()["completed_item_ids"]
+
+    # Removed item is no longer accepted
+    removed_resp = client.post(
+        "/api/progress/item-complete",
+        json={
+            "skill_id": "skill_04",
+            "item_id": "activity_04_02_fact_or_thought",
+            "item_type": "activity",
+            "source": "skills_page",
+        },
+        headers=headers,
+    )
+    assert removed_resp.status_code == 400

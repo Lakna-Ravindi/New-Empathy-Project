@@ -795,3 +795,20 @@ def test_authored_strategy_and_dialogue_answers_are_server_validated():
                 "payload": {"selections": {"moment-0": "Mindfulness", "moment-1": "Awareness"}},
             },
         )
+
+
+def test_text_item_without_questions_uses_content_read_policy():
+    item = {"item_id": "content_01_01", "type": "text", "title": "Body Literacy"}
+    assert ProgressService.completion_evidence_policy(item) == "content_read"
+
+    result = ProgressService.validate_completion_evidence(
+        item,
+        {"version": 1, "kind": "content_read", "payload": {"acknowledged": True}},
+    )
+    assert result == {"version": 1, "kind": "content_read", "verified": True}
+
+    with pytest.raises(CompletionEvidenceError, match="acknowledgement"):
+        ProgressService.validate_completion_evidence(
+            item,
+            {"version": 1, "kind": "content_read", "payload": {"acknowledged": False}},
+        )

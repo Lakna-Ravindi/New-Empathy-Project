@@ -1087,6 +1087,126 @@ class LearningStore:
             progress = self.get_progress(student_id, skill_id)
         return progress
 
+    def record_reflection_reattempt(
+        self,
+        student_id,
+        skill_id,
+        item_id,
+        reflection_text,
+        objective_id=None,
+        source="skills_page",
+    ):
+        """
+        Persist a reflection reattempt response without modifying completion status,
+        completed_item_ids, completed_objective_ids, learning_events, or course progress.
+        """
+        key = f"{student_id}:{skill_id}"
+        now = self._now()
+
+        if not self.is_available and not self._check_or_reconnect():
+            if is_production_mode():
+                raise PyMongoError(
+                    "MongoDB is unavailable. Student progress cannot be recorded in production."
+                )
+
+            if key not in self.local_storage["progress"]:
+                self.local_storage["progress"][key] = {
+                    **self._default_progress(student_id, skill_id),
+                    "created_at": now,
+                }
+
+            progress = self.local_storage["progress"][key]
+            if reflection_text:
+                progress.setdefault("reflections", {})[item_id] = reflection_text
+            progress["updated_at"] = now
+            return progress
+
+        update = {
+            "$set": {
+                "updated_at": now,
+            },
+            "$setOnInsert": {
+                "created_at": now,
+                "completed_item_ids": [],
+                "completed_objective_ids": [],
+                "learning_events": [],
+                "quiz_scores": {},
+                "quiz_attempts": [],
+            },
+        }
+        if reflection_text:
+            update["$set"][f"reflections.{item_id}"] = reflection_text
+
+        self.progress.update_one(
+            {
+                "student_id": student_id,
+                "skill_id": skill_id,
+            },
+            update,
+            upsert=True,
+        )
+        return self.get_progress(student_id, skill_id)
+
+    def record_practice_reattempt(
+        self,
+        student_id,
+        skill_id,
+        item_id,
+        practice_response=None,
+        objective_id=None,
+        source="skills_page",
+    ):
+        """
+        Persist a Personal Practice repeat response without modifying completion status,
+        completed_item_ids, completed_objective_ids, learning_events, or course progress.
+        """
+        key = f"{student_id}:{skill_id}"
+        now = self._now()
+
+        if not self.is_available and not self._check_or_reconnect():
+            if is_production_mode():
+                raise PyMongoError(
+                    "MongoDB is unavailable. Student progress cannot be recorded in production."
+                )
+
+            if key not in self.local_storage["progress"]:
+                self.local_storage["progress"][key] = {
+                    **self._default_progress(student_id, skill_id),
+                    "created_at": now,
+                }
+
+            progress = self.local_storage["progress"][key]
+            if practice_response is not None:
+                progress.setdefault("practice_responses", {})[item_id] = practice_response
+            progress["updated_at"] = now
+            return progress
+
+        update = {
+            "$set": {
+                "updated_at": now,
+            },
+            "$setOnInsert": {
+                "created_at": now,
+                "completed_item_ids": [],
+                "completed_objective_ids": [],
+                "learning_events": [],
+                "quiz_scores": {},
+                "quiz_attempts": [],
+            },
+        }
+        if practice_response is not None:
+            update["$set"][f"practice_responses.{item_id}"] = practice_response
+
+        self.progress.update_one(
+            {
+                "student_id": student_id,
+                "skill_id": skill_id,
+            },
+            update,
+            upsert=True,
+        )
+        return self.get_progress(student_id, skill_id)
+
     @staticmethod
     def _objective_requirements_met(requirements, completed_item_ids, quiz_scores):
         completed_item_ids = set(completed_item_ids or [])

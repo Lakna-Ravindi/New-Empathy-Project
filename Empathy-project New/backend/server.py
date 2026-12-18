@@ -302,21 +302,30 @@ def attach_progress_item_id(learning_context):
             ),
             None,
         )
-        selected_item = next(
-            (
-                item
-                for item in (objective or {}).get("items", [])
-                if (
-                    str(item.get("type") or "").lower() in {"activity", "practice", "reflection"}
-                    or (
-                        str(item.get("type") or "").lower() == "video"
-                        and isinstance(item.get("url"), str)
-                        and item["url"].strip()
-                    )
+        selectable_items = [
+            item
+            for item in (objective or {}).get("items", [])
+            if (
+                str(item.get("type") or "").lower() in {"activity", "practice", "reflection"}
+                or (
+                    str(item.get("type") or "").lower() == "video"
+                    and isinstance(item.get("url"), str)
+                    and item["url"].strip()
                 )
-            ),
-            None,
-        )
+            )
+            and str(item.get("item_id") or "") not in {"activity_04_02", "activity_04_03_happiness_tracker"}
+        ]
+        if skill_id == "skill_04":
+            selected_item = next(
+                (
+                    item for item in selectable_items
+                    if str(item.get("type") or "").lower() == "reflection"
+                    or str(item.get("category") or "").lower() == "grounding_practice"
+                ),
+                selectable_items[0] if selectable_items else None,
+            )
+        else:
+            selected_item = selectable_items[0] if selectable_items else None
         if selected_item:
             activity = {
                 "id": selected_item["item_id"],
@@ -329,7 +338,7 @@ def attach_progress_item_id(learning_context):
                 ),
                 "objective_id": objective_id,
             }
-            for extra_key in ("url", "description", "question", "questions", "category", "display_category"):
+            for extra_key in ("url", "asset_path", "description", "question", "questions", "category", "display_category", "practice_subtype", "activity_type"):
                 if selected_item.get(extra_key) is not None:
                     activity[extra_key] = selected_item.get(extra_key)
             learning_context["recommended_activity"] = activity
@@ -1849,16 +1858,51 @@ def _reflection_answer_fingerprint(answer):
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
-def _is_reflective_activity(item):
+def _is_grounding_practice(item):
     if not isinstance(item, dict):
         return False
+    category = str(item.get("category") or "").strip().lower()
+    mode = str(item.get("activity_mode") or "").strip().lower()
+    return category == "grounding_practice" or mode == "guided_practice_steps"
+
+
+def _is_personal_practice(item):
+    if not isinstance(item, dict):
+        return False
+    if _is_grounding_practice(item):
+        return True
+    display_category = str(item.get("display_category") or "").strip().lower()
     item_type = str(item.get("type") or "").strip().lower()
-    interaction_type = str(item.get("interaction_type") or "").strip().lower()
+    category = str(item.get("category") or "").strip().lower()
+    mode = str(item.get("activity_mode") or "").strip().lower()
+    return (
+        display_category == "personal practice"
+        or item_type == "practice"
+        or category in {"grounding_practice", "grounding", "practice"}
+        or mode in {"guided_practice_steps", "naikan_practice"}
+    )
+
+
+def _is_reflective_activity(item):
+    if not isinstance(item, dict) or _is_grounding_practice(item):
+        return False
+    item_type = str(item.get("type") or "").strip().lower()
     renderer_type = str(item.get("renderer_type") or "").strip().lower()
+    mode = str(item.get("activity_mode") or "").strip().lower()
+    if mode in {
+        "guided_practice_steps",
+        "structured_prompts",
+        "scenario_choice",
+        "multiple_choice",
+        "multi_bucket_drag_drop",
+        "interactive_html",
+    }:
+        return False
+    interaction_type = str(item.get("interaction_type") or "").strip().lower()
     return (
         item_type == "reflection"
-        or interaction_type in {"reflective", "combined"}
         or renderer_type == "reflection_text"
+        or interaction_type in {"reflective", "combined"}
     )
 
 
@@ -2064,7 +2108,13 @@ def complete_learning_item():
         gate_response["completed"] = False
         return jsonify(gate_response), gate_status
 
-    requires_reflection_assessment = bool(reflection_text) or _is_reflective_activity(assigned_item)
+    requires_reflection_assessment = _is_reflective_activity(assigned_item)
+    is_personal_practice = _is_personal_practice(assigned_item)
+    explicit_reattempt = bool(
+        body.get("reattempt") is True
+        or body.get("is_reattempt") is True
+        or body.get("repeat") is True
+    )
     if not requires_reflection_assessment and not is_quiz:
         try:
             current_progress = learning_store.get_progress(g.student_id, skill_id)
@@ -2073,7 +2123,9 @@ def complete_learning_item():
                 "error": "Could not load student progress.",
                 "completed": False,
             }), 503
-        if item_id in current_progress.get("completed_item_ids", []):
+        if item_id in current_progress.get("completed_item_ids", []) and not (
+            is_personal_practice and (explicit_reattempt or isinstance(completion_evidence, dict))
+        ):
             return jsonify({
                 **current_progress,
                 "completed": True,
@@ -2306,6 +2358,37 @@ def complete_learning_item():
                     "completed": False,
                 }), 403
 
+        existing_reflections = (
+            current.get("reflections")
+            if isinstance(current.get("reflections"), dict)
+            else {}
+        )
+        existing_practice_responses = (
+            current.get("practice_responses")
+            if isinstance(current.get("practice_responses"), dict)
+            else {}
+        )
+        was_already_completed = item_id in current.get("completed_item_ids", [])
+        is_reflection_reattempt = bool(
+            requires_reflection_assessment
+            and (
+                explicit_reattempt
+                or was_already_completed
+                or bool(str(existing_reflections.get(item_id) or "").strip())
+            )
+        )
+        is_practice_reattempt = bool(
+            (not requires_reflection_assessment)
+            and (not is_quiz)
+            and is_personal_practice
+            and (
+                explicit_reattempt
+                or was_already_completed
+                or bool(existing_practice_responses.get(item_id))
+            )
+        )
+        is_reattempt = is_reflection_reattempt or is_practice_reattempt
+
         if is_quiz and quiz_score < passing_score:
             progress = learning_store.record_quiz_attempt(
                 g.student_id,
@@ -2316,6 +2399,45 @@ def complete_learning_item():
                 source=source,
             )
             attempt_passed = False
+        elif is_reflection_reattempt:
+            if hasattr(learning_store, "record_reflection_reattempt"):
+                progress = learning_store.record_reflection_reattempt(
+                    g.student_id,
+                    skill_id,
+                    item_id,
+                    reflection_text=reflection_text,
+                    objective_id=objective_id,
+                    source=source,
+                )
+            else:
+                progress = dict(current)
+                if reflection_text:
+                    reflections_copy = dict(existing_reflections)
+                    reflections_copy[item_id] = reflection_text
+                    progress["reflections"] = reflections_copy
+            attempt_passed = None
+        elif is_practice_reattempt:
+            practice_payload = (
+                completion_evidence.get("payload")
+                if isinstance(completion_evidence, dict) and isinstance(completion_evidence.get("payload"), dict)
+                else ({"reflection": reflection_text} if reflection_text else None)
+            )
+            if hasattr(learning_store, "record_practice_reattempt"):
+                progress = learning_store.record_practice_reattempt(
+                    g.student_id,
+                    skill_id,
+                    item_id,
+                    practice_response=practice_payload,
+                    objective_id=objective_id,
+                    source=source,
+                )
+            else:
+                progress = dict(current)
+                if practice_payload is not None:
+                    practices_copy = dict(existing_practice_responses)
+                    practices_copy[item_id] = practice_payload
+                    progress["practice_responses"] = practices_copy
+            attempt_passed = None
         else:
             completed_item_ids = set(current.get("completed_item_ids", []))
             completed_item_ids.add(item_id)
@@ -2384,7 +2506,8 @@ def complete_learning_item():
             skill_id,
             verified_completed_ids,
         )
-        progress["next_recommended_learning_objective"] = next_objective
+        if not is_reattempt:
+            progress["next_recommended_learning_objective"] = next_objective
         app.logger.info(
             "progress item-complete persisted student_id=%s skill_id=%s item_id=%s source=%s completed_item_ids=%s",
             g.student_id,
@@ -2418,7 +2541,15 @@ def complete_learning_item():
             ]
         return jsonify({
             **progress,
-            "completed": attempt_passed if is_quiz else True,
+            "completed": (
+                attempt_passed
+                if is_quiz
+                else (was_already_completed if is_reattempt else True)
+            ),
+            "reattempt": is_reattempt,
+            "already_completed": was_already_completed,
+            "reflection_saved": bool(requires_reflection_assessment and reflection_text),
+            "practice_saved": bool(is_practice_reattempt),
             "assessment_status": (
                 "assessment_evaluated" if requires_reflection_assessment else "not_required"
             ),

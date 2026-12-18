@@ -2274,7 +2274,7 @@
           {
             "item_id": "activity_04_01",
             "type": "activity",
-            "display_category": "Interactive Activity",
+            "display_category": "Video-Based Activity",
             "activity_mode": "interactive_html",
             "interaction_type": "reflective",
             "title": "Two Voices – A Bad Quiz Result",
@@ -2386,18 +2386,13 @@
             ],
             "prompts": [
               "Optional: Write one kind sentence you can say to yourself the next time you make a mistake."
-            ]
+            ],
+            "display_category": "Personal Practice",
+            "practice_subtype": "Grounding Practice"
           }
         ],
         "quiz": null,
-        "reflection": {
-          "item_id": "reflection_04_01",
-          "type": "reflection",
-          "title": "Reflection: Two Inner Voices",
-          "question": "Think about a recent setback or mistake. What did your inner critic say, and how could a self-compassionate voice respond instead?",
-          "instructions": "Write a short, honest reflection in your own words.",
-          "category": "reflection"
-        },
+        "reflection": null,
         "required_items": [
           "content_04_01",
           "activity_04_01",
@@ -2415,25 +2410,13 @@
             "content": "Thinking traps—also called cognitive distortions—are mental habits that twist how we see reality. Like the Müller-Lyer optical illusion where two equal lines appear different lengths, thinking traps can feel completely convincing even when they are inaccurate.\n\nCommon thinking traps in self-compassion include:\n• Hedonic Treadmill: Chasing external gains (gadgets, grades, praise, status) thinking they will bring lasting happiness, only to quickly want the next thing.\n• Unrealistic Expectations: Believing we must match idealized standards of wealth, appearance, or effortless success to be happy.\n• Superiority Bias: Overestimating ourselves as better or uniquely immune, which can crash into low self-esteem when reality differs.\n• Inferiority Bias: Underestimating our abilities and worth, leading to avoidance or burnout.\n• Perfectionism: Insisting on flawlessness and judging ourselves harshly for normal mistakes."
           }
         ],
-        "videos": [
-          {
-            "item_id": "video_04_02",
-            "type": "video",
-            "title": "The Thinking Trap Mirror",
-            "description": "Explores how perceptual distortions like the Müller-Lyer illusion mirror mental thinking traps—Hedonic Treadmill, Unrealistic Expectations, Superiority/Inferiority Bias, and Perfectionism—and how recognizing them protects well-being. [Video asset pending upload]",
-            "duration": "2 min",
-            "url": null,
-            "asset_status": "missing",
-            "missing_asset": true,
-            "expected_asset": "/Videos/skill_04_thinking_trap_mirror.mp4",
-            "category": "video"
-          }
-        ],
+        "videos": [],
         "activities": [
           {
             "item_id": "activity_04_02_spot_thinking_trap",
             "type": "activity",
-            "display_category": "Interactive Activity",
+            "display_category": "Drag and Drop Activity",
+            "activity_type": "Drag and Drop Activity",
             "activity_mode": "multi_bucket_drag_drop",
             "interaction_type": "practical",
             "title": "Spot the Thinking Trap",
@@ -2474,73 +2457,6 @@
               }
             ],
             "category": "activity"
-          },
-          {
-            "item_id": "activity_04_02_fact_or_thought",
-            "type": "activity",
-            "display_category": "Interactive Activity",
-            "activity_mode": "multi_bucket_drag_drop",
-            "interaction_type": "practical",
-            "title": "Fact or Thought?",
-            "duration": "5 minutes",
-            "instructions": "Distinguish between observable facts and thinking traps (thoughts/interpretations).",
-            "buckets": [
-              "Observable Fact",
-              "Thinking Trap / Thought"
-            ],
-            "items": [
-              {
-                "id": "ft_1",
-                "text": "\"I scored 40% on today's math quiz.\"",
-                "correct_bucket": "Observable Fact"
-              },
-              {
-                "id": "ft_2",
-                "text": "\"I always mess up and I'll never understand math.\"",
-                "correct_bucket": "Thinking Trap / Thought"
-              },
-              {
-                "id": "ft_3",
-                "text": "\"Two questions on my essay received critical feedback.\"",
-                "correct_bucket": "Observable Fact"
-              },
-              {
-                "id": "ft_4",
-                "text": "\"Unless every single assignment is flawless, I am not good enough.\"",
-                "correct_bucket": "Thinking Trap / Thought"
-              },
-              {
-                "id": "ft_5",
-                "text": "\"I felt excited when I bought the laptop, and now it feels ordinary.\"",
-                "correct_bucket": "Observable Fact"
-              },
-              {
-                "id": "ft_6",
-                "text": "\"If I don't have what influencers have, I can't be truly happy.\"",
-                "correct_bucket": "Thinking Trap / Thought"
-              }
-            ],
-            "category": "activity"
-          },
-          {
-            "item_id": "grounding_04_02",
-            "type": "practice",
-            "category": "grounding_practice",
-            "optional": true,
-            "activity_mode": "guided_practice_steps",
-            "interaction_type": "combined",
-            "title": "Feet-on-the-Floor Reset",
-            "duration": "3 minutes",
-            "instructions": "When caught in overthinking or a thinking trap, bring your attention back to physical reality.",
-            "steps": [
-              "Place both feet flat on the floor and notice the solid support beneath them.",
-              "Drop your shoulders slightly away from your ears and unclench your jaw.",
-              "Look around the room and silently name three neutral objects you can see.",
-              "Say to yourself: 'Thoughts are not always facts. Right here, right now, I am okay.'"
-            ],
-            "prompts": [
-              "Optional: What shifted in your mind or body after noticing your physical surroundings?"
-            ]
           }
         ],
         "quiz": null,
@@ -2550,12 +2466,13 @@
           "title": "Reflection: Spotting Your Thinking Traps",
           "question": "Which thinking trap (Hedonic Treadmill, Unrealistic Expectations, Superiority Bias, Inferiority Bias, or Perfectionism) shows up most often for you, and how does it affect your well-being?",
           "instructions": "Describe a pattern you have noticed and how it makes you feel.",
-          "category": "reflection"
+          "category": "reflection",
+          "display_category": "Personal Practice",
+          "practice_subtype": "Reflection"
         },
         "required_items": [
           "content_04_02",
-          "activity_04_02_spot_thinking_trap",
-          "activity_04_02_fact_or_thought"
+          "activity_04_02_spot_thinking_trap"
         ]
       },
       {
@@ -2569,25 +2486,13 @@
             "content": "Self-compassion is not self-indulgence or making excuses—it is the foundation of resilience, mental health, and genuine care for others. You cannot pour from an empty cup.\n\nWhen you pause during a stressful day and ask whether your harsh self-talk is helping or hurting you, you create space to learn, adapt, and recover. Practicing self-compassion reduces anxiety and burnout, builds confidence in your ability to grow, and strengthens your capacity to show forgiveness, gratitude, and empathy toward others."
           }
         ],
-        "videos": [
-          {
-            "item_id": "video_04_05",
-            "type": "video",
-            "title": "Same Situation, Two Responses",
-            "description": "Compares how a student navigates an overwhelming day with harsh self-criticism versus self-compassion, highlighting the impact on stress, motivation, and relationships. [Video asset pending upload]",
-            "duration": "2 min",
-            "url": null,
-            "asset_status": "missing",
-            "missing_asset": true,
-            "expected_asset": "/Videos/skill_04_same_situation_two_responses.mp4",
-            "category": "video"
-          }
-        ],
+        "videos": [],
         "activities": [
           {
             "item_id": "activity_04_05_impact_map",
             "type": "activity",
-            "display_category": "Interactive Activity",
+            "display_category": "Reflective Activity",
+            "activity_type": "Reflective Activity",
             "activity_mode": "structured_prompts",
             "interaction_type": "reflective",
             "title": "Self-Compassion Impact Map",
@@ -2623,18 +2528,13 @@
             ],
             "prompts": [
               "Optional: What did you notice in your chest or breathing during this pause?"
-            ]
+            ],
+            "display_category": "Personal Practice",
+            "practice_subtype": "Grounding Practice"
           }
         ],
         "quiz": null,
-        "reflection": {
-          "item_id": "reflection_04_05",
-          "type": "reflection",
-          "title": "Reflection: Why Self-Compassion Matters",
-          "question": "How might treating yourself with kindness during a difficult week change your stress level, motivation, or the way you treat others?",
-          "instructions": "Share a specific example from school, work, or daily life.",
-          "category": "reflection"
-        },
+        "reflection": null,
         "required_items": [
           "content_04_05",
           "activity_04_05_impact_map"
@@ -2651,25 +2551,13 @@
             "content": "Most of us find it much easier to be warm, patient, and encouraging toward a friend who is struggling than toward ourselves. We often hold ourselves to harsher standards and use words we would never say to someone we care about.\n\nExamining your own habits of self-talk helps you notice the gap between how you treat others and how you treat yourself—and gives you a clear starting point for change."
           }
         ],
-        "videos": [
-          {
-            "item_id": "video_04_06",
-            "type": "video",
-            "title": "A Letter to Myself",
-            "description": "Illustrates the 'Write a Letter to a Friend' exercise, showing how reading supportive words aloud to ourselves reveals the contrast with our everyday inner critic. [Video asset pending upload]",
-            "duration": "2 min",
-            "url": null,
-            "asset_status": "missing",
-            "missing_asset": true,
-            "expected_asset": "/Videos/skill_04_letter_to_myself.mp4",
-            "category": "video"
-          }
-        ],
+        "videos": [],
         "activities": [
           {
             "item_id": "activity_04_06_letter_to_friend",
             "type": "activity",
-            "display_category": "Interactive Activity",
+            "display_category": "Reflective Activity",
+            "activity_type": "Reflective Activity",
             "activity_mode": "structured_prompts",
             "interaction_type": "reflective",
             "title": "Write a Letter to a Friend",
@@ -2690,16 +2578,16 @@
           {
             "item_id": "activity_04_06_self_compassion_checkin",
             "type": "activity",
-            "display_category": "Interactive Activity",
-            "activity_mode": "scenario_choice",
+            "display_category": "Multiple Choice Activity",
+            "activity_mode": "multiple_choice",
             "interaction_type": "practical",
             "title": "My Self-Compassion Check-in",
             "duration": "4 minutes",
-            "instructions": "Examine how you respond in these situations and identify the self-compassionate habit.",
-            "scenarios": [
+            "instructions": "Examine how you respond in these situations and choose the self-compassionate habit.",
+            "questions": [
               {
-                "id": "sc1",
-                "scenario": "You miss an important deadline because you underestimated how long the task would take.",
+                "question_id": "sc1",
+                "question": "You miss an important deadline because you underestimated how long the task would take.",
                 "options": [
                   {
                     "id": "A",
@@ -2722,8 +2610,8 @@
                 }
               },
               {
-                "id": "sc2",
-                "scenario": "You compare yourself to classmates who seem to understand everything effortlessly.",
+                "question_id": "sc2",
+                "question": "You compare yourself to classmates who seem to understand everything effortlessly.",
                 "options": [
                   {
                     "id": "A",
@@ -2747,27 +2635,6 @@
               }
             ],
             "category": "activity"
-          },
-          {
-            "item_id": "grounding_04_06",
-            "type": "practice",
-            "category": "grounding_practice",
-            "optional": true,
-            "activity_mode": "guided_practice_steps",
-            "interaction_type": "combined",
-            "title": "Five-Senses Check-in",
-            "duration": "3 minutes",
-            "instructions": "Anchor yourself in the present moment using your five senses when self-judgment feels heavy.",
-            "steps": [
-              "Notice 5 things you can see around you right now.",
-              "Notice 4 things you can physically feel (chair, clothes, feet on floor).",
-              "Notice 3 things you can hear in the background.",
-              "Notice 2 things you can smell (or take 2 slow breaths noticing the air).",
-              "Notice 1 thing you appreciate about yourself or your effort today."
-            ],
-            "prompts": [
-              "Optional: What is the one thing you appreciated about yourself or your effort today?"
-            ]
           }
         ],
         "quiz": null,
@@ -2777,7 +2644,9 @@
           "title": "Reflection: Examining My Self-Talk",
           "question": "When you compared how you speak to a friend versus how you speak to yourself, what pattern stood out most?",
           "instructions": "Reflect honestly without judging yourself.",
-          "category": "reflection"
+          "category": "reflection",
+          "display_category": "Personal Practice",
+          "practice_subtype": "Reflection"
         },
         "required_items": [
           "content_04_06",
@@ -2796,25 +2665,13 @@
             "content": "Cultivating self-compassion is a skill you can practice step by step:\n\n1. Remind yourself that you have value regardless of your external circumstances. A grade, compliment, or setback does not determine your worth as a person.\n2. Understand and define what happiness truly means to you. Look beyond temporary external rewards toward peace, growth, and meaningful connection.\n3. Examine your way of thinking and acting, and identify where you need to change. Ask what practical, caring step will genuinely help you move forward."
           }
         ],
-        "videos": [
-          {
-            "item_id": "video_04_07",
-            "type": "video",
-            "title": "Three Steps to Self-Compassion (Two Voices Recap)",
-            "description": "Revisits the 'Two Voices – A Bad Quiz Result' video (Objective 01) to break down the three steps Ishan uses: (1) Intrinsic value regardless of the mark, (2) Defining what happiness means, and (3) Examining thinking and actions. [Uses Two Voices video asset; video file pending upload]",
-            "duration": "1 min",
-            "url": null,
-            "reuses_video_id": "video_04_01",
-            "asset_status": "missing",
-            "missing_asset": true,
-            "category": "video"
-          }
-        ],
+        "videos": [],
         "activities": [
           {
             "item_id": "activity_04_07_three_step_challenge",
             "type": "activity",
-            "display_category": "Interactive Activity",
+            "display_category": "Reflective Activity",
+            "activity_type": "Reflective Activity",
             "activity_mode": "structured_prompts",
             "interaction_type": "reflective",
             "title": "Three-Step Self-Compassion Challenge",
@@ -2848,18 +2705,13 @@
             ],
             "prompts": [
               "Optional: What small, kind next step came to mind on your third breath?"
-            ]
+            ],
+            "display_category": "Personal Practice",
+            "practice_subtype": "Grounding Practice"
           }
         ],
         "quiz": null,
-        "reflection": {
-          "item_id": "reflection_04_07",
-          "type": "reflection",
-          "title": "Reflection: Practicing the Three Steps",
-          "question": "Which of the three steps—remembering your intrinsic value, defining what happiness means to you, or examining your thoughts and actions—feels most helpful right now, and why?",
-          "instructions": "Explain which step resonates most with you today.",
-          "category": "reflection"
-        },
+        "reflection": null,
         "required_items": [
           "content_04_07",
           "activity_04_07_three_step_challenge"
@@ -2876,25 +2728,13 @@
             "content": "We often assume external things—money, possessions, praise, or status—will bring lasting happiness. While they are not inherently bad, external sources are temporary and never fully under our control.\n\nThe Eight Worldly Concerns describe four pairs of attachment and fear that pull us off balance:\n1. Financial Gain vs. Financial Loss\n2. Pleasure vs. Pain\n3. Praise vs. Blame\n4. Status vs. Insignificance\n\nWhen our happiness depends solely on chasing the positive side and fearing the negative side, our peace rises and falls with every external shift. Shifting focus to internal qualities—contentment, appreciation, and resilience—brings steadier well-being."
           }
         ],
-        "videos": [
-          {
-            "item_id": "video_04_03",
-            "type": "video",
-            "title": "Same Situation, Different Happiness",
-            "description": "Shows how two people facing the same external outcome experience completely different levels of peace or suffering depending on their attachment to the Eight Worldly Concerns. [Video asset pending upload]",
-            "duration": "2 min",
-            "url": null,
-            "asset_status": "missing",
-            "missing_asset": true,
-            "expected_asset": "/Videos/skill_04_same_situation_different_happiness.mp4",
-            "category": "video"
-          }
-        ],
+        "videos": [],
         "activities": [
           {
             "item_id": "activity_04_03",
             "type": "activity",
-            "display_category": "Interactive Activity",
+            "display_category": "HTML Interactive Activity",
+            "activity_type": "HTML Interactive Activity",
             "activity_mode": "interactive_html",
             "interaction_type": "reflective",
             "title": "Does Getting What You Want Last?",
@@ -2941,26 +2781,6 @@
               }
             ],
             "category": "activity"
-          },
-          {
-            "item_id": "grounding_04_03",
-            "type": "practice",
-            "category": "grounding_practice",
-            "optional": true,
-            "activity_mode": "guided_practice_steps",
-            "interaction_type": "combined",
-            "title": "Present-Moment Appreciation",
-            "duration": "3 minutes",
-            "instructions": "Step off the chase for external outcomes by appreciating something already present.",
-            "steps": [
-              "Pause and take two slow, unhurried breaths.",
-              "Bring to mind one simple thing in your life today that you often take for granted (a friend, a skill, a quiet moment).",
-              "Spend 30 seconds genuinely noticing what it adds to your life.",
-              "Silently say: 'I can work toward my goals while appreciating what is already here.'"
-            ],
-            "prompts": [
-              "Optional: What simple thing did you appreciate during this pause?"
-            ]
           }
         ],
         "quiz": null,
@@ -2970,7 +2790,9 @@
           "title": "Reflection: External Situations vs. Inner Peace",
           "question": "Which of the Eight Worldly Concerns pulls most strongly at your happiness right now, and what internal quality could help you stay steadier?",
           "instructions": "Reflect on how your thoughts shape your reaction to external ups and downs.",
-          "category": "reflection"
+          "category": "reflection",
+          "display_category": "Personal Practice",
+          "practice_subtype": "Reflection"
         },
         "required_items": [
           "content_04_03",
@@ -2989,25 +2811,13 @@
             "content": "Building self-compassion takes regular practice. Three practical tools can help you turn understanding into daily habit:\n\n1. Aspiration vs. Expectation: An aspiration is a realistic, values-aligned goal that guides growth without tying your worth to perfection. A rigid expectation creates pressure and self-blame when life is messy.\n2. Seven-Day Self-Talk Noticing: Paying attention to moments of internal pressure and asking, 'Is this an aspiration or an expectation?'\n3. Self-Compassion Action Plan: Preparing a kind reframe and supportive action ahead of time for moments when stress hits."
           }
         ],
-        "videos": [
-          {
-            "item_id": "video_04_04",
-            "type": "video",
-            "title": "A Difficult Day – Responding with Kindness",
-            "description": "Demonstrates practical self-compassion tools in action during a difficult day: turning rigid expectations into healthy aspirations and following a personal action plan. [Video asset pending upload]",
-            "duration": "2 min",
-            "url": null,
-            "asset_status": "missing",
-            "missing_asset": true,
-            "expected_asset": "/Videos/skill_04_difficult_day_kindness.mp4",
-            "category": "video"
-          }
-        ],
+        "videos": [],
         "activities": [
           {
             "item_id": "activity_04_04_aspiration_or_expectation",
             "type": "activity",
-            "display_category": "Interactive Activity",
+            "display_category": "Drag and Drop Activity",
+            "activity_type": "Drag and Drop Activity",
             "activity_mode": "multi_bucket_drag_drop",
             "interaction_type": "practical",
             "title": "Aspiration or Expectation?",
@@ -3050,68 +2860,6 @@
               }
             ],
             "category": "activity"
-          },
-          {
-            "item_id": "activity_04_04_action_plan",
-            "type": "activity",
-            "display_category": "Interactive Activity",
-            "activity_mode": "structured_prompts",
-            "interaction_type": "reflective",
-            "title": "My Self-Compassion Action Plan",
-            "duration": "6 minutes",
-            "instructions": "Create a personal plan you can use the next time you face a tough day or setback.",
-            "steps": [
-              "Identify a common trigger for self-criticism in your week.",
-              "Write a realistic, compassionate reframe and one supportive action."
-            ],
-            "prompts": [
-              "1. My Trigger: What situation usually triggers my harsh inner critic?",
-              "2. My Kind Reframe: What self-compassionate sentence will I remind myself of?",
-              "3. My Supportive Action: What small, healthy action will help me care for myself and move forward?"
-            ],
-            "category": "activity"
-          },
-          {
-            "item_id": "activity_04_04_seven_day_journal",
-            "type": "activity",
-            "display_category": "Interactive Activity",
-            "activity_mode": "guided_practice_steps",
-            "interaction_type": "combined",
-            "title": "Seven-Day Self-Compassion Journal",
-            "duration": "7 days (5 min/day)",
-            "instructions": "Over the next week, notice moments when you feel pressure to achieve something or do something a certain way, and check in with your body and self-talk.",
-            "steps": [
-              "Notice when you feel internal pressure or self-criticism during the day.",
-              "Pause and ask yourself: 'Is this an aspiration or an expectation?'",
-              "Notice whether the pressure feels external or internal, and observe the sensations in your body.",
-              "Write down a kinder, realistic way to talk to yourself about that situation."
-            ],
-            "prompts": [
-              "1. What sensations did you notice in your body when you felt pressure?",
-              "2. Was that pressure mostly external or internal?",
-              "3. Did you notice a shift when you asked whether your thought was an aspiration or an expectation?"
-            ],
-            "category": "activity"
-          },
-          {
-            "item_id": "grounding_04_04",
-            "type": "practice",
-            "category": "grounding_practice",
-            "optional": true,
-            "activity_mode": "guided_practice_steps",
-            "interaction_type": "combined",
-            "title": "Calm Body Reset",
-            "duration": "4 minutes",
-            "instructions": "Release physical tension built up from perfectionism or harsh self-pressure.",
-            "steps": [
-              "Sit comfortably and gently roll your shoulders backward three times.",
-              "Clench your fists for 3 seconds, then release them completely and notice the warmth of letting go.",
-              "Take three slow belly breaths—inhale for 4 counts, exhale for 6 counts.",
-              "Tell yourself: 'I am learning and growing at a human pace. I can rest and try again.'"
-            ],
-            "prompts": [
-              "Optional: Where in your body did you feel tension release?"
-            ]
           }
         ],
         "quiz": null,
@@ -3121,13 +2869,13 @@
           "title": "Reflection: My Daily Self-Compassion Commitment",
           "question": "Which self-compassion tool from this module will you commit to using this week when you feel stressed or self-critical, and what is your first step?",
           "instructions": "Choose one concrete tool and describe when you will use it.",
-          "category": "reflection"
+          "category": "reflection",
+          "display_category": "Personal Practice",
+          "practice_subtype": "Reflection"
         },
         "required_items": [
           "content_04_04",
-          "activity_04_04_aspiration_or_expectation",
-          "activity_04_04_action_plan",
-          "activity_04_04_seven_day_journal"
+          "activity_04_04_aspiration_or_expectation"
         ]
       }
     ],
