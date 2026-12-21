@@ -545,7 +545,10 @@ class AgentState:
     # -----------------------------------------------------------------
 
     def to_persisted_conversation_state(self) -> Dict[str, Any]:
-        """Returns the minimal conversation-level state persisted on the conversations record."""
+        """Returns the conversation-level state persisted on the conversations record."""
+        pending_pc = self.metadata.get("pending_practice_check")
+        pending_refl = self.metadata.get("pending_reflection")
+        last_completed = self.metadata.get("last_completed_assessment")
         return {
             "no_advice_requested": bool(self.no_advice_requested),
             "language_preference": self.language_preference if self.language_preference in {"English", "Sinhala", "Singlish"} else None,
@@ -555,6 +558,9 @@ class AgentState:
             "current_skill_id": self.current_skill_id,
             "current_objective_id": self.current_objective_id,
             "current_learning_stage": self.current_learning_stage.value if isinstance(self.current_learning_stage, LearningStage) else str(self.current_learning_stage),
+            "pending_practice_check": copy.deepcopy(pending_pc) if isinstance(pending_pc, dict) and pending_pc else None,
+            "pending_reflection": copy.deepcopy(pending_refl) if isinstance(pending_refl, dict) and pending_refl else None,
+            "last_completed_assessment": copy.deepcopy(last_completed) if isinstance(last_completed, dict) and last_completed else None,
         }
 
     def to_dict(self) -> Dict[str, Any]:
@@ -595,7 +601,16 @@ class AgentStateManager:
 
     def __init__(self):
         self._states: Dict[str, AgentState] = {}
+        self._turn_locks: Dict[str, RLock] = {}
         self._lock = RLock()
+
+    def get_turn_lock(self, authenticated_student_id: str, conversation_id: str = "default") -> RLock:
+        """Returns a per-student/conversation RLock to serialize concurrent turns."""
+        key = self._make_key(authenticated_student_id, conversation_id or "default")
+        with self._lock:
+            if key not in self._turn_locks:
+                self._turn_locks[key] = RLock()
+            return self._turn_locks[key]
 
     @staticmethod
     def _make_key(student_id: str, conversation_id: str) -> str:
@@ -715,7 +730,14 @@ class AgentStateManager:
             return state
 
         try:
-            conv_payload = learning_store.get_conversation(state.student_id, state.conversation_id)
+            try:
+                conv_payload = learning_store.get_conversation(
+                    state.student_id,
+                    state.conversation_id,
+                    include_internal_state=True,
+                )
+            except TypeError:
+                conv_payload = learning_store.get_conversation(state.student_id, state.conversation_id)
             conv_doc = conv_payload.get("conversation") if isinstance(conv_payload, dict) else None
             if isinstance(conv_doc, dict):
                 if "no_advice_requested" in conv_doc:
@@ -748,6 +770,13 @@ class AgentStateManager:
                             state.current_learning_stage = LearningStage.EMOTIONAL_SUPPORT
                     except ValueError:
                         pass
+                for meta_key in ("pending_practice_check", "pending_reflection", "last_completed_assessment"):
+                    if meta_key in conv_doc:
+                        meta_val = conv_doc.get(meta_key)
+                        if isinstance(meta_val, dict) and meta_val:
+                            state.metadata[meta_key] = copy.deepcopy(meta_val)
+                        elif meta_val is None:
+                            state.metadata.pop(meta_key, None)
         except Exception as err:
             logger.warning("Could not hydrate conversation preferences for %s: %s", state.student_id, err)
 

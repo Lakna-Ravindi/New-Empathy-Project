@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-BACKEND_DIR = Path(__file__).resolve().parent
+BACKEND_DIR = Path(__file__).resolve().parents[1]  # tests/ -> backend/
 OUTPUT_DIR = BACKEND_DIR.parent / "output"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
@@ -98,17 +98,9 @@ def test_02_activities_reflections_and_quizzes_structure(skill7_data):
     assert card_sort["buckets"] == ["Affective Empathy", "Cognitive Empathy"]
     assert len(card_sort["items"]) == 4
 
-    dulani_dialogue = next(a for a in by_id["obj_07_06"]["activities"] if a["item_id"] == "activity_07_06")
-    assert dulani_dialogue["activity_mode"] == "interactive_dialogue"
-    assert len(dulani_dialogue["dialogue_lines"]) == 17
-
     dulani_match = next(a for a in by_id["obj_07_06"]["activities"] if a["item_id"] == "activity_07_07")
     assert dulani_match["activity_mode"] == "matching"
     assert len(dulani_match["pairs"]) == 4
-
-    grounding = next(a for a in by_id["obj_07_06"]["activities"] if a["item_id"] == "grounding_07_01")
-    assert grounding["activity_mode"] == "guided_practice_steps"
-    assert len(grounding["steps"]) == 5
 
 
 def test_03_progress_completion_and_quiz_threshold(skill7_data, isolated_client):

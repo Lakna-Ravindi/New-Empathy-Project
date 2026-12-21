@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from agents.definitions.base_agent import AgentExecutionError, BaseAgent
+from agents.tools.curriculum_tools import select_objective_recommendations
 from agents.prompts.learning_planner_prompts import (
     LEARNING_PLANNER_SYSTEM_INSTRUCTION,
     build_planner_prompt,
@@ -370,21 +371,72 @@ class LearningPlannerAgent(BaseAgent):
             if c.get("skill_id") == target_skill_id
         ]
 
+        completed_item_ids = set()
+        if isinstance(student_progress, dict):
+            for cid in student_progress.get("completed_item_ids") or []:
+                if cid:
+                    completed_item_ids.add(str(cid))
+            for skill_entry in (student_progress.get("skills") or []):
+                if isinstance(skill_entry, dict):
+                    for cid in skill_entry.get("completed_item_ids") or []:
+                        if cid:
+                            completed_item_ids.add(str(cid))
+
         # Ensure activity strictly belongs to target_objective_id (or its canonical mapped parent)
         if isinstance(activity, dict):
             act_obj = activity.get("objective_id")
             allowed_act_objs = {target_objective_id}
             if target_objective_id in OBJECTIVE_CANONICAL_MAP:
                 allowed_act_objs.add(OBJECTIVE_CANONICAL_MAP[target_objective_id])
-            if act_obj and act_obj not in allowed_act_objs:
+            act_id = str(activity.get("id") or activity.get("progress_item_id") or "")
+            if (act_obj and act_obj not in allowed_act_objs) or (act_id and act_id in completed_item_ids):
                 activity = None
 
-        if not activity:
+        followup_activity: Optional[Dict[str, Any]] = None
+        personal_practice_completed = False
+
+        if target_skill_id == "skill_04":
+            rec_bundle = select_objective_recommendations(
+                skill_id=target_skill_id,
+                objective_id=target_objective_id,
+                query_terms=get_terms(question),
+                completed_item_ids=completed_item_ids,
+            )
+            prev_followup = (state.metadata or {}).get("followup_activity") if state else None
+            prev_followup_id = str((prev_followup or {}).get("id") or (prev_followup or {}).get("progress_item_id") or "")
+            if isinstance(activity, dict) and str(activity.get("id") or "") not in completed_item_ids:
+                if (
+                    str(activity.get("type") or "").lower() == "reflection"
+                    or str(activity.get("category") or "").lower() == "grounding_practice"
+                ):
+                    followup_activity = (
+                        prev_followup
+                        if isinstance(prev_followup, dict)
+                        and prev_followup_id
+                        and prev_followup_id not in completed_item_ids
+                        and prev_followup.get("objective_id") == target_objective_id
+                        else rec_bundle.get("followup_activity")
+                    )
+                    personal_practice_completed = False
+                else:
+                    followup_activity = None
+                    personal_practice_completed = rec_bundle.get("personal_practice_completed", False)
+            elif rec_bundle.get("personal_practice") is not None:
+                activity = rec_bundle["personal_practice"]
+                followup_activity = rec_bundle.get("followup_activity")
+                personal_practice_completed = False
+            else:
+                # Personal Practice is already completed (or absent): skip it and offer follow-up regular activity if uncompleted
+                activity = rec_bundle.get("followup_activity")
+                followup_activity = None
+                personal_practice_completed = bool(rec_bundle.get("personal_practice_completed"))
+        elif not activity:
             try:
                 activity = self.call_tool(
                     "get_learning_activity",
                     skill_id=target_skill_id,
                     objective_id=target_objective_id,
+                    completed_item_ids=sorted(completed_item_ids) if completed_item_ids else None,
                 )
             except Exception as err:
                 logger.debug("Planner did not locate specific activity: %s", err)
@@ -423,18 +475,27 @@ class LearningPlannerAgent(BaseAgent):
             pending_objectives_count=len(pending_objectives),
             metadata={
                 "overall_completed_percentage": student_progress.get("overall_completed_percentage", 0),
+                "followup_activity": followup_activity,
+                "personal_practice_completed": personal_practice_completed,
             },
         )
 
         if state:
             if state.current_skill_id and state.current_skill_id != target_skill_id:
                 state.metadata.pop("recommended_activity", None)
+                state.metadata.pop("followup_activity", None)
+                state.metadata.pop("personal_practice_completed", None)
                 state.recommended_next_action = None
             state.current_skill_id = target_skill_id
             state.current_objective_id = target_objective_id
             state.active_topic = target_skill_title or state.active_topic
             state.recommended_next_action = {"action": recommended_action}
             state.metadata["recommended_activity"] = activity
+            if followup_activity is not None:
+                state.metadata["followup_activity"] = followup_activity
+            else:
+                state.metadata.pop("followup_activity", None)
+            state.metadata["personal_practice_completed"] = personal_practice_completed
             state.metadata["detected_terms"] = sorted(get_terms(question))
 
         logger.debug(

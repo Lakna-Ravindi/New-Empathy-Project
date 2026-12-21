@@ -70,6 +70,50 @@ def mock_stores():
     set_default_progress_service(None)
 
 
+def _objective_definition(service, objective_id):
+    objective = next(
+        objective
+        for chapter in service.structure["chapters"]
+        for objective in chapter["objectives"]
+        if objective["objective_id"] == objective_id
+    )
+    return objective
+
+
+def _required_activity_ids(service, objective_id):
+    return ProgressService.completion_requirements(
+        _objective_definition(service, objective_id)
+    )["activity_item_ids"]
+
+
+def _add_quiz_objective(service):
+    objective = {
+        "objective_id": "obj_03_01",
+        "required_item_ids": ["activity_03_01", "quiz_03_01"],
+        "items": [
+            {"item_id": "activity_03_01", "type": "activity"},
+            {
+                "item_id": "quiz_03_01",
+                "type": "quiz",
+                "questions": [{"question_id": "q1", "answer": "A"}],
+            },
+        ],
+    }
+    chapter = next(
+        (chapter for chapter in service.structure["chapters"] if chapter["chapter_id"] == "skill_03"),
+        None,
+    )
+    if chapter is None:
+        chapter = {"chapter_id": "skill_03", "objectives": []}
+        service.structure["chapters"].append(chapter)
+    chapter["objectives"] = [
+        existing
+        for existing in chapter["objectives"]
+        if existing["objective_id"] != objective["objective_id"]
+    ]
+    chapter["objectives"].append(objective)
+
+
 def test_reflection_submission_never_completes_objective(clean_tool_registry, mock_stores):
     """Reflections may evaluate thoughtfully, but must NEVER trigger objective completion."""
     store, service = mock_stores
@@ -195,19 +239,19 @@ def test_quick_check_missing_activity_completion_rejected(clean_tool_registry, m
     assert output.verified is True
     assert output.objective_completed is False
     assert output.progress_mutation_applied is False
-    assert "required activity has not been completed" in output.feedback
+    assert "all curriculum requirements" in output.feedback
     store.complete_objective.assert_not_called()
 
 
-def test_valid_activity_plus_verified_quick_check_completes_objective(clean_tool_registry, mock_stores):
-    """When required activity is already completed and quick check is correct, objective completes."""
+def test_persisted_curriculum_completion_is_not_dependent_on_quick_check(clean_tool_registry, mock_stores):
+    """A Quick Check does not supply evidence; persisted required items determine completion."""
     store, service = mock_stores
     agent = AssessmentAgent(tool_registry=clean_tool_registry)
 
     progress_state = {
         "student_id": "STU-001",
         "skill_id": "skill_01",
-        "completed_item_ids": ["activity_01_01"],
+        "completed_item_ids": _required_activity_ids(service, "obj_01_01"),
         "completed_objective_ids": [],
         "quiz_scores": {},
     }
@@ -251,16 +295,17 @@ def test_valid_activity_plus_verified_quick_check_completes_objective(clean_tool
 
 
 def test_forged_quiz_score_cannot_complete_objective(clean_tool_registry, mock_stores):
-    """Client-provided quiz score is untrusted; missing or failing server record rejects completion."""
+    """Client-provided quiz score is untrusted; a failing server record rejects completion."""
     store, service = mock_stores
+    _add_quiz_objective(service)
     agent = AssessmentAgent(tool_registry=clean_tool_registry)
 
     store.get_progress.return_value = {
         "student_id": "STU-001",
-        "skill_id": "skill_01",
-        "completed_item_ids": ["activity_01_01"],
+        "skill_id": "skill_03",
+        "completed_item_ids": ["activity_03_01", "quiz_03_01"],
         "completed_objective_ids": [],
-        "quiz_scores": {"quiz_01_01": 75.0},  # Stored server score is failing (< 90)
+        "quiz_scores": {"quiz_03_01": 75.0},
     }
 
     input_data = AssessmentInput(
@@ -268,8 +313,8 @@ def test_forged_quiz_score_cannot_complete_objective(clean_tool_registry, mock_s
         authenticated_student_id="STU-001",
         submission_type="quiz",
         student_answer=100.0,  # Client attempts to claim 100%
-        objective_id="obj_01_01",
-        skill_id="skill_01",
+        objective_id="obj_03_01",
+        skill_id="skill_03",
         commit_progress=True,
     )
 
@@ -277,7 +322,7 @@ def test_forged_quiz_score_cannot_complete_objective(clean_tool_registry, mock_s
 
     assert output.objective_completed is False
     assert output.progress_mutation_applied is False
-    assert "quiz has not been passed in trusted server records" in output.feedback
+    assert "all curriculum requirements" in output.feedback
     store.complete_objective.assert_not_called()
 
 
@@ -288,7 +333,7 @@ def test_orchestrator_handle_objective_completion_coordination(clean_tool_regist
     progress_state = {
         "student_id": "STU-001",
         "skill_id": "skill_01",
-        "completed_item_ids": ["activity_01_01"],
+        "completed_item_ids": _required_activity_ids(service, "obj_01_01"),
         "completed_objective_ids": [],
         "quiz_scores": {},
     }

@@ -74,6 +74,73 @@ _CANONICAL_OBJECTIVES_BY_SKILL: Dict[str, set[str]] = {
 }
 
 
+_SINHALA_SINGLISH_SEEK_GLOSSARY: tuple[tuple[str, str], ...] = (
+    # Skill 04 (Self-Compassion) Sinhala Unicode & Singlish
+    ("ස්වයං අනුකම්පාව", "self compassion"),
+    ("ආත්ම අනුකම්පාව", "self compassion"),
+    ("ස්වයං කරුණාව", "self compassion"),
+    ("swayang anukampawa", "self compassion"),
+    ("swayan anukampawa", "self compassion"),
+    ("athma anukampawa", "self compassion"),
+    ("සිතිවිලි උගුල්", "thinking traps"),
+    ("සිතුවිලි උගුල්", "thinking traps"),
+    ("චින්තන උගුල්", "thinking traps"),
+    ("sithiwili ugul", "thinking traps"),
+    ("sithuvili ugul", "thinking traps"),
+    ("පරිපූර්ණත්වය", "perfectionism"),
+    ("paripurnathwaya", "perfectionism"),
+    ("ලෝක ධර්ම", "eight worldly concerns"),
+    ("අෂ්ට ලෝක ධර්ම", "eight worldly concerns"),
+    ("loka dharma", "eight worldly concerns"),
+    ("ashta loka dharma", "eight worldly concerns"),
+    ("හීනමානය", "inferiority bias"),
+    ("අධිමානය", "superiority bias"),
+    ("පියවර තුන", "three steps to cultivate"),
+    ("පියවර 3", "three steps to cultivate"),
+    ("piyawara thuna", "three steps to cultivate"),
+    ("වැදගත්කම", "importance"),
+    ("wedagathkama", "importance"),
+    ("පුහුණු", "practice tools"),
+    ("පුරුදු", "practice tools"),
+    ("puhunu", "practice tools"),
+    # General SEEK Sinhala & Singlish curriculum terms
+    ("කරුණාව", "compassion"),
+    ("සහකම්පනය", "empathy"),
+    ("සිහිකල්පනාව", "mindfulness"),
+    ("සමාව", "forgiveness"),
+    ("කෘතඥතාව", "gratitude"),
+    ("අපක්ෂපාතී", "impartiality"),
+    # Sinhala & Singlish question cues
+    ("යනු කුමක්ද", "what is define"),
+    ("කියන්නේ මොකක්ද", "what is define"),
+    ("kiyanne mokakda", "what is define"),
+    ("mokakda", "what is"),
+    ("මොනවාද", "what are"),
+    ("monawada", "what are"),
+    ("කොහොමද", "how to practice"),
+    ("kohomada", "how to practice"),
+    ("ඇයි", "why important"),
+    ("ගැන කියන්න", "tell me about"),
+    ("gana kiyanna", "tell me about"),
+    ("පැහැදිලි කරන්න", "explain"),
+)
+
+
+def expand_multilingual_seek_query(text: str) -> str:
+    """Append canonical English SEEK terms when Sinhala or Singlish equivalents appear."""
+    raw = (text or "").strip()
+    if not raw:
+        return ""
+    lowered = raw.lower()
+    expansions: list[str] = []
+    for cue, english in _SINHALA_SINGLISH_SEEK_GLOSSARY:
+        if cue in lowered and english not in expansions:
+            expansions.append(english)
+    if not expansions:
+        return raw
+    return f"{raw} {' '.join(expansions)}"
+
+
 def _normalize(text: str) -> str:
     cleaned = re.sub(r"[^a-z0-9\s-]", " ", (text or "").lower())
     cleaned = cleaned.replace("-", " ")
@@ -290,22 +357,28 @@ def _objective_alignment_bonus(normalized_query: str, query_tokens: set[str], ob
 
     # Definitional queries ("what is X", "tell me about X", "define X") prefer foundational objectives
     is_definitional = any(
-        normalized_query.startswith(prefix)
+        normalized_query.startswith(prefix) or f" {prefix}" in normalized_query
         for prefix in ("what is ", "what are ", "tell me about ", "define ", "explain what ")
     )
     if is_definitional and o_title_norm.startswith("define "):
-        bonus += 0.22
+        bonus += 0.35
+
+    # Importance queries ("why is X important", "importance of X")
+    if any(cue in normalized_query for cue in ("why is ", "importance", "important")) and "importance" in o_title_norm:
+        bonus += 0.35
 
     # Practice / how-to queries ("how can i", "how do i", "practise", "practice") prefer apply/cultivate/practice objectives
     is_howto = any(
         cue in normalized_query
-        for cue in ("how can i", "how do i", "how to", "practise", "practice", "apply", "show")
+        for cue in ("how can i", "how do i", "how to", "practise", "practice", "apply", "show", "tools")
     )
     if is_howto and any(
         verb in o_title_norm
         for verb in ("apply", "cultivate", "demonstrate", "distinguish between wishing")
     ):
         bonus += 0.25
+    elif is_howto and "practice tools" in o_title_norm:
+        bonus += 0.30
     elif is_howto and "practice" in o_title_norm and "examine if" not in o_title_norm:
         bonus += 0.15
 
@@ -510,20 +583,21 @@ def identify_seek_intent(
             "semantic_candidates": [],
         }
 
-    norm_q = _normalize(cleaned_question)
-    q_tokens = _content_tokens(cleaned_question)
+    semantic_query = expand_multilingual_seek_query(cleaned_question)
+    norm_q = _normalize(semantic_query)
+    q_tokens = _content_tokens(semantic_query)
 
     # 1. Semantic retrieval against all 8 canonical skills & all canonical objectives
-    ranked_skills = rank_texts_semantically(cleaned_question, skill_profiles, text_key="text", limit=8)
+    ranked_skills = rank_texts_semantically(semantic_query, skill_profiles, text_key="text", limit=8)
     ranked_objectives = rank_texts_semantically(
-        cleaned_question,
+        semantic_query,
         objective_profiles,
         text_key="text",
         limit=len(objective_profiles),
     )
 
     # 2. Content-level evidence from knowledge_base (when available)
-    content_evidence = semantic_search(cleaned_question, knowledge_base or [], limit=8)
+    content_evidence = semantic_search(semantic_query, knowledge_base or [], limit=8)
     content_skill_boost: Dict[str, float] = {}
     content_obj_boost: Dict[str, float] = {}
     kb_items_by_skill: Dict[str, List[Dict[str, Any]]] = {}
@@ -586,7 +660,7 @@ def identify_seek_intent(
     top_cand = candidates[0] if candidates else None
 
     # 3. Guard pure emotional support / venting / non-SEEK queries before or alongside Gemini
-    if _looks_like_pure_emotional_support(cleaned_question, top_cand, q_tokens):
+    if _looks_like_pure_emotional_support(semantic_query, top_cand, q_tokens):
         return {
             "status": "no_match",
             "intent_type": "general_empathy",

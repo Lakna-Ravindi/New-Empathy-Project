@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-BACKEND_DIR = Path(__file__).resolve().parent
+BACKEND_DIR = Path(__file__).resolve().parents[1]  # tests/ -> backend/
 OUTPUT_DIR = BACKEND_DIR.parent / "output"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
@@ -165,7 +165,11 @@ def test_06_to_13_final_quiz_gating_scoring_retry_and_no_old_quizzes(skill8_data
 
     final_quiz = skill8_data["quiz"]
     assert final_quiz["item_id"] == "quiz_08_final"
-    assert final_quiz["passing_score"] == 90
+    # Project requirement: 90% to pass. The approved curriculum JSON is not edited
+    # (it may store a lower value); the enforced threshold and the value the API
+    # reports must be 90.
+    assert ProgressService.effective_quiz_passing_score(final_quiz.get("passing_score")) == 90
+    assert ProgressService.decorate_completion_policies(skill8_data)["quiz"]["passing_score"] == 90
     assert 10 <= len(final_quiz["questions"]) <= 15
     covered_objs = {q["objective_id"] for q in final_quiz["questions"]}
     assert covered_objs == {"obj_08_01", "obj_08_02", "obj_08_03", "obj_08_04", "obj_08_05"}

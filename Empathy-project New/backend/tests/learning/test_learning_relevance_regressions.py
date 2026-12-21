@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]  # project root (tests/learning -> tests -> backend -> root)
 sys.path.insert(0, str(ROOT / "backend"))
 
 from learning.gemini_responder import (
@@ -358,7 +358,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]  # project root (tests/learning -> tests -> backend -> root)
 sys.path.insert(0, str(ROOT / "backend"))
 
 from learning.gemini_responder import (

@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from agents.definitions import LearningPlannerOutput, TutorOutput
 from agents.definitions.assessment_agent import AssessmentAgent, AssessmentInput
 from agents.orchestrator import EmpathyOrchestrator
 from agents.router import AgentRouter, StudentIntent
@@ -132,6 +133,13 @@ def test_orchestrator_reflection_never_completes_objective(mock_store, monkeypat
     state.current_skill_id = "skill_01"
     state.current_objective_id = "obj_01_02"
     state.current_learning_stage = LearningStage.TUTORING
+    state.metadata["pending_reflection"] = {
+        "interaction_id": "int-p2-001",
+        "skill_id": "skill_01",
+        "objective_id": "obj_01_02",
+        "activity_id": "activity_01_02",
+        "prompt": "Reflect on a time you felt stressed.",
+    }
 
     payload, status = orch.orchestrate_turn(
         student_id="STU-1",
@@ -145,6 +153,119 @@ def test_orchestrator_reflection_never_completes_objective(mock_store, monkeypat
     assert payload["assessment"]["outcome"] == "reflective_acknowledged"
     assert payload["assessment"]["objective_completion_eligible"] is False
     assert payload["assessment"]["objective_completed"] is False
+    persisted_context = mock_store.save_interaction.call_args.kwargs["learning_context"]
+    stored_assessment = persisted_context["_assessment_result"]
+    assert stored_assessment["verified"] is True
+    assert stored_assessment["metadata"]["submission_type"] == "reflection"
+    assert stored_assessment["metadata"]["skill_id"] == "skill_01"
+    assert stored_assessment["metadata"]["answer_fingerprint"]
+    assert payload["interaction_id"] == "int-p2-001"
+    mock_store.complete_objective.assert_not_called()
+
+    duplicate, duplicate_status = orch.orchestrate_turn(
+        student_id="STU-1",
+        authenticated_student_id="STU-1",
+        message="Reflection: Today I noticed my breathing was fast when I felt stressed.",
+        conversation_id="conv-refl",
+    )
+    assert duplicate_status == 200
+    assert duplicate["duplicate_submission"] is True
+    assert duplicate["interaction_id"] == payload["interaction_id"]
+    assert mock_store.save_interaction.call_count == 1
+    mock_store.complete_objective.assert_not_called()
+
+
+def test_verified_reflection_remains_pending_when_assessment_persistence_fails(mock_store, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    orch = EmpathyOrchestrator(learning_store=mock_store)
+    state = orch.state_manager.get_or_create_state("STU-1", "conv-refl-persist-failure")
+    state.current_skill_id = "skill_01"
+    state.current_objective_id = "obj_01_02"
+    state.current_learning_stage = LearningStage.TUTORING
+    state.metadata["pending_reflection"] = {
+        "interaction_id": "int-p2-001",
+        "skill_id": "skill_01",
+        "objective_id": "obj_01_02",
+        "activity_id": "activity_01_02",
+        "prompt": "Reflect on a time you felt stressed.",
+    }
+    mock_store.save_interaction.side_effect = RuntimeError("assessment persistence unavailable")
+
+    payload, status = orch.orchestrate_turn(
+        student_id="STU-1",
+        authenticated_student_id="STU-1",
+        message="Reflection: I noticed my breathing slow down when I practiced.",
+        conversation_id="conv-refl-persist-failure",
+    )
+
+    assert status == 503
+    assert payload["error"] == "The reflection assessment could not be saved. Please retry."
+    assert state.metadata["pending_reflection"]["activity_id"] == "activity_01_02"
+    assert "last_completed_assessment" not in state.metadata
+    mock_store.complete_objective.assert_not_called()
+
+
+def test_combined_activity_reflection_uses_pending_assessment_flow(mock_store, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("ENABLE_AGENT_OBJECTIVE_COMPLETION", "true")
+    orch = EmpathyOrchestrator(learning_store=mock_store)
+    orch.planner_agent.execute = MagicMock(return_value=LearningPlannerOutput(
+        skill={"id": "skill_01", "title": "Self-awareness"},
+        learning_objective={"id": "obj_01_02", "title": "Notice emotions"},
+        recommended_activity={
+            "id": "activity_01_02",
+            "progress_item_id": "activity_01_02",
+            "type": "activity",
+            "interaction_type": "combined",
+            "title": "Notice your reactions",
+            "content": "Reflect on a recent emotional response.",
+        },
+        relevant_chunks=[],
+        recommended_next_action="complete_activity",
+        detected_emotion="",
+        pending_objectives_count=1,
+    ))
+    orch.tutor_agent.execute = MagicMock(return_value=TutorOutput(
+        answer="Notice the feelings and thoughts that arise.",
+        suggested_questions=[],
+        steps=[{"type": "direct_answer", "content": "Notice your feelings."}],
+        skill_id="skill_01",
+        objective_id="obj_01_02",
+    ))
+
+    initial, initial_status = orch.orchestrate_turn(
+        student_id="STU-1",
+        authenticated_student_id="STU-1",
+        message="How can I notice my reactions?",
+        conversation_id="conv-combined-reflection",
+    )
+    state = orch.state_manager.get_state("STU-1", "conv-combined-reflection")
+
+    assert initial_status == 200
+    assert initial["active_agent"] == "tutor_agent"
+    assert state.metadata["pending_reflection"]["activity_id"] == "activity_01_02"
+
+    mock_store.get_interaction.return_value = {
+        "interaction_id": initial["interaction_id"],
+        "learning_context": {
+            "skill": {"id": "skill_01"},
+            "learning_objective": {"id": "obj_01_02"},
+        },
+        "learning_steps": [],
+    }
+    reflection, reflection_status = orch.orchestrate_turn(
+        student_id="STU-1",
+        authenticated_student_id="STU-1",
+        message="Reflection: I noticed my shoulders tensing when I felt under pressure.",
+        conversation_id="conv-combined-reflection",
+    )
+
+    assert reflection_status == 200
+    assert reflection["active_agent"] == "assessment_agent"
+    assert reflection["assessment"]["outcome"] == "reflective_acknowledged"
+    assert reflection["assessment"]["objective_completion_eligible"] is False
+    assert reflection["assessment"]["objective_completed"] is False
+    assert "pending_reflection" not in state.metadata
     mock_store.complete_objective.assert_not_called()
 
 
@@ -307,6 +428,11 @@ def test_assessment_semantic_evaluation_with_gemini_and_failure_fallback(mock_st
 
 def test_progress_commits_only_when_eligible_and_flag_enabled(mock_store, monkeypatch):
     monkeypatch.setenv("ENABLE_AGENT_OBJECTIVE_COMPLETION", "true")
+    mock_store.get_progress.return_value["completed_item_ids"] = [
+        "content_01_02",
+        "activity_01_02_sensation_words",
+        "reflection_01_02",
+    ]
     orch = EmpathyOrchestrator(learning_store=mock_store)
     state = orch.state_manager.get_or_create_state("STU-1", "conv-flag-on")
     state.current_skill_id = "skill_01"
@@ -332,6 +458,175 @@ def test_progress_commits_only_when_eligible_and_flag_enabled(mock_store, monkey
         assert ok_payload["assessment"]["verified"] is True
         assert ok_payload["assessment"]["objective_completed"] is True
         mock_store.complete_objective.assert_called_once()
+
+        saved_interactions = mock_store.save_interaction.call_count
+        duplicate_payload, duplicate_status = orch.orchestrate_turn(
+            "STU-1",
+            "STU-1",
+            "True",
+            conversation_id="conv-flag-on",
+        )
+        assert duplicate_status == 200
+        assert duplicate_payload["duplicate_submission"] is True
+        assert duplicate_payload["assessment"]["outcome"] == "correct"
+        assert mock_store.complete_objective.call_count == 1
+        assert mock_store.save_interaction.call_count == saved_interactions
+
+
+def test_invalid_quick_check_answer_does_not_complete_or_clear_pending_state(mock_store, monkeypatch):
+    monkeypatch.setenv("ENABLE_AGENT_OBJECTIVE_COMPLETION", "true")
+    orch = EmpathyOrchestrator(learning_store=mock_store)
+    state = orch.state_manager.get_or_create_state("STU-1", "conv-invalid-answer")
+    state.current_skill_id = "skill_01"
+    state.current_objective_id = "obj_01_02"
+    state.current_learning_stage = LearningStage.TUTORING
+    state.metadata["pending_practice_check"] = {
+        "interaction_id": "int-p2-001",
+        "skill_id": "skill_01",
+        "objective_id": "obj_01_02",
+        "question": "Being in the resilient zone helps us manage stress calmly.",
+        "correct_answer": True,
+    }
+
+    payload, status = orch.orchestrate_turn(
+        "STU-1",
+        "STU-1",
+        "Maybe",
+        conversation_id="conv-invalid-answer",
+    )
+
+    assert status == 200
+    assert payload["assessment"]["outcome"] == "incorrect"
+    assert payload["assessment"]["verified"] is False
+    assert "pending_practice_check" in state.metadata
+    mock_store.complete_objective.assert_not_called()
+
+
+def test_multiple_choice_quick_check_is_evaluated_from_persisted_interaction(mock_store, monkeypatch):
+    monkeypatch.setenv("ENABLE_AGENT_OBJECTIVE_COMPLETION", "true")
+    mock_store.get_interaction.return_value["learning_steps"][-1] = {
+        "step": 4,
+        "type": "practice_check",
+        "question_type": "multiple_choice",
+        "question": "What helps us notice emotions before they escalate?",
+        "options": ["Tracking triggers", "Ignoring feelings", "Blaming others"],
+        "correct_answer": "Tracking triggers",
+    }
+    orch = EmpathyOrchestrator(learning_store=mock_store)
+    state = orch.state_manager.get_or_create_state("STU-1", "conv-mcq")
+    state.current_skill_id = "skill_01"
+    state.current_objective_id = "obj_01_02"
+    state.current_learning_stage = LearningStage.TUTORING
+    state.metadata["pending_practice_check"] = {
+        "interaction_id": "int-p2-001",
+        "skill_id": "skill_01",
+        "objective_id": "obj_01_02",
+        "question": "What helps us notice emotions before they escalate?",
+        "options": ["Tracking triggers", "Ignoring feelings", "Blaming others"],
+        "correct_answer": "Tracking triggers",
+    }
+
+    with patch("agents.tools.progress_tools.get_default_learning_store", return_value=mock_store), \
+         patch("agents.tools.evaluation_tools.get_default_learning_store", return_value=mock_store):
+        payload, status = orch.orchestrate_turn(
+            "STU-1",
+            "STU-1",
+            "Tracking triggers",
+            conversation_id="conv-mcq",
+        )
+
+    assert status == 200
+    assert payload["assessment"]["outcome"] == "correct"
+    assert payload["assessment"]["verified"] is True
+
+
+def test_reflection_pending_state_survives_unrelated_question_and_reflection_is_not_completion(
+    mock_store,
+    monkeypatch,
+):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("ENABLE_AGENT_OBJECTIVE_COMPLETION", "true")
+    orch = EmpathyOrchestrator(learning_store=mock_store)
+    state = orch.state_manager.get_or_create_state("STU-1", "conv-reflection-resume")
+    state.current_skill_id = "skill_01"
+    state.current_objective_id = "obj_01_02"
+    state.current_learning_stage = LearningStage.TUTORING
+    state.metadata["pending_reflection"] = {
+        "interaction_id": "int-p2-001",
+        "skill_id": "skill_01",
+        "objective_id": "obj_01_02",
+        "activity_id": "activity_01_02",
+        "prompt": "Reflect on a time you felt stressed.",
+    }
+
+    unrelated_payload, unrelated_status = orch.orchestrate_turn(
+        "STU-1",
+        "STU-1",
+        "Can you tell me a joke?",
+        conversation_id="conv-reflection-resume",
+    )
+    assert unrelated_status == 200
+    assert unrelated_payload["active_agent"] != "assessment_agent"
+    assert "pending_reflection" in state.metadata
+
+    reflection_payload, reflection_status = orch.orchestrate_turn(
+        "STU-1",
+        "STU-1",
+        "Reflection: I noticed my breathing became faster when I felt stressed.",
+        conversation_id="conv-reflection-resume",
+    )
+    assert reflection_status == 200
+    assert reflection_payload["assessment"]["outcome"] == "reflective_acknowledged"
+    assert reflection_payload["assessment"]["objective_completion_eligible"] is False
+    assert reflection_payload["assessment"]["objective_completed"] is False
+    assert "pending_reflection" not in state.metadata
+    saved_interactions = mock_store.save_interaction.call_count
+    duplicate_payload, duplicate_status = orch.orchestrate_turn(
+        "STU-1",
+        "STU-1",
+        "Reflection: I noticed my breathing became faster when I felt stressed.",
+        conversation_id="conv-reflection-resume",
+    )
+    assert duplicate_status == 200
+    assert duplicate_payload["duplicate_submission"] is True
+    assert duplicate_payload["assessment"]["outcome"] == "reflective_acknowledged"
+    assert mock_store.save_interaction.call_count == saved_interactions
+    mock_store.complete_objective.assert_not_called()
+
+
+def test_interrupted_practice_check_can_resume_after_support_turn(mock_store, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    orch = EmpathyOrchestrator(learning_store=mock_store)
+    state = orch.state_manager.get_or_create_state("STU-1", "conv-practice-resume")
+    state.current_skill_id = "skill_01"
+    state.current_objective_id = "obj_01_02"
+    state.current_learning_stage = LearningStage.TUTORING
+    state.metadata["pending_practice_check"] = {
+        "interaction_id": "int-p2-001",
+        "skill_id": "skill_01",
+        "objective_id": "obj_01_02",
+        "question": "Being in the resilient zone helps us manage stress calmly.",
+        "correct_answer": True,
+    }
+
+    support_payload, support_status = orch.orchestrate_turn(
+        "STU-1",
+        "STU-1",
+        "I'm stressed about my exams and need someone to listen.",
+        conversation_id="conv-practice-resume",
+    )
+    assert support_status == 200
+    assert support_payload["active_agent"] != "assessment_agent"
+    assert "pending_practice_check" in state.metadata
+
+    resumed_payload, resumed_status = orch.orchestrate_turn(
+        "STU-1",
+        "STU-1",
+        "True",
+        conversation_id="conv-practice-resume",
+    )
+    assert resumed_status == 200
+    assert resumed_payload["assessment"]["outcome"] == "correct"
 
 
 def test_flask_api_learning_response_assessment_integration(mock_store, monkeypatch):
@@ -398,3 +693,68 @@ def test_flask_api_learning_response_assessment_integration(mock_store, monkeypa
     assert data["assessment"]["verified"] is True
     assert data["assessment"]["objective_completion_eligible"] is True
     assert data["assessment"]["progress_mutation_applied"] is False
+
+
+def test_safety_gate_423_preserves_payload_and_does_not_consume_pending_assessment(monkeypatch):
+    import server
+    from auth import create_access_token
+
+    token = create_access_token({
+        "_id": "STU-1",
+        "student_id": "STU-1",
+        "username": "stu1",
+        "email": "stu1@example.com",
+        "role": "student",
+    })
+    state = server.orchestrator.state_manager.get_or_create_state("STU-1", "conv-safety-p2")
+    state.current_skill_id = "skill_01"
+    state.current_objective_id = "obj_01_02"
+    state.current_learning_stage = LearningStage.TUTORING
+    state.metadata["pending_practice_check"] = {
+        "interaction_id": "int-p2-001",
+        "skill_id": "skill_01",
+        "objective_id": "obj_01_02",
+        "question": "Being in the resilient zone helps us manage stress calmly.",
+        "correct_answer": True,
+    }
+
+    gate_payload = {
+        "error": "safety_restriction",
+        "message": "Please reach out for support.",
+        "access_restricted": True,
+        "screening_required": True,
+        "urgent_guidance": "Contact a trusted counsellor.",
+    }
+    mock_gate = MagicMock()
+    mock_gate.check_message.return_value = (gate_payload, 423)
+    mock_user = {
+        "_id": "STU-1",
+        "student_id": "STU-1",
+        "username": "stu1",
+        "email": "stu1@example.com",
+        "role": "student",
+    }
+    mock_auth_store = MagicMock()
+    mock_auth_store.is_available = True
+    mock_auth_store.is_token_revoked.return_value = False
+    mock_auth_store.find_by_id.return_value = mock_user
+    mock_auth_store.ensure_student_id.return_value = mock_user
+
+    with patch.object(server, "_safety_gate", return_value=mock_gate), \
+         patch("auth.get_user_store", return_value=mock_auth_store), \
+         patch.object(server.orchestrator, "orchestrate_turn") as orchestrate_turn:
+        client = server.app.test_client()
+        response = client.post(
+            "/api/learning-response",
+            headers={"Authorization": f"Bearer {token}"},
+            json={
+                "question": "True",
+                "answer_style": "short",
+                "conversation_id": "conv-safety-p2",
+            },
+        )
+
+    assert response.status_code == 423
+    assert response.get_json() == gate_payload
+    orchestrate_turn.assert_not_called()
+    assert "pending_practice_check" in state.metadata
