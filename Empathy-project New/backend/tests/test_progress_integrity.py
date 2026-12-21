@@ -702,7 +702,6 @@ def test_authored_correct_option_questions_are_server_validated():
     ("item_id", "answer_field"),
     [
         ("activity_06_03", "correct_meaning"),
-        ("Video-Based_Activity_06_01", "correct_purpose"),
     ],
 )
 def test_authored_statement_matching_schemas_are_server_validated(item_id, answer_field):

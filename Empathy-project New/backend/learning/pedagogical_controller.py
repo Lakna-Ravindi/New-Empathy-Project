@@ -941,7 +941,7 @@ def rank_learning_activities(
             "page": item.get("page"),
             "interaction_type": item.get("interaction_type"),
         }
-        for extra_field in ("url", "asset_path", "description", "question", "questions", "category", "display_category", "practice_subtype", "activity_type"):
+        for extra_field in ("url", "asset_path", "description", "question", "questions", "category", "display_category", "practice_subtype", "activity_subtype", "activity_type"):
             if item.get(extra_field) is not None:
                 entry[extra_field] = item.get(extra_field)
         curriculum_activities.append(entry)
@@ -1091,6 +1091,7 @@ def node_summary(node):
             "category",
             "display_category",
             "practice_subtype",
+            "activity_subtype",
             "activity_type",
             "buckets",
             "items",
@@ -1112,10 +1113,9 @@ def node_summary(node):
                 summary[field] = node[field]
         if node.get("type") == "reflection" or node.get("category") == "grounding_practice":
             summary.setdefault("display_category", "Personal Practice")
-            summary.setdefault(
-                "practice_subtype",
-                "Grounding Practice" if node.get("category") == "grounding_practice" else "Reflection",
-            )
+            subtype_value = "Grounding Practice" if node.get("category") == "grounding_practice" else "Reflection"
+            summary.setdefault("practice_subtype", subtype_value)
+            summary.setdefault("activity_subtype", subtype_value)
     return summary
 
 
@@ -1483,6 +1483,51 @@ def _filter_skill_groups_by_query_intent(groups, normalized_question, knowledge_
     return groups
 
 
+def _normalize_objective_title(value):
+    return " ".join(re.findall(r"[a-z0-9]+", str(value or "").lower()))
+
+
+def match_explicit_objective_title(question, progress_structure):
+    """Return (skill_id, objective_id) when the question names an approved objective title.
+
+    progress_structure.json is the curriculum students progress against, and the
+    chatbot asks for a chosen objective by its title ("I'd like to learn about
+    <title>."). Semantic ranking uses content_skills.json titles, whose
+    objective numbering differs for some skills, so a complete title named in
+    the question is resolved here first. Titles shorter than three words are
+    ignored, the longest match wins, and an equal-length tie between different
+    objectives is treated as ambiguous (None).
+    """
+    if not isinstance(progress_structure, dict):
+        return None
+    normalized_question = f" {_normalize_objective_title(question)} "
+    matches = []
+    for chapter in progress_structure.get("chapters") or []:
+        if not isinstance(chapter, dict):
+            continue
+        skill_id = chapter.get("chapter_id") or chapter.get("skill_id")
+        allowed_objective_ids = set((CANONICAL_OBJECTIVE_IDS.get(skill_id) or {}).values())
+        for objective in chapter.get("objectives") or []:
+            if not isinstance(objective, dict):
+                continue
+            objective_id = objective.get("objective_id")
+            title = _normalize_objective_title(objective.get("title"))
+            if (
+                not objective_id
+                or objective_id not in allowed_objective_ids
+                or len(title.split()) < 3
+            ):
+                continue
+            if f" {title} " in normalized_question:
+                matches.append((len(title), skill_id, objective_id))
+    if not matches:
+        return None
+    matches.sort(key=lambda match: -match[0])
+    if len(matches) > 1 and matches[0][0] == matches[1][0] and matches[0][1:] != matches[1][1:]:
+        return None
+    return matches[0][1], matches[0][2]
+
+
 def process_student_question(
     question,
     knowledge_base,
@@ -1515,10 +1560,25 @@ def process_student_question(
     if use_semantic_intent and has_canonical_seek_kb:
         from learning.semantic_intent import identify_seek_intent
 
-        intent_result = identify_seek_intent(
-            question,
-            knowledge_base=knowledge_base,
-        )
+        explicit_objective = match_explicit_objective_title(question, progress_structure)
+        if explicit_objective:
+            intent_result = {
+                "status": "learning_path_selected",
+                "intent_type": "seek_learning",
+                "selected_skill_id": explicit_objective[0],
+                "selected_objective_id": explicit_objective[1],
+                "confidence": 1.0,
+                "reasoning": "Student named an approved learning objective title.",
+                "alternative_skill_ids": [],
+                "clarification_needed": False,
+                "clarification_question": None,
+                "semantic_candidates": [],
+            }
+        else:
+            intent_result = identify_seek_intent(
+                question,
+                knowledge_base=knowledge_base,
+            )
         intent_status = intent_result.get("status")
         if intent_status == "no_match":
             return {

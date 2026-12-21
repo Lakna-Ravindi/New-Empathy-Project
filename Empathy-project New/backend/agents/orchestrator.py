@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+from contextlib import nullcontext
 from copy import deepcopy
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from uuid import uuid4
@@ -190,10 +191,49 @@ class EmpathyOrchestrator:
         if self.override_check_fn and self.override_check_fn():
             return self._execute_fallback(student_id, question, answer_style)
 
-        # 2. Get or create isolated state
+        # 2. Get or create isolated state (serialized per student & conversation)
         normalized_conversation_id = (conversation_id or "default").strip() or "default"
         trace_id = (request_id or "").strip() if isinstance(request_id, str) and request_id.strip() else uuid4().hex[:12]
         q_preview = question if len(question) <= 80 else f"{question[:80]}..."
+        turn_lock = (
+            self.state_manager.get_turn_lock(authenticated_student_id, normalized_conversation_id)
+            if hasattr(self.state_manager, "get_turn_lock")
+            else nullcontext()
+        )
+        with turn_lock:
+            return self._orchestrate_turn_locked(
+                student_id=student_id,
+                authenticated_student_id=authenticated_student_id,
+                question=question,
+                answer_style=answer_style,
+                normalized_conversation_id=normalized_conversation_id,
+                trace_id=trace_id,
+                q_preview=q_preview,
+                request_id=request_id,
+                history=history,
+            )
+
+    def _persist_conversation_state(self, state: AgentState) -> None:
+        """Persist updated conversation_state (including pending assessments) if supported by the store."""
+        if self.learning_store is not None and hasattr(self.learning_store, "update_conversation_state"):
+            self.learning_store.update_conversation_state(
+                state.student_id,
+                state.conversation_id,
+                state.to_persisted_conversation_state(),
+            )
+
+    def _orchestrate_turn_locked(
+        self,
+        student_id: str,
+        authenticated_student_id: str,
+        question: str,
+        answer_style: str,
+        normalized_conversation_id: str,
+        trace_id: str,
+        q_preview: str,
+        request_id: Optional[str] = None,
+        history: Optional[List[Dict[str, Any]]] = None,
+    ) -> Tuple[Dict[str, Any], int]:
         state = self.state_manager.get_or_create_state(
             authenticated_student_id=authenticated_student_id,
             conversation_id=normalized_conversation_id,
@@ -218,8 +258,19 @@ class EmpathyOrchestrator:
         # takes effect immediately and is never overridden by stale/unrelated history.
         state.answer_style = answer_style
 
-        # Populate history if provided from request context and state has empty history;
-        # otherwise hydrate strictly from this conversation_id in LearningStore.
+        # Hydrate strictly from this conversation_id in LearningStore first so active
+        # skill/objective/stage context is preserved across restarts; fall back to
+        # request history only if LearningStore has no saved turns for this conversation.
+        if not state.conversation_history and normalized_conversation_id != "default" and self.learning_store is not None:
+            try:
+                self.state_manager.hydrate_from_learning_store(
+                    state,
+                    self.learning_store,
+                    interaction_limit=20,
+                )
+            except Exception as hydrate_err:
+                logger.warning("Could not hydrate conversation %s: %s", normalized_conversation_id, hydrate_err)
+
         if history and isinstance(history, list) and not state.conversation_history:
             for item in history:
                 if isinstance(item, dict):
@@ -233,15 +284,6 @@ class EmpathyOrchestrator:
                     )
                     if str(content).strip():
                         state.add_turn_to_history(str(role).lower(), str(content).strip())
-        elif not state.conversation_history and normalized_conversation_id != "default" and self.learning_store is not None:
-            try:
-                self.state_manager.hydrate_from_learning_store(
-                    state,
-                    self.learning_store,
-                    interaction_limit=20,
-                )
-            except Exception as hydrate_err:
-                logger.warning("Could not hydrate conversation %s: %s", normalized_conversation_id, hydrate_err)
 
         # Record user turn into unified conversational history (avoiding duplicate user turns)
         if not state.conversation_history or not (
@@ -581,6 +623,9 @@ class EmpathyOrchestrator:
                 response_payload["interaction_id"] = interaction_id
 
                 # Track pending practice check & reflection for multi-turn assessment evaluation
+                prev_pending_pc = deepcopy(state.metadata.get("pending_practice_check"))
+                prev_pending_refl = deepcopy(state.metadata.get("pending_reflection"))
+                prev_last_completed = deepcopy(state.metadata.get("last_completed_assessment"))
                 final_rec_activity = learning_context.get("recommended_activity") or {}
                 practice_step = next(
                     (
@@ -601,21 +646,46 @@ class EmpathyOrchestrator:
                         "correct_answer": practice_step.get("correct_answer"),
                     }
 
-                is_reflective_activity = (
+                followup_activity = learning_context.get("followup_activity") or {}
+                is_rec_reflective = (
                     str(final_rec_activity.get("type") or "").lower() == "reflection"
                     and str(final_rec_activity.get("category") or "").lower() != "grounding_practice"
                 )
-                if is_reflective_activity:
+                is_followup_reflective = (
+                    isinstance(followup_activity, dict)
+                    and str(followup_activity.get("type") or "").lower() == "reflection"
+                    and str(followup_activity.get("category") or "").lower() != "grounding_practice"
+                )
+                reflective_target = (
+                    final_rec_activity
+                    if is_rec_reflective
+                    else (followup_activity if is_followup_reflective else None)
+                )
+                if reflective_target:
                     state.metadata.pop("last_completed_assessment", None)
                     state.metadata["pending_reflection"] = {
                         "interaction_id": interaction_id,
                         "skill_id": planner_out.skill["id"],
                         "objective_id": planner_out.learning_objective["id"],
-                        "activity_id": final_rec_activity.get("progress_item_id") or final_rec_activity.get("id"),
-                        "prompt": final_rec_activity.get("content") or final_rec_activity.get("title"),
+                        "activity_id": reflective_target.get("progress_item_id") or reflective_target.get("id"),
+                        "prompt": reflective_target.get("content") or reflective_target.get("title"),
                     }
-                else:
+                elif not routing_decision.get("is_learning_followup"):
                     state.metadata.pop("pending_reflection", None)
+
+                try:
+                    self._persist_conversation_state(state)
+                except Exception:
+                    for key, prev_val in (
+                        ("pending_practice_check", prev_pending_pc),
+                        ("pending_reflection", prev_pending_refl),
+                        ("last_completed_assessment", prev_last_completed),
+                    ):
+                        if prev_val is not None:
+                            state.metadata[key] = prev_val
+                        else:
+                            state.metadata.pop(key, None)
+                    raise
 
                 # Record learning event if activity present
                 progress_item_id = final_rec_activity.get("progress_item_id")
@@ -840,6 +910,10 @@ class EmpathyOrchestrator:
             state=state,
         )
 
+        prev_pending_pc = deepcopy(state.metadata.get("pending_practice_check"))
+        prev_pending_refl = deepcopy(state.metadata.get("pending_reflection"))
+        prev_last_completed = deepcopy(state.metadata.get("last_completed_assessment"))
+
         if assessment_out.verified and assessment_out.outcome == "correct" and not is_reflection:
             state.metadata.pop("pending_practice_check", None)
 
@@ -896,29 +970,6 @@ class EmpathyOrchestrator:
             ),
         }
 
-        if self.learning_store is not None:
-            try:
-                saved_id = self.learning_store.save_interaction(
-                    student_id=student_id,
-                    learning_context=persisted_learning_context,
-                    educational_response=educational_response,
-                    learning_steps=[],
-                    conversation_id=state.conversation_id,
-                    conversation_state=state.to_persisted_conversation_state(),
-                )
-                if is_reflection and assessment_out.verified and not saved_id:
-                    logger.error("Verified reflection result was not persisted for student %s", student_id)
-                    return {"error": "The reflection assessment could not be saved. Please retry."}, 503
-                payload["interaction_id"] = saved_id
-            except Exception as err:
-                if is_reflection and assessment_out.verified:
-                    logger.error("Could not persist verified reflection assessment: %s", err)
-                    return {"error": "The reflection assessment could not be saved. Please retry."}, 503
-                logger.warning("Could not persist assessment interaction: %s", err)
-        elif is_reflection and assessment_out.verified:
-            logger.error("Verified reflection result has no learning store for student %s", student_id)
-            return {"error": "The reflection assessment could not be saved. Please retry."}, 503
-
         assessment_completed = (
             (not is_reflection and assessment_out.verified and assessment_out.outcome == "correct")
             or (is_reflection and assessment_out.verified)
@@ -931,6 +982,46 @@ class EmpathyOrchestrator:
                 "answer_fingerprint": answer_fingerprint,
                 "payload": deepcopy(payload),
             }
+
+        def _restore_assessment_pending_state() -> None:
+            for key, prev_val in (
+                ("pending_practice_check", prev_pending_pc),
+                ("pending_reflection", prev_pending_refl),
+                ("last_completed_assessment", prev_last_completed),
+            ):
+                if prev_val is not None:
+                    state.metadata[key] = prev_val
+                else:
+                    state.metadata.pop(key, None)
+
+        if self.learning_store is not None:
+            try:
+                saved_id = self.learning_store.save_interaction(
+                    student_id=student_id,
+                    learning_context=persisted_learning_context,
+                    educational_response=educational_response,
+                    learning_steps=[],
+                    conversation_id=state.conversation_id,
+                    conversation_state=state.to_persisted_conversation_state(),
+                )
+                if is_reflection and assessment_out.verified and not saved_id:
+                    _restore_assessment_pending_state()
+                    logger.error("Verified reflection result was not persisted for student %s", student_id)
+                    return {"error": "The reflection assessment could not be saved. Please retry."}, 503
+                payload["interaction_id"] = saved_id
+                if assessment_completed:
+                    state.metadata["last_completed_assessment"]["payload"] = deepcopy(payload)
+                    self._persist_conversation_state(state)
+            except Exception as err:
+                if is_reflection and assessment_out.verified:
+                    _restore_assessment_pending_state()
+                    logger.error("Could not persist verified reflection assessment: %s", err)
+                    return {"error": "The reflection assessment could not be saved. Please retry."}, 503
+                logger.warning("Could not persist assessment interaction: %s", err)
+        elif is_reflection and assessment_out.verified:
+            _restore_assessment_pending_state()
+            logger.error("Verified reflection result has no learning store for student %s", student_id)
+            return {"error": "The reflection assessment could not be saved. Please retry."}, 503
 
         state.add_turn_to_history("assistant", educational_response, extra={"active_agent": "assessment_agent"})
         logger.debug(

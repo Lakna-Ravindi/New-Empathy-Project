@@ -92,7 +92,7 @@ def test_skill4_json_has_seven_objectives_no_quizzes_and_no_duplicates(skill4_da
             seen_ids.add(item["item_id"])
 
     assert grounding_count == 3
-    assert interactive_count == 10
+    assert interactive_count == 8
 
     obj1 = next(o for o in skill4_data["objectives"] if o["objective_id"] == "obj_04_01")
     assert obj1.get("reflection") is None
@@ -103,7 +103,8 @@ def test_skill4_json_has_seven_objectives_no_quizzes_and_no_duplicates(skill4_da
     checkin = next(a for a in obj4["activities"] if a["item_id"] == "activity_04_06_self_compassion_checkin")
     assert checkin["display_category"] == "Multiple Choice Activity"
     assert checkin["activity_mode"] == "multiple_choice"
-    assert len(checkin["questions"]) == 2
+    assert checkin["rendering_method"] == "html"
+    assert checkin["content_path"] == "/activities/skill_04/activity_04_06_self_compassion_checkin.html"
 
 
 def test_skill4_objective_completes_via_required_items_without_missing_video():
@@ -113,7 +114,6 @@ def test_skill4_objective_completes_via_required_items_without_missing_video():
         "completed_item_ids": [
             "content_04_01",
             "activity_04_01",
-            "activity_04_01_change_inner_voice",
         ],
         "completed_objective_ids": [],
         "quiz_scores": {},
@@ -201,3 +201,39 @@ def test_skill4_mark_as_read_and_multiple_choice_checkin_flow(isolated_client):
         headers=headers,
     )
     assert removed_resp.status_code == 400
+
+
+def test_skill4_required_activity_still_requires_completion_evidence(isolated_client):
+    client, headers, _ = isolated_client
+
+    missing_resp = client.post(
+        "/api/progress/item-complete",
+        json={
+            "skill_id": "skill_04",
+            "item_id": "activity_04_01",
+            "item_type": "activity",
+            "objective_id": "obj_04_01",
+            "source": "skills_page",
+        },
+        headers=headers,
+    )
+    assert missing_resp.status_code == 422
+
+    valid_resp = client.post(
+        "/api/progress/item-complete",
+        json={
+            "skill_id": "skill_04",
+            "item_id": "activity_04_01",
+            "item_type": "activity",
+            "objective_id": "obj_04_01",
+            "source": "skills_page",
+            "completion_evidence": {
+                "version": 1,
+                "kind": "interactive",
+                "payload": {"completed": True},
+            },
+        },
+        headers=headers,
+    )
+    assert valid_resp.status_code == 200
+    assert "activity_04_01" in valid_resp.get_json()["completed_item_ids"]

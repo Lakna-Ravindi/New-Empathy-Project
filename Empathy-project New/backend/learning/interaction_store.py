@@ -254,7 +254,79 @@ class LearningStore:
         if "current_learning_stage" in conversation_state:
             stage = conversation_state["current_learning_stage"]
             allowed["current_learning_stage"] = stage if isinstance(stage, str) and stage.strip() else None
+        for meta_key in ("pending_practice_check", "pending_reflection", "last_completed_assessment"):
+            if meta_key in conversation_state:
+                meta_val = conversation_state[meta_key]
+                allowed[meta_key] = dict(meta_val) if isinstance(meta_val, dict) and meta_val else None
         return allowed
+
+    @staticmethod
+    def _strip_internal_conversation_fields(conv: dict | None) -> dict | None:
+        if not isinstance(conv, dict):
+            return conv
+        cleaned = dict(conv)
+        for key in ("pending_practice_check", "pending_reflection", "last_completed_assessment"):
+            cleaned.pop(key, None)
+        return cleaned
+
+    def update_conversation_state(
+        self,
+        student_id: str,
+        conversation_id: str,
+        conversation_state: dict | None,
+    ) -> bool:
+        """Persist updated conversation-level state fields (including pending assessments)."""
+        conv_id = self._normalize_conversation_id(conversation_id)
+        persisted_state = self._sanitize_conversation_state(conversation_state)
+        if not persisted_state:
+            return True
+        now = self._now()
+
+        if not self.is_available and not self._check_or_reconnect():
+            if is_production_mode():
+                raise PyMongoError("MongoDB is unavailable. Cannot update conversation state in production mode.")
+            key = (student_id, conv_id)
+            existing = self.local_storage["conversations"].get(key)
+            if existing is None:
+                doc = {
+                    "conversation_id": conv_id,
+                    "student_id": student_id,
+                    "title": "New Chat",
+                    "mode": "unified",
+                    "message_count": 0,
+                    "last_message": "",
+                    "created_at": now,
+                    "updated_at": now,
+                }
+                doc.update(persisted_state)
+                self.local_storage["conversations"][key] = doc
+            else:
+                existing["updated_at"] = now
+                existing.update(persisted_state)
+            return True
+
+        if self.conversations is None:
+            return False
+
+        update_set = dict(persisted_state)
+        update_set["updated_at"] = now
+        self.conversations.update_one(
+            {"student_id": student_id, "conversation_id": conv_id},
+            {
+                "$setOnInsert": {
+                    "conversation_id": conv_id,
+                    "student_id": student_id,
+                    "title": "New Chat",
+                    "mode": "unified",
+                    "message_count": 0,
+                    "last_message": "",
+                    "created_at": now,
+                },
+                "$set": update_set,
+            },
+            upsert=True,
+        )
+        return True
 
     def _upsert_conversation_turn(
         self,
@@ -352,7 +424,7 @@ class LearningStore:
             if is_production_mode():
                 raise PyMongoError("MongoDB is unavailable. Cannot list conversations in production mode.")
             convs = [
-                dict(conv)
+                self._strip_internal_conversation_fields(conv)
                 for (sid, _), conv in self.local_storage["conversations"].items()
                 if sid == student_id
             ]
@@ -362,13 +434,20 @@ class LearningStore:
         if self.conversations is None:
             return []
 
-        return list(
-            self.conversations.find({"student_id": student_id}, {"_id": 0})
+        return [
+            self._strip_internal_conversation_fields(conv)
+            for conv in self.conversations.find({"student_id": student_id}, {"_id": 0})
             .sort("updated_at", -1)
             .limit(limit)
-        )
+        ]
 
-    def get_conversation(self, student_id: str, conversation_id: str, message_limit: int = 200):
+    def get_conversation(
+        self,
+        student_id: str,
+        conversation_id: str,
+        message_limit: int = 200,
+        include_internal_state: bool = False,
+    ):
         """Retrieve a single conversation and ONLY the messages belonging to it."""
         conv_id = self._normalize_conversation_id(conversation_id)
 
@@ -397,7 +476,8 @@ class LearningStore:
                     "created_at": messages[0].get("timestamp"),
                     "updated_at": messages[-1].get("timestamp"),
                 }
-            return {"conversation": dict(conv), "messages": messages}
+            conv_out = dict(conv) if include_internal_state else self._strip_internal_conversation_fields(conv)
+            return {"conversation": conv_out, "messages": messages}
 
         conv = None
         if self.conversations is not None:
@@ -430,7 +510,12 @@ class LearningStore:
                 "updated_at": messages[-1].get("timestamp"),
             }
 
-        return {"conversation": conv, "messages": messages}
+        return {
+            "conversation": (
+                conv if include_internal_state else self._strip_internal_conversation_fields(conv)
+            ),
+            "messages": messages,
+        }
 
     # ---------------------------------------------------------
     # Learning interactions

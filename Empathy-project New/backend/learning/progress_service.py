@@ -26,10 +26,26 @@ def activity_metadata(activity):
 class ProgressService:
     """Build objective, skill, and overall progress summaries."""
 
-    DEFAULT_QUIZ_PASSING_SCORE = 80
+    # Project requirement: a quiz is passed at 90% or above. An authored
+    # passing_score may raise a quiz's threshold but never lower it below this.
+    REQUIRED_QUIZ_PASSING_SCORE = 90
+    DEFAULT_QUIZ_PASSING_SCORE = REQUIRED_QUIZ_PASSING_SCORE
+    # Video/content completion checks are not quizzes; unchanged fallback.
+    COMPLETION_CHECK_PASSING_SCORE = 80
     SKILL_QUIZ_PROGRESS_WEIGHT = 10.0
     ACTIVITY_ELIGIBILITY_PERCENT = 50
     COMPLETION_EVIDENCE_VERSION = 1
+
+    @classmethod
+    def effective_quiz_passing_score(cls, authored_score=None):
+        """Quiz pass mark: the authored score if higher, never below the 90% requirement."""
+        if (
+            isinstance(authored_score, (int, float))
+            and not isinstance(authored_score, bool)
+            and 0 <= authored_score <= 100
+        ):
+            return max(authored_score, cls.REQUIRED_QUIZ_PASSING_SCORE)
+        return cls.REQUIRED_QUIZ_PASSING_SCORE
 
     @classmethod
     def completion_evidence_policy(cls, item):
@@ -41,7 +57,12 @@ class ProgressService:
         renderer_type = str(item.get("renderer_type") or "").strip().lower()
         mode = str(item.get("activity_mode") or "").strip().lower()
 
-        if mode == "interactive_html":
+        is_html = (
+            mode == "interactive_html"
+            or str(item.get("rendering_method") or "").strip().lower() == "html"
+            or str(item.get("content_path") or "").strip().lower().endswith(".html")
+        )
+        if is_html:
             return "interactive"
         if mode in {"guided_practice_steps", "structured_prompts"} or str(item.get("category") or "").strip().lower() == "grounding_practice":
             return "interactive"
@@ -144,14 +165,23 @@ class ProgressService:
         """Return curriculum data with the server-derived evidence policy per item."""
         result = copy.deepcopy(document)
 
+        def apply_quiz_passing_score(item):
+            # Report the enforced pass mark (copy only; curriculum files unchanged).
+            item["passing_score"] = cls.effective_quiz_passing_score(item.get("passing_score"))
+
         def decorate_items(items):
             for item in (items if isinstance(items, list) else []):
                 if isinstance(item, dict):
                     item["completion_policy"] = cls.completion_evidence_policy(item)
                     item["completion_evidence_version"] = cls.COMPLETION_EVIDENCE_VERSION
+                    if item["completion_policy"] == "quiz_answers":
+                        apply_quiz_passing_score(item)
 
         if not isinstance(result, dict):
             return result
+        for quiz in result.get("quizzes") or []:
+            if isinstance(quiz, dict) and cls.completion_evidence_policy(quiz) == "quiz_answers":
+                apply_quiz_passing_score(quiz)
         chapters = result.get("chapters")
         if isinstance(chapters, list):
             for chapter in chapters:
@@ -269,10 +299,13 @@ class ProgressService:
                 questions,
                 payload.get("answers"),
             )
-            threshold = item.get(
-                "passing_score",
-                100 if policy == "multiple_choice" else cls.DEFAULT_QUIZ_PASSING_SCORE,
-            )
+            if policy == "multiple_choice":
+                default_threshold = 100
+            elif policy == "quiz_answers":
+                default_threshold = cls.REQUIRED_QUIZ_PASSING_SCORE
+            else:
+                default_threshold = cls.COMPLETION_CHECK_PASSING_SCORE
+            threshold = item.get("passing_score", default_threshold)
             if (
                 isinstance(threshold, bool)
                 or not isinstance(threshold, (int, float))
@@ -281,6 +314,8 @@ class ProgressService:
                 raise CompletionEvidenceError(
                     "The curriculum item has an invalid completion threshold."
                 )
+            if policy == "quiz_answers":
+                threshold = cls.effective_quiz_passing_score(threshold)
             passed = score >= threshold
             if policy != "quiz_answers" and not passed:
                 raise CompletionEvidenceError(
@@ -558,6 +593,18 @@ class ProgressService:
     @classmethod
     def _validate_interactive_evidence(cls, item, payload):
         mode = str(item.get("activity_mode") or "").strip().lower()
+        is_html = (
+            mode == "interactive_html"
+            or str(item.get("rendering_method") or "").strip().lower() == "html"
+            or str(item.get("content_path") or "").strip().lower().endswith(".html")
+        )
+        if is_html:
+            if payload.get("completed") is not True:
+                raise CompletionEvidenceError(
+                    "Interactive HTML activity completion confirmation is required."
+                )
+            return {"version": 1, "kind": "interactive", "verified": True}
+
         if mode == "body_map_sensation":
             body_parts = payload.get("body_parts")
             sensations = payload.get("sensations")
@@ -628,13 +675,6 @@ class ProgressService:
             ):
                 raise CompletionEvidenceError(
                     "The submitted dialogue identifications do not match the curriculum answer key."
-                )
-            return {"version": 1, "kind": "interactive", "verified": True}
-
-        if mode == "interactive_html":
-            if payload.get("completed") is not True:
-                raise CompletionEvidenceError(
-                    "Interactive HTML activity completion confirmation is required."
                 )
             return {"version": 1, "kind": "interactive", "verified": True}
 
@@ -939,7 +979,7 @@ class ProgressService:
                 item.get("questions") is None or len(item.get("questions")) > 0
             ):
                 quiz_passing_scores[item_id] = (
-                    ProgressService.DEFAULT_QUIZ_PASSING_SCORE
+                    ProgressService.effective_quiz_passing_score(item.get("passing_score"))
                 )
         return {
             "activity_item_ids": activity_item_ids,
@@ -995,7 +1035,11 @@ class ProgressService:
         )
         missing_item_ids = []
         if not activity_completed:
-            missing_item_ids.extend(requirements["activity_item_ids"])
+            missing_item_ids.extend(
+                item_id
+                for item_id in requirements["activity_item_ids"]
+                if item_id not in completed_item_ids
+            )
         if not quiz_passed:
             missing_item_ids.extend(requirements["quiz_passing_scores"])
         return {
@@ -1090,8 +1134,8 @@ class ProgressService:
             )
             if isinstance(skill_quiz, dict) and skill_quiz.get("item_id"):
                 fq_id = skill_quiz["item_id"]
-                fq_passing = skill_quiz.get(
-                    "passing_score", self.DEFAULT_QUIZ_PASSING_SCORE
+                fq_passing = self.effective_quiz_passing_score(
+                    skill_quiz.get("passing_score")
                 )
                 fq_score = quiz_scores.get(fq_id)
                 fq_passed = (

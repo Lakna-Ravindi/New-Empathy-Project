@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-BACKEND_DIR = Path(__file__).resolve().parent
+BACKEND_DIR = Path(__file__).resolve().parents[1]  # tests/ -> backend/
 OUTPUT_DIR = BACKEND_DIR.parent / "output"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
@@ -59,9 +59,9 @@ def isolated_client(monkeypatch):
     return client, headers, store
 
 
-def test_skill1_json_has_six_objectives_no_quizzes_and_valid_required_items(skill1_data):
+def test_skill1_json_has_six_objectives_and_valid_required_items(skill1_data):
     assert len(skill1_data["objectives"]) == 6
-    assert skill1_data.get("quiz") is None
+    assert skill1_data.get("quiz", {}).get("item_id") == "quiz_01_final"
 
     grounding_count = 0
     for obj in skill1_data["objectives"]:
@@ -74,7 +74,7 @@ def test_skill1_json_has_six_objectives_no_quizzes_and_valid_required_items(skil
                 assert act.get("optional") is True
                 assert act["item_id"] not in req
 
-    assert grounding_count == 7
+    assert grounding_count == 4
     obj1 = skill1_data["objectives"][0]
     assert "video_01_01" in obj1["required_items"]
     assert obj1["videos"][0]["url"] == "/Videos/calming-body-mind.mp4.mp4"
@@ -125,13 +125,18 @@ def test_skill1_optional_grounding_does_not_change_required_progress(isolated_cl
         "/api/progress/item-complete",
         json={
             "skill_id": "skill_01",
-            "item_id": "grounding_01_01",
+            "item_id": "grounding_01_02",
             "item_type": "activity",
             "source": "skills_page",
+            "completion_evidence": {
+                "version": 1,
+                "kind": "interactive",
+                "payload": {"completed": True, "source": "html_activity"},
+            },
         },
         headers=headers,
     )
     assert resp.status_code == 200
     data = resp.get_json()
-    assert "grounding_01_01" in data["completed_item_ids"]
-    assert "obj_01_01" not in data["completed_objective_ids"]
+    assert "grounding_01_02" in data["completed_item_ids"]
+    assert "obj_01_02" not in data["completed_objective_ids"]

@@ -347,6 +347,7 @@ def _normalize_activity_contract(
         "category",
         "display_category",
         "practice_subtype",
+        "activity_subtype",
         "activity_type",
         "buckets",
         "items",
@@ -369,10 +370,9 @@ def _normalize_activity_contract(
 
     if matched_type == "reflection" or str(matched_item.get("category") or "").lower() == "grounding_practice":
         result.setdefault("display_category", "Personal Practice")
-        result.setdefault(
-            "practice_subtype",
-            "Grounding Practice" if str(matched_item.get("category") or "").lower() == "grounding_practice" else "Reflection",
-        )
+        subtype_value = "Grounding Practice" if str(matched_item.get("category") or "").lower() == "grounding_practice" else "Reflection"
+        result.setdefault("practice_subtype", subtype_value)
+        result.setdefault("activity_subtype", subtype_value)
 
     return result
 

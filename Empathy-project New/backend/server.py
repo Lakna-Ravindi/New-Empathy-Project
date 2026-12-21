@@ -338,7 +338,7 @@ def attach_progress_item_id(learning_context):
                 ),
                 "objective_id": objective_id,
             }
-            for extra_key in ("url", "asset_path", "description", "question", "questions", "category", "display_category", "practice_subtype", "activity_type"):
+            for extra_key in ("url", "asset_path", "description", "question", "questions", "category", "display_category", "practice_subtype", "activity_subtype", "activity_type"):
                 if selected_item.get(extra_key) is not None:
                     activity[extra_key] = selected_item.get(extra_key)
             learning_context["recommended_activity"] = activity
@@ -1738,6 +1738,9 @@ def get_conversation(conversation_id):
         data = learning_store.get_conversation(g.student_id, conversation_id.strip())
         if data is None:
             return jsonify({"error": "Conversation not found."}), 404
+        if isinstance(data, dict) and isinstance(data.get("conversation"), dict):
+            for internal_key in ("pending_practice_check", "pending_reflection", "last_completed_assessment"):
+                data["conversation"].pop(internal_key, None)
         return jsonify(data), 200
     except PyMongoError:
         return jsonify({"error": "Could not load conversation."}), 503
@@ -2290,6 +2293,31 @@ def complete_learning_item():
                 "kind": "quiz_answers",
                 "payload": {"answers": raw_answers},
             }
+        elif (
+            completion_evidence is None
+            and _is_grounding_practice(assigned_item)
+            and assigned_item.get("optional") is True
+            and assigned_item.get("required") is not True
+            and evidence_policy == "interactive"
+        ):
+            prompts = assigned_item.get("prompts") or []
+            if prompts and reflection_text:
+                payload = {
+                    "completed": True,
+                    "responses": {
+                        str(index): reflection_text
+                        for index in range(len(prompts))
+                    },
+                }
+            elif not prompts:
+                payload = {"completed": True}
+            else:
+                payload = {}
+            completion_evidence = {
+                "version": ProgressService.COMPLETION_EVIDENCE_VERSION,
+                "kind": "interactive",
+                "payload": payload,
+            }
         try:
             completion_evidence_summary = ProgressService.validate_completion_evidence(
                 assigned_item,
@@ -2340,7 +2368,7 @@ def complete_learning_item():
             else {"activity_item_ids": [], "quiz_passing_scores": {}}
         )
         passing_score = (
-            assigned_item.get("passing_score", progress_service.DEFAULT_QUIZ_PASSING_SCORE)
+            progress_service.effective_quiz_passing_score(assigned_item.get("passing_score"))
             if is_skill_quiz
             else requirements["quiz_passing_scores"].get(item_id)
         )
