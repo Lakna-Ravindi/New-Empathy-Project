@@ -213,14 +213,11 @@ def _parse_response(
 
     steps = payload.get("steps") if isinstance(payload, dict) else None
 
-    if not isinstance(steps, list) or len(steps) != 4:
-        raise ValueError("Gemini response must contain exactly four steps.")
+    if not isinstance(steps, list) or len(steps) != 1:
+        raise ValueError("Gemini response must contain exactly one step.")
 
     expected_types = [
         "direct_answer",
-        "learning_objective",
-        "activity",
-        "practice_check",
     ]
     for index, (step, expected_type) in enumerate(zip(steps, expected_types), start=1):
         if not isinstance(step, dict):
@@ -233,118 +230,8 @@ def _parse_response(
             )
         if not isinstance(step.get("content"), str) or not step["content"].strip():
             raise ValueError(f"Step {index} must contain content.")
-        if _has_repeated_paragraph(step["content"]):
+        if _has_repeated_paragraph(step["content"]) or _looks_truncated(step["content"]):
             raise ValueError(f"Step {index} was duplicated or truncated.")
-        if index == 4 and _looks_truncated(step["content"]):
-            # Step 4 (practice_check) often uses a short lead-in heading (e.g. "Check your understanding:"
-            # or "Check your understanding of Kind and Firm") while the full question is in step["question"].
-            stripped_lead = step["content"].strip()
-            last_word = stripped_lead.rstrip(":,;-").split()[-1].casefold() if stripped_lead.split() else ""
-            if (
-                len(stripped_lead.split()) <= 12
-                and isinstance(step.get("question"), str)
-                and not _looks_truncated(step["question"])
-                and last_word not in {"and", "or", "of", "the", "a", "an", "to", "in", "for", "with", "that"}
-            ):
-                if not stripped_lead.endswith(":"):
-                    step["content"] = f"{stripped_lead}."
-            else:
-                raise ValueError(f"Step {index} was duplicated or truncated.")
-        elif index != 4 and _looks_truncated(step["content"]):
-            raise ValueError(f"Step {index} was duplicated or truncated.")
-        if index == 3 and _contains_internal_activity_instruction(
-            step["content"]
-        ):
-            raise ValueError("Gemini exposed an internal activity instruction.")
-
-    activity = steps[2].get("activity")
-    selected_activity = _valid_activity_metadata(selected_activity)
-    if selected_activity:
-        if not isinstance(activity, dict):
-            raise ValueError("The selected activity must include activity metadata.")
-        activity = _valid_activity_metadata(activity)
-        if not activity:
-            raise ValueError("The selected activity metadata is invalid.")
-        for field in ("id", "title", "type", "interaction_type"):
-            if activity[field] != selected_activity.get(field):
-                raise ValueError(
-                    f"Gemini activity metadata '{field}' does not match "
-                    "the controller-selected activity."
-                )
-        for extra_field in (
-            "activity_mode",
-            "scenario",
-            "instructions",
-            "options",
-            "best_answer",
-            "feedback",
-            "duration",
-            "buckets",
-            "items",
-            "self_categorize",
-            "body_parts",
-            "sensations",
-            "categories",
-            "example_note",
-            "steps",
-            "prompts",
-            "dialogue_lines",
-            "breakdown_rows",
-            "components",
-            "statements",
-            "question",
-        ):
-            if selected_activity.get(extra_field) is not None and extra_field not in activity:
-                activity[extra_field] = selected_activity[extra_field]
-        steps[2]["activity"] = activity
-    elif activity is not None:
-        raise ValueError(
-            "The activity step must use null activity metadata when no "
-            "approved activity was selected."
-        )
-
-    practice_step = steps[3]
-    question_type = str(practice_step.get("question_type") or "").strip().lower()
-    normalized_question_type = re.sub(r"\s+|[-_]", "_", question_type)
-    normalized_question_type = normalized_question_type.replace("yesno", "yes_no")
-    normalized_question_type = normalized_question_type.replace("truefalse", "true_false")
-    if normalized_question_type in {"true_false", "yes_no", "multiple_choice"}:
-        practice_step["question_type"] = normalized_question_type
-    else:
-        raise ValueError(
-            "The final Gemini step must be a Yes/No, True/False, or "
-            "multiple-choice check."
-        )
-    if (
-        not isinstance(practice_step.get("question"), str)
-        or not practice_step["question"].strip()
-    ):
-        raise ValueError("The final Gemini step must contain a question.")
-
-    correct_answer = practice_step.get("correct_answer")
-    if normalized_question_type == "multiple_choice":
-        options = practice_step.get("options")
-        if (
-            not isinstance(options, list)
-            or not 3 <= len(options) <= 4
-            or any(not isinstance(option, str) or not option.strip() for option in options)
-            or len({option.strip().casefold() for option in options}) != len(options)
-            or not isinstance(correct_answer, str)
-            or not correct_answer.strip()
-            or correct_answer.strip().casefold()
-            not in {option.strip().casefold() for option in options}
-        ):
-            raise ValueError(
-                "A multiple-choice check must contain three or four distinct "
-                "options and a correct answer matching one option."
-            )
-        practice_step["options"] = [option.strip() for option in options]
-        practice_step["correct_answer"] = correct_answer.strip()
-    elif not isinstance(correct_answer, bool):
-        raise ValueError(
-            "The final True/False or Yes/No step must contain a boolean "
-            "correct_answer."
-        )
 
     return {
         "answer": answer.strip(),
@@ -826,30 +713,11 @@ def _fallback_response(learning_context: dict, answer_style: str = "short") -> d
     return {
         "answer": answer,
         "steps": [
-        {
-            "step": 1,
-            "type": "direct_answer",
-            "content": answer,
-        },
-        {
-            "step": 2,
-            "type": "learning_objective",
-            "content": objective_step_content,
-        },
-        {
-            "step": 3,
-            "type": "activity",
-            "content": activity_content,
-            "activity": activity,
-        },
-        {
-            "step": 4,
-            "type": "practice_check",
-            "content": "Before continuing, check in with yourself.",
-            "question_type": "true_false",
-            "question": practice_question,
-            "correct_answer": bool(objective_title),
-        },
+            {
+                "step": 1,
+                "type": "direct_answer",
+                "content": answer,
+            },
         ],
         "suggested_questions": _fallback_suggested_questions(learning_context),
     }

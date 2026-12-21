@@ -97,11 +97,8 @@ def test_tutor_agent_execution_fallback(tool_registry):
 
     assert output.skill_id == "skill_01"
     assert output.objective_id == "obj_01_01"
-    assert len(output.steps) == 4
+    assert len(output.steps) == 1
     assert output.steps[0]["type"] == "direct_answer"
-    assert output.steps[1]["type"] == "learning_objective"
-    assert output.steps[2]["type"] == "activity"
-    assert output.steps[3]["type"] == "practice_check"
     assert len(output.suggested_questions) >= 0
     assert state.current_learning_stage == LearningStage.TUTORING
     assert state.response is not None
@@ -150,7 +147,7 @@ def test_tutor_agent_preserves_support_intro_fallback(tool_registry):
     assert output.steps[0]["content"].startswith(intro)
     assert output.answer.count(intro) == 1
     assert output.steps[0]["content"].count(intro) == 1
-    assert len(output.steps) == 4
+    assert len(output.steps) == 1
     assert output.is_fallback is True
 
 
@@ -179,9 +176,6 @@ def test_tutor_agent_preserves_support_intro_gemini_success(tool_registry):
         "suggested_questions": ["What is cognitive empathy?", "How do I practice empathy?", "Can empathy be learned?"],
         "steps": [
             {"step": 1, "type": "direct_answer", "content": "Empathy is the capacity to understand and feel with others."},
-            {"step": 2, "type": "learning_objective", "content": "Understand empathic concern."},
-            {"step": 3, "type": "activity", "content": "Practice active listening.", "activity": test_activity},
-            {"step": 4, "type": "practice_check", "content": "Check your understanding.", "question_type": "true_false", "question": "Is empathy helpful?", "correct_answer": True},
         ]
     })
 
@@ -227,9 +221,6 @@ def test_tutor_agent_does_not_duplicate_support_intro(tool_registry):
         "suggested_questions": ["What is cognitive empathy?", "How do I practice empathy?", "Can empathy be learned?"],
         "steps": [
             {"step": 1, "type": "direct_answer", "content": f"{intro} Empathy is understanding others deeply."},
-            {"step": 2, "type": "learning_objective", "content": "Understand empathic concern."},
-            {"step": 3, "type": "activity", "content": "Practice active listening.", "activity": test_activity},
-            {"step": 4, "type": "practice_check", "content": "Check your understanding.", "question_type": "true_false", "question": "Is empathy helpful?", "correct_answer": True},
         ]
     })
 
@@ -258,7 +249,7 @@ def test_tutor_agent_without_support_intro_untouched(tool_registry):
         support_intro=None,
     )
     output = tutor.execute(tutor_input)
-    assert len(output.steps) == 4
+    assert len(output.steps) == 1
     assert output.steps[0]["type"] == "direct_answer"
     assert "Exam stress" not in output.answer
     assert "It takes courage" not in output.answer

@@ -1668,6 +1668,7 @@ def learning_response():
         conversation_id=conversation_id,
         request_id=body.get("request_id"),
         history=body.get("history"),
+        personal_practice_context=body.get("personal_practice_context"),
     )
     return jsonify(response_payload), status_code
 
@@ -2062,6 +2063,8 @@ def complete_learning_item():
         requested_item_type = "activity"
     if requested_item_type == "assessment":
         requested_item_type = "quiz"
+    if requested_item_type in {"learning_content", "content"}:
+        requested_item_type = "text"
     if requested_item_type and requested_item_type != assigned_item_type:
         return jsonify({
             "error": "item_type does not match the assigned curriculum item.",
