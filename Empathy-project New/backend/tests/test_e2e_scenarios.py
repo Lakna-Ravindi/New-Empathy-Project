@@ -11,6 +11,7 @@ G. FAILURE HANDLING (Gemini unavailable, rate limit, MongoDB down, tool failure,
 """
 
 import json
+import hashlib
 import secrets
 from unittest.mock import MagicMock, patch
 import pytest
@@ -148,6 +149,17 @@ class IsolatedLearningStore:
         self.interactions.append(doc)
         return doc["id"]
 
+    def get_interaction(self, student_id, interaction_id):
+        return next(
+            (
+                interaction
+                for interaction in self.interactions
+                if interaction.get("student_id") == student_id
+                and interaction.get("id") == interaction_id
+            ),
+            None,
+        )
+
     def record_learning_event(self, student_id, skill_id, item_id, objective_id=None, source="chatbot", status="introduced"):
         self.events.append({
             "student_id": student_id,
@@ -158,11 +170,13 @@ class IsolatedLearningStore:
             "status": status,
         })
 
-    def complete_item(self, student_id, skill_id, item_id, objective_id=None, next_objective=None, objective_completion_requirements=None, quiz_score=None, source="skills_page"):
+    def complete_item(self, student_id, skill_id, item_id, objective_id=None, next_objective=None, objective_completion_requirements=None, quiz_score=None, source="skills_page", reflection_text=None):
         prog = self.get_progress(student_id, skill_id)
         completed_items = set(prog.get("completed_item_ids", []))
         completed_items.add(item_id)
         prog["completed_item_ids"] = list(completed_items)
+        if reflection_text:
+            prog.setdefault("reflections", {})[item_id] = reflection_text
         if quiz_score is not None:
             prog.setdefault("quiz_scores", {})[item_id] = quiz_score
 
@@ -358,6 +372,7 @@ def test_scenario_d_activity_reflection_and_progress_update(client, auth_headers
     - Activity identifiers (skill_id, item_id, item_type) are validated
     - Progress is saved in the learning store.
     """
+    reflection_text = "I noticed my breath was shallow at first, but grounding my feet helped me feel steadier."
     # 1. Direct tool evaluation of reflection
     registry = get_default_tool_registry()
     eval_result = registry.execute(
@@ -367,10 +382,33 @@ def test_scenario_d_activity_reflection_and_progress_update(client, auth_headers
         authenticated_student_id="STU-E2E-TESTER-01",
         objective_id="obj_01_04",
         submission_type="reflection",
-        student_answer="I noticed my breath was shallow at first, but grounding my feet helped me feel steadier.",
+        student_answer=reflection_text,
     )
     assert eval_result["verified"] is True
     assert "feedback" in eval_result
+
+    student_id = mock_stores["current_student_id"]
+    fingerprint = hashlib.sha256(
+        " ".join(reflection_text.casefold().split()).encode("utf-8")
+    ).hexdigest()
+    receipt_id = "verified-e2e-reflection"
+    mock_stores["learning_store"].interactions.append({
+        "id": receipt_id,
+        "student_id": student_id,
+        "assessment_result": {
+            "verified": True,
+            "outcome": "reflective_acknowledged",
+            "objective_completed": False,
+            "objective_completion_eligible": False,
+            "item_id": "activity_01_04",
+            "objective_id": "obj_01_04",
+            "metadata": {
+                "submission_type": "reflection",
+                "skill_id": "skill_01",
+                "answer_fingerprint": fingerprint,
+            },
+        },
+    })
 
     # 2. Submit completion through the backend endpoint with required identifiers
     comp_res = client.post(
@@ -381,6 +419,8 @@ def test_scenario_d_activity_reflection_and_progress_update(client, auth_headers
             "item_id": "activity_01_04",
             "item_type": "activity",
             "source": "chatbot",
+            "reflection_text": reflection_text,
+            "assessment_interaction_id": receipt_id,
         },
     )
     assert comp_res.status_code == 200

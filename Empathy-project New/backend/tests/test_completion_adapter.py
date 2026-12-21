@@ -80,13 +80,22 @@ def mock_store_and_service():
 
 # 1. Valid completion returns exact HTTP 200 payload
 def test_valid_completion_returns_exact_200_payload(clean_tool_registry, mock_store_and_service):
-    """Activity completed + verified quick check returns HTTP 200 with full progress schema."""
+    """Persisted curriculum requirements complete an objective without a Quick Check."""
     store, service = mock_store_and_service
+    objective = next(
+        objective
+        for chapter in service.structure["chapters"]
+        if chapter["chapter_id"] == "skill_01"
+        for objective in chapter["objectives"]
+        if objective["objective_id"] == "obj_01_01"
+    )
 
     progress_state = {
         "student_id": "STU-001",
         "skill_id": "skill_01",
-        "completed_item_ids": ["activity_01_05_viva_bodymap"],
+        "completed_item_ids": ProgressService.completion_requirements(
+            objective
+        )["activity_item_ids"],
         "completed_objective_ids": [],
         "quiz_scores": {},
         "next_recommended_learning_objective": None,
@@ -128,7 +137,9 @@ def test_valid_completion_returns_exact_200_payload(clean_tool_registry, mock_st
     assert payload["student_id"] == "STU-001"
     assert payload["skill_id"] == "skill_01"
     assert "obj_01_01" in payload["completed_objective_ids"]
-    assert "activity_01_05_viva_bodymap" in payload["completed_item_ids"]
+    assert set(ProgressService.completion_requirements(objective)["activity_item_ids"]).issubset(
+        payload["completed_item_ids"]
+    )
     assert payload["next_recommended_learning_objective"] is not None
     assert payload["next_recommended_learning_objective"]["id"] == "obj_01_05"
 
@@ -170,19 +181,19 @@ def test_missing_activity_returns_exact_422_payload(clean_tool_registry, mock_st
     assert payload["completed"] is False
     assert payload["objective_id"] == "obj_01_01"
     assert "activity" in payload["missing_completion_conditions"]
-    assert "activity_01_05_viva_bodymap" in payload["missing_item_ids"]
-    assert "Complete the objective activity before completing this objective." in payload["error"]
+    assert "activity_01_01_viva_bodymap" in payload["missing_item_ids"]
+    assert "Complete the objective's required activities" in payload["error"]
 
 
 # 3. Missing quiz returns exact HTTP 422 payload
-def test_missing_quiz_returns_exact_422_payload(clean_tool_registry, mock_store_and_service):
-    """Activity completed but quiz not passed returns HTTP 422 with missing quiz condition."""
+def test_client_quiz_score_does_not_replace_required_activities(clean_tool_registry, mock_store_and_service):
+    """A client quiz score cannot replace missing curriculum activity progress."""
     store, service = mock_store_and_service
 
     store.get_progress.return_value = {
         "student_id": "STU-001",
         "skill_id": "skill_01",
-        "completed_item_ids": ["activity_01_05_viva_bodymap"],
+        "completed_item_ids": [],
         "completed_objective_ids": [],
         "quiz_scores": {"quiz_01_01": 70.0},  # Below 90% threshold
     }
@@ -210,9 +221,9 @@ def test_missing_quiz_returns_exact_422_payload(clean_tool_registry, mock_store_
     assert status == 422
     assert payload["completed"] is False
     assert payload["objective_id"] == "obj_01_01"
-    assert "quiz" in payload["missing_completion_conditions"]
-    assert "activity_01_05_viva_bodymap" in payload["completed_item_ids"]
-    assert "Complete the objective activity and pass its quiz" in payload["error"]
+    assert "activity" in payload["missing_completion_conditions"]
+    assert payload["completed_item_ids"] == []
+    assert "required activities" in payload["error"]
 
 
 # 4. Incorrect quick check returns HTTP 422
@@ -251,7 +262,7 @@ def test_incorrect_quick_check_returns_422(clean_tool_registry, mock_store_and_s
     assert status == 422
     assert payload["completed"] is False
     assert payload["objective_id"] == "obj_01_01"
-    assert "A correct, verified understanding check is required" in payload["error"]
+    assert "required activities" in payload["error"]
 
 
 # 5. Reflection submission returns HTTP 422
@@ -422,11 +433,20 @@ def test_invalid_input_and_unauthenticated(clean_tool_registry, mock_store_and_s
 def test_orchestrator_complete_objective_http_delegation(clean_tool_registry, mock_store_and_service):
     """Orchestrator complete_objective_http routes through ObjectiveCompletionAdapter seamlessly."""
     store, service = mock_store_and_service
+    objective = next(
+        objective
+        for chapter in service.structure["chapters"]
+        if chapter["chapter_id"] == "skill_01"
+        for objective in chapter["objectives"]
+        if objective["objective_id"] == "obj_01_01"
+    )
 
     progress_state = {
         "student_id": "STU-001",
         "skill_id": "skill_01",
-        "completed_item_ids": ["activity_01_05_viva_bodymap"],
+        "completed_item_ids": ProgressService.completion_requirements(
+            objective
+        )["activity_item_ids"],
         "completed_objective_ids": [],
         "quiz_scores": {},
         "next_recommended_learning_objective": None,

@@ -64,6 +64,13 @@ class TestAgentRouterIntentClassification:
             for concept in ("somatic", "resilient", "grounding", "body", "mindfulness", "empathy")
         )
 
+    def test_named_learning_activity_routes_to_tutor(self):
+        result = AgentRouter.classify_intent(
+            "What happens in the Pause Before You Post activity?"
+        )
+        assert result["route_target"] == "tutor_agent"
+        assert result["intent"] == StudentIntent.CURRICULUM_INQUIRY.value
+
     # -----------------------------------------------------------------
     # 3. Dual Intent: Distress + Curriculum Question
     # -----------------------------------------------------------------

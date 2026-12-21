@@ -29,11 +29,13 @@ from agents.prompts.general_empathy_prompts import (
     is_advice_resumed_requested,
     is_no_advice_requested,
 )
+from agents.tools.curriculum_tools import get_progress_structure
 from learning.pedagogical_controller import (
     EMOTION_KEYWORDS,
     MEANINGFUL_CONCEPTS,
     detect_emotion,
     get_terms,
+    match_explicit_objective_title,
     normalize_text,
 )
 
@@ -92,6 +94,13 @@ _LEARNING_FOLLOWUP_PATTERNS = (
     r"\bwhat\s+does\s+(?:this|that)\s+mean\b",
     r"\bwhat\s+do\s+you\s+mean\b",
     r"\bexplain\s+(?:this|that|it)\s+again\b",
+    r"\b(?:i\s+)?(?:do\s+not|don\s*'?t|dont)\s+(?:understand|get\s+(?:it|this|that))\b",
+    r"\b(?:i\s*'?m|i\s+am|feeling)\s+confused\b",
+    r"\bnot\s+clear\b",
+    r"\b(?:doesn\s*'?t|doesnt|does\s+not)\s+make\s+sense\b",
+    r"\bexplain\s+(?:this|that|it)?\s*differently\b",
+    r"\b(?:can\s+you\s+)?clarify\b",
+    r"\bnot\s+sure\s+(?:what|how|why)\b",
 )
 
 _NEXT_OBJECTIVE_PATTERNS = (
@@ -267,18 +276,46 @@ class AgentRouter:
             or is_next_objective
             or is_resume_learning
             or any(
+                cleaned.startswith(verb_prefix)
+                for verb_prefix in (
+                    "identify ", "define ", "describe ", "distinguish ",
+                    "recognize ", "apply ", "demonstrate ", "compare ",
+                )
+            )
+            or any(
                 phrase in cleaned
                 for phrase in (
                     "what is", "what does", "how do i", "how can i", "how to",
                     "explain", "teach me", "tell me about", "learn about",
                     "resilient zone", "body literacy", "somatic", "grounding",
                     "tracking", "mindfulness", "compassion", "empathy",
+                    "activity", "video", "lesson", "objective", "curriculum",
                 )
             )
         )
 
+        # Explicit approved objective title match (e.g. "Identify the different thinking traps...")
+        pending_pc_meta = (getattr(state, "metadata", None) or {}).get("pending_practice_check") if state is not None else None
+        pending_pc_options = pending_pc_meta.get("options") if isinstance(pending_pc_meta, dict) else None
+        matches_pending_option = isinstance(pending_pc_options, list) and any(
+            isinstance(opt, str) and opt.strip().lower() == cleaned
+            for opt in pending_pc_options
+        )
+        if not has_no_advice and not has_distress and not matches_pending_option:
+            try:
+                if match_explicit_objective_title(text, get_progress_structure()) is not None:
+                    return _finalize({
+                        "intent": StudentIntent.CURRICULUM_INQUIRY.value,
+                        "detected_emotion": detected_emotion,
+                        "route_target": "tutor_agent",
+                        "has_seek_concept": True,
+                        "confidence": 0.99,
+                    })
+            except Exception as obj_match_err:
+                logger.debug("Router explicit objective match skipped: %s", obj_match_err)
+
         # Semantic curriculum check (covers SEEK topics not in legacy keyword lists, e.g. in-group bias, sympathetic joy)
-        if not has_no_advice and (not curriculum_query or not has_seek_concept):
+        if not has_no_advice and curriculum_query and not has_seek_concept:
             try:
                 from learning.semantic_intent import identify_seek_intent
                 sem_intent = identify_seek_intent(text, use_gemini=False)
@@ -326,6 +363,8 @@ class AgentRouter:
                 and not has_distress
                 and not curriculum_query
                 and not is_explicit_answer
+                and not text.strip().endswith("?")
+                and cleaned not in {"true", "false", "yes", "no", "a", "b", "c", "d"}
             ):
                 return _finalize({
                     "intent": StudentIntent.REFLECTION.value,
@@ -336,11 +375,22 @@ class AgentRouter:
                 })
 
             # If student is in tutoring/assessment and answers a quick check (short choice or semantic answer)
-            elif stage_val in {"tutoring", "assessment"} and not is_learning_followup and not is_next_objective and not is_resume_learning and (
+            elif (
+                stage_val in {"tutoring", "assessment"}
+                or (
+                    has_pending_practice
+                    and (
+                        cleaned in {"true", "false", "yes", "no", "a", "b", "c", "d"}
+                        or matches_pending_option
+                    )
+                )
+            ) and not is_learning_followup and not is_next_objective and not is_resume_learning and (
                 cleaned in {"true", "false", "yes", "no", "a", "b", "c", "d"}
+                or matches_pending_option
                 or is_explicit_answer
                 or (
                     has_pending_practice
+                    and not curriculum_query
                     and not has_distress
                     and not text.strip().endswith("?")
                     and not any(
@@ -348,6 +398,9 @@ class AgentRouter:
                         for q_prefix in (
                             "what is", "what are", "what does", "how do", "how can",
                             "how to", "explain", "teach me", "tell me about", "learn about",
+                            "can you", "could you", "why ", "which ",
+                            "identify ", "define ", "describe ", "distinguish ",
+                            "recognize ", "apply ", "demonstrate ", "compare ",
                         )
                     )
                 )

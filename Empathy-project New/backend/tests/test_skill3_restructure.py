@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-BACKEND_DIR = Path(__file__).resolve().parent
+BACKEND_DIR = Path(__file__).resolve().parents[1]  # tests/ -> backend/
 OUTPUT_DIR = BACKEND_DIR.parent / "output"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
@@ -69,7 +69,7 @@ def test_01_objectives_and_required_items(skill3_data):
     assert by_id["obj_03_03"]["required_items"] == ["activity_03_03", "quiz_03_03"]
     assert by_id["obj_03_04"]["required_items"] == ["activity_03_04", "quiz_03_04"]
     assert by_id["obj_03_05"]["required_items"] == ["video_03_01", "Video-Based_Activity_03_01", "quiz_03_05"]
-    assert by_id["obj_03_06"]["required_items"] == ["activity_03_07", "grounding_03_01", "quiz_03_06"]
+    assert by_id["obj_03_06"]["required_items"] == ["activity_03_07", "quiz_03_06"]
 
 
 def test_02_quiz_90_percent_threshold_and_retry(isolated_client):
@@ -174,19 +174,13 @@ def test_03_video_video_activity_grounding_and_reflection_completion(skill3_data
     assert q5_data["quiz_passed"] is True
     assert "obj_03_05" in q5_data["completed_objective_ids"]
 
-    # obj_03_06: activity_03_07 + grounding_03_01 + quiz_03_06 required
+    # obj_03_06: activity_03_07 + quiz_03_06 required
     resp_act = client.post(
         "/api/progress/item-complete",
         json={"skill_id": "skill_03", "item_id": "activity_03_07", "item_type": "activity"},
         headers=headers,
     )
     assert resp_act.status_code == 200
-    resp_gnd = client.post(
-        "/api/progress/item-complete",
-        json={"skill_id": "skill_03", "item_id": "grounding_03_01", "item_type": "activity"},
-        headers=headers,
-    )
-    assert resp_gnd.status_code == 200
     r_q6 = client.post(
         "/api/progress/item-complete",
         json={

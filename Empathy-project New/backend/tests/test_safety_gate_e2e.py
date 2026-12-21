@@ -199,6 +199,7 @@ def isolated_env(monkeypatch):
         "general_agent": mock_general_agent,
         "orchestrator": mock_orchestrator,
         "rec_service": mock_rec_service,
+        "server_learning_store": mock_learning_store,
     }
 
 
@@ -285,9 +286,10 @@ def test_3_4_5_6_7_8_three_flag_rule_and_no_gemini_calls(isolated_env):
     assert isolated_env["orchestrator"].orchestrate_turn.call_count == 1
 
 
-def test_9_all_chatbot_endpoints_enforce_restriction(isolated_env):
+def test_9_all_chatbot_endpoints_enforce_restriction(isolated_env, monkeypatch):
     client = isolated_env["client"]
     headers = {"Authorization": f"Bearer {_make_auth_token()}"}
+    monkeypatch.setenv("ENABLE_AGENT_OBJECTIVE_COMPLETION", "true")
 
     for i in range(3):
         client.post(
@@ -306,22 +308,40 @@ def test_9_all_chatbot_endpoints_enforce_restriction(isolated_env):
         json={"question": "What is empathy?"},
         headers=headers,
     )
+    r_objective = client.post(
+        "/api/objectives/obj_01_01/complete",
+        json={
+            "skill_id": "skill_01",
+            "source": "chatbot",
+            "interaction_id": "restricted-interaction",
+            "quick_check_answer": "True",
+        },
+        headers=headers,
+    )
     r_recs = client.post(
         "/api/general-empathy-chat/recommendations",
         json={"history": [{"role": "user", "content": "Hello"}]},
         headers=headers,
     )
 
-    for resp in (r_empathy, r_learning, r_recs):
+    for resp in (r_empathy, r_learning, r_objective, r_recs):
         assert resp.status_code == 423
         payload = resp.get_json()
         assert payload["restriction_active"] is True
         assert payload["access_restricted"] is True
         assert payload["counsellor_contacts"]
+    assert r_objective.get_json() == r_learning.get_json()
 
     isolated_env["general_agent"].execute.assert_not_called()
     isolated_env["orchestrator"].orchestrate_turn.assert_not_called()
+    isolated_env["orchestrator"].complete_objective_http.assert_not_called()
     isolated_env["rec_service"].recommend.assert_not_called()
+    assert isolated_env["db"]["safety_events"].count_documents(
+        {"student_id": "student-e2e"}
+    ) == 3
+    isolated_env["server_learning_store"].complete_objective.assert_not_called()
+    isolated_env["server_learning_store"].complete_item.assert_not_called()
+    isolated_env["server_learning_store"].record_quiz_attempt.assert_not_called()
 
 
 def test_10_11_12_13_14_persistence_24h_expiry_screening_and_authorised_resolution(isolated_env, monkeypatch):
