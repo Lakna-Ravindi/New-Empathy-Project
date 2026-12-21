@@ -25,7 +25,6 @@ TARGET_ITEMS = [
     ("skill_02", "obj_02_03", "activity_02_07_bring_attention_back"),
     ("skill_02", "obj_02_04", "activity_02_08_one_activity_full_attention"),
     ("skill_02", "obj_02_05", "activity_02_09_before_you_react"),
-    ("skill_03", "obj_03_06", "activity_03_07"),
     ("skill_04", "obj_04_01", "grounding_04_01"),
     ("skill_04", "obj_04_05", "grounding_04_05"),
     ("skill_04", "obj_04_07", "grounding_04_07"),

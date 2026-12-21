@@ -54,7 +54,7 @@
             "title": "Calming the Body and Mind",
             "description": "Introduction to calming the body and mind, observing bodily sensations, and developing body literacy.",
             "duration": null,
-            "url": "/Videos/calming-body-mind.mp4.mp4",
+            "url": "/Videos/Skill 1.mp4",
             "category": "video"
           }
         ],
@@ -239,11 +239,12 @@
             "type": "activity",
             "title": "Choose the Right Regulation Tool",
             "display_category": "Interactive Activity",
-            "category": "activity",
-            "activity_type": "draganddrop_activity",
-            "activity_mode": "multi_bucket_drag_drop",
+            "category": "interactive",
+            "activity_type": "interactive_html",
+            "activity_mode": "interactive_html",
             "rendering_method": "html",
             "content_path": "/activities/skill_01/activity_01_04_choose_regulation_tool.html",
+            "asset_path": "/Lumi/skill_01/activity_01_04.html",
             "instructions": "When do you need it? Drag or select each regulation tool into the basket that fits best. Some tools may fit multiple situations.",
             "duration": "5 minutes",
             "estimated_duration": 5,
@@ -506,10 +507,10 @@
           "question_id": "q_01_01",
           "question": "A student notices a tight stomach before both an exam and a sports final. They remember feeling worried before the exam and excited before the final. What would best help them interpret the sensation the next time it happens?",
           "options": [
+            "Wait to see how the event turns out before naming the emotion.",
             "Compare its intensity with how strongly they felt before the exam.",
             "Consider the current situation and notice what else they are feeling.",
-            "Use whichever emotion accompanied the sensation the last time it occurred.",
-            "Wait to see how the event turns out before naming the emotion."
+            "Use whichever emotion accompanied the sensation the last time it occurred."
           ],
           "answer": "Consider the current situation and notice what else they are feeling.",
           "explanation": "The same physical sensation can accompany different emotions. The current situation provides clues to its meaning."
@@ -519,8 +520,8 @@
           "question": "After a difficult group discussion, a normally talkative student becomes quiet. Which observation most strongly suggests that the student has moved below their resilient zone?",
           "options": [
             "They take time to reflect and then explain what upset them.",
-            "They feel disappointed and spend a few minutes reviewing the feedback.",
             "They notice tension in their shoulders and feel an urge to argue.",
+            "They feel disappointed and spend a few minutes reviewing the feedback.",
             "They feel numb, struggle to follow the conversation, and stop taking part."
           ],
           "answer": "They feel numb, struggle to follow the conversation, and stop taking part.",
@@ -530,9 +531,9 @@
           "question_id": "q_01_03",
           "question": "Which pattern best illustrates a flexible nervous system response to a stressful event?",
           "options": [
-            "Alertness rises when action is needed, and the body settles once the situation is safe.",
-            "The body stays relaxed throughout the event, even when a quick response is needed.",
             "Alertness rises when the event starts and stays high long after it has ended.",
+            "The body stays relaxed throughout the event, even when a quick response is needed.",
+            "Alertness rises when action is needed, and the body settles once the situation is safe.",
             "The body shifts between tension and fatigue while the situation calls for steady attention."
           ],
           "answer": "Alertness rises when action is needed, and the body settles once the situation is safe.",
@@ -542,10 +543,10 @@
           "question_id": "q_01_04",
           "question": "While practising tracking, a student notices a painful ache in their neck and a faint, neutral tingling in their palms. Which instruction best follows the exercise?",
           "options": [
-            "Focus on the ache because it gives the strongest signal about their current state.",
-            "Picture the neck relaxing and use that image to replace the unpleasant sensation.",
             "Acknowledge the ache and gently rest attention on the tingling in their palms.",
-            "Identify the emotion behind the ache before deciding which sensation to focus on."
+            "Picture the neck relaxing and use that image to replace the unpleasant sensation.",
+            "Identify the emotion behind the ache before deciding which sensation to focus on.",
+            "Focus on the ache because it gives the strongest signal about their current state."
           ],
           "answer": "Acknowledge the ache and gently rest attention on the tingling in their palms.",
           "explanation": "Tracking involves noticing present sensations and resting attention on one that feels pleasant or neutral."
@@ -554,9 +555,9 @@
           "question_id": "q_01_05",
           "question": "Case study: While waiting to give a presentation, Kavindi feels unsettled. She has a scarf that reminds her of a peaceful train journey, and she is sitting in a chair with firm back support. She wants to practise resourcing first and grounding second. Which sequence matches her plan?",
           "options": [
+            "Notice warmth in her hands → picture the view from the train.",
             "Feel the scarf against her hand → recall the sound of the train.",
             "Recall the rhythm of the train → feel her back supported by the chair.",
-            "Notice warmth in her hands → picture the view from the train.",
             "Imagine leaning against the train seat → recall a conversation from the journey."
           ],
           "answer": "Recall the rhythm of the train → feel her back supported by the chair.",
@@ -640,7 +641,7 @@
             "title": "Pause Before You Post",
             "description": "A 60-second reel with Nimali showing heedfulness, mindfulness, and awareness in one everyday moment.",
             "duration": "1 minute",
-            "url": "/Videos/Skill%202.mp4",
+            "url": "/Lumi/skill_02/video_02_01_pause_before_you_post.html",
             "category": "video"
           }
         ],
@@ -676,6 +677,7 @@
             "interaction_type": "practical",
             "rendering_method": "html",
             "content_path": "/activities/skill_02/activity_02_03_sorting.html",
+            "asset_path": "/Lumi/skill_02/activity_02_01.html",
             "instructions": "Drag each statement into the correct bucket: Heedfulness, Mindfulness, or Awareness.",
             "duration": "8 minutes",
             "estimated_duration": 8,
@@ -836,22 +838,22 @@
                 "options": [
                   {
                     "id": "a",
-                    "text": "Respond with an equally hurtful comment."
+                    "text": "Pause and respond calmly."
                   },
                   {
                     "id": "b",
-                    "text": "Pause, remember the importance of the relationship, and respond calmly."
+                    "text": "Respond with an equally hurtful comment."
                   },
                   {
                     "id": "c",
-                    "text": "Stop communicating with the friend immediately."
+                    "text": "Share the incident publicly on social media."
                   },
                   {
                     "id": "d",
-                    "text": "Share the incident publicly on social media."
+                    "text": "Stop communicating with the friend immediately."
                   }
                 ],
-                "correct_answer": "b",
+                "correct_answer": "a",
                 "feedback": "Pausing and responding calmly reflects the value of maintaining strong relationships rather than reacting impulsively."
               },
               {
@@ -862,19 +864,19 @@
                 "options": [
                   {
                     "id": "a",
-                    "text": "Argue with the manager in front of everyone."
+                    "text": "Blame another colleague for the mistake."
                   },
                   {
                     "id": "b",
-                    "text": "Listen carefully, remain calm, and respond constructively."
+                    "text": "Listen calmly and respond constructively."
                   },
                   {
                     "id": "c",
-                    "text": "Ignore all future instructions from the manager."
+                    "text": "Argue with the manager in front of everyone."
                   },
                   {
                     "id": "d",
-                    "text": "Blame another colleague for the mistake."
+                    "text": "Ignore all future instructions from the manager."
                   }
                 ],
                 "correct_answer": "b",
@@ -888,22 +890,22 @@
                 "options": [
                   {
                     "id": "a",
-                    "text": "Accept the answers because passing is important."
+                    "text": "Share answers with peers."
                   },
                   {
                     "id": "b",
-                    "text": "Maintain honesty and complete the examination independently."
+                    "text": "Accept the answers to pass easily."
                   },
                   {
                     "id": "c",
-                    "text": "Share the answers with other students."
+                    "text": "Maintain honesty and work independently."
                   },
                   {
                     "id": "d",
-                    "text": "Use the answers only when the questions are difficult."
+                    "text": "Use the answers only when questions are hard."
                   }
                 ],
-                "correct_answer": "b",
+                "correct_answer": "c",
                 "feedback": "Completing the examination independently reflects integrity and avoids unethical shortcuts even under pressure."
               },
               {
@@ -914,22 +916,22 @@
                 "options": [
                   {
                     "id": "a",
-                    "text": "Ignore the mistake to avoid conflict."
+                    "text": "Blame the colleague publicly."
                   },
                   {
                     "id": "b",
-                    "text": "Discuss the mistake respectfully and help correct it."
+                    "text": "Ignore the mistake completely."
                   },
                   {
                     "id": "c",
-                    "text": "Blame the colleague in front of the team."
+                    "text": "Change the report without saying."
                   },
                   {
                     "id": "d",
-                    "text": "Change the report without informing anyone."
+                    "text": "Discuss it respectfully to fix it."
                   }
                 ],
-                "correct_answer": "b",
+                "correct_answer": "d",
                 "feedback": "Addressing the mistake respectfully demonstrates responsibility, honesty, and consideration for the team."
               }
             ],
@@ -1123,10 +1125,10 @@
           "question_id": "q_02_01",
           "question": "During a disagreement, four group members respond calmly. Which response best demonstrates ethical mindfulness?",
           "options": [
-            "Accepting the proposal to ease tension, despite having a concern about its impact.",
-            "Raising the concern respectfully because fairness matters, even if others may disagree.",
             "Waiting for the most experienced member to speak before deciding what to say.",
-            "Offering a compromise because it seems like the quickest way to end the discussion."
+            "Accepting the proposal to ease tension, despite having a concern about its impact.",
+            "Offering a compromise because it seems like the quickest way to end the discussion.",
+            "Raising the concern respectfully because fairness matters, even if others may disagree."
           ],
           "answer": "Raising the concern respectfully because fairness matters, even if others may disagree.",
           "explanation": "The group member acts on their value of fairness even when speaking up feels uncomfortable."
@@ -1135,8 +1137,8 @@
           "question_id": "q_02_02",
           "question": "Nethum is about to correct a classmate’s mistake in the group chat. Which reflection most directly shows heedfulness?",
           "options": [
-            "“My attention has shifted from the mistake to a disagreement we had yesterday.”",
             "“I value being honest when someone’s mistake could affect the group’s work.”",
+            "“My attention has shifted from the mistake to a disagreement we had yesterday.”",
             "“My reply is beginning to sound sharper than I intended when I started typing.”",
             "“A public correction could embarrass my classmate when a private message would work.”"
           ],
@@ -1148,9 +1150,9 @@
           "question": "A student commits to sharing credit for group work. During a presentation, they notice they are taking credit for a teammate’s idea. They bring their commitment to fairness to mind and name the teammate. Which pair describes the first two mental steps, in order?",
           "options": [
             "Awareness → mindfulness",
-            "Mindfulness → heedfulness",
             "Heedfulness → awareness",
-            "Mindfulness → awareness"
+            "Mindfulness → awareness",
+            "Mindfulness → heedfulness"
           ],
           "answer": "Awareness → mindfulness",
           "explanation": "The student first notices what they are saying, then recalls the value they want to uphold."
@@ -1159,8 +1161,8 @@
           "question_id": "q_02_04",
           "question": "A student keeps getting distracted by tomorrow’s plans while checking a set of calculations. Which habit best develops attention stability through metacognitive awareness?",
           "options": [
-            "Start the calculations again whenever they discover an error in their work.",
             "Set a timer and check their progress when each work period ends.",
+            "Start the calculations again whenever they discover an error in their work.",
             "Notice when their mind moves to tomorrow’s plans and return to the calculation.",
             "Make a complete plan for tomorrow before attempting the remaining calculations."
           ],
@@ -1171,10 +1173,10 @@
           "question_id": "q_02_05",
           "question": "Case study: Ama is the class representative. A student privately tells her they felt humiliated by a joke made in class. Other classmates urge Ama to forward the private message to the group chat so they can discuss it. Ama wants to take the concern seriously and respect the student’s privacy. Which response best reflects ethical mindfulness?",
           "options": [
-            "Post a summary in the group chat without naming the student and invite classmates to comment.",
             "Check what the student is comfortable sharing and agree on how to raise the concern.",
+            "Ask the group to discuss general standards for jokes and see whether the issue comes up.",
             "Speak to the person who made the joke and explain how the student described the incident.",
-            "Ask the group to discuss general standards for jokes and see whether the issue comes up."
+            "Post a summary in the group chat without naming the student and invite classmates to comment."
           ],
           "answer": "Check what the student is comfortable sharing and agree on how to raise the concern.",
           "explanation": "Ama takes the concern seriously and involves the student in deciding what can be shared."
@@ -1462,20 +1464,18 @@
             "item_id": "activity_03_07",
             "skill_id": "skill_03",
             "objective_id": "obj_03_06",
-            "type": "practice",
+            "type": "activity",
             "title": "Put Out the Spark",
-            "display_category": "Personal Practice",
-            "category": "grounding_practice",
-            "activity_type": "grounding_practice",
-            "activity_mode": "guided_practice_steps",
-            "practice_subtype": "Grounding Practice",
-            "activity_subtype": "Grounding Practice",
-            "interaction_type": "combined",
+            "display_category": "Interactive Activity",
+            "category": "activity",
+            "activity_type": "draganddrop_activity",
+            "activity_mode": "multi_bucket_drag_drop",
+            "interaction_type": "practical",
             "rendering_method": "html",
             "content_path": "/activities/skill_03/activity_03_07.html",
-            "instructions": "Apply SEEK calmness tools—tracking body sensations, grounding through physical support, and resourcing—when you feel frustrated or emotionally unsettled.",
-            "duration": "3 minutes",
-            "estimated_duration": 3,
+            "instructions": "When an emotional spark arises, sort each calming action into the SEEK calmness tool it applies: Tracking, Grounding, or Resourcing.",
+            "duration": "5 minutes",
+            "estimated_duration": 5,
             "optional": false,
             "required": true,
             "status": "active"
@@ -1587,10 +1587,10 @@
           "question_id": "q_03_01",
           "question": "After receiving a lower mark than expected, a student thinks, “I’ll never improve.” Which response best helps them examine whether the thought is temporary?",
           "options": [
+            "Ask a classmate whether they had a similar reaction to their mark.",
             "Review previous marks to decide how much evidence supports the thought.",
-            "Notice the thought now and check whether it changes as the disappointment eases.",
             "Replace the thought with a more encouraging statement and return to studying.",
-            "Ask a classmate whether they had a similar reaction to their mark."
+            "Notice the thought now and check whether it changes as the disappointment eases."
           ],
           "answer": "Notice the thought now and check whether it changes as the disappointment eases.",
           "explanation": "Observing the thought over time helps the student see whether it changes with their emotional state."
@@ -1599,10 +1599,10 @@
           "question_id": "q_03_02",
           "question": "A teammate apologises for missing a rehearsal. Which reflection best shows the student shifting from resentment toward a beneficial mental state?",
           "options": [
+            "“I’ll move on now and wait to see whether they make another mistake.”",
             "“I feel better knowing the rest of the group agrees that I was right.”",
-            "“I’ll feel more comfortable once they promise it will never happen again.”",
             "“I can appreciate the apology and explain what would help us next time.”",
-            "“I’ll move on now and wait to see whether they make another mistake.”"
+            "“I’ll feel more comfortable once they promise it will never happen again.”"
           ],
           "answer": "“I can appreciate the apology and explain what would help us next time.”",
           "explanation": "Appreciating the apology and discussing what would help supports the relationship."
@@ -1611,9 +1611,9 @@
           "question_id": "q_03_03",
           "question": "After a busy morning, Nethum receives a short message asking him to see his tutor. He reads it as a warning because similar messages at school usually meant he was in trouble. His shoulders tense. Which detail best illustrates the role of his perception database?",
           "options": [
-            "The pressure he was already feeling after a busy morning.",
             "The request from his tutor to come in for a meeting.",
             "The tension in his shoulders after he reads the message.",
+            "The pressure he was already feeling after a busy morning.",
             "The earlier experiences that shape how he interprets the request."
           ],
           "answer": "The earlier experiences that shape how he interprets the request.",
@@ -1636,9 +1636,9 @@
           "question": "Case study: During a group presentation, Ama sees a teammate skip a slide she worked hard on. She feels her face warm and starts to think the teammate left it out on purpose. She has a few seconds before taking over. Which response best uses selective filtering to manage the urge to accuse her teammate?",
           "options": [
             "Say the omission bothered her as soon as she takes the microphone.",
-            "Silently rehearse how she will challenge her teammate after the presentation.",
+            "Ask the teammate why they skipped the slide before she begins speaking.",
             "Pause, feel her feet on the floor, and continue with her assigned section.",
-            "Ask the teammate why they skipped the slide before she begins speaking."
+            "Silently rehearse how she will challenge her teammate after the presentation."
           ],
           "answer": "Pause, feel her feet on the floor, and continue with her assigned section.",
           "explanation": "Ama uses the pause to ground herself and choose how to act before speaking."
@@ -2139,10 +2139,10 @@
           "question_id": "q_04_01",
           "question": "A student works hard to win an academic award, expecting it to make them feel satisfied. The excitement fades within days, and they pin their hopes on the next award. Which response best addresses the hedonic treadmill?",
           "options": [
-            "Pick a smaller award that feels achievable and pursue it before aiming higher.",
-            "Ask previous winners which awards gave them the greatest sense of satisfaction.",
+            "Take a break from competitions until the excitement about winning returns.",
             "Appreciate what they gained from the work and choose a meaningful next goal.",
-            "Take a break from competitions until the excitement about winning returns."
+            "Pick a smaller award that feels achievable and pursue it before aiming higher.",
+            "Ask previous winners which awards gave them the greatest sense of satisfaction."
           ],
           "answer": "Appreciate what they gained from the work and choose a meaningful next goal.",
           "explanation": "The student appreciates what they have already gained while continuing to work toward a goal."
@@ -2151,10 +2151,10 @@
           "question_id": "q_04_02",
           "question": "A student knows they understand the material but judges a strong assignment as a failure because they found one mistake. Which thought most clearly shows perfectionism?",
           "options": [
-            "“My classmates probably found this easier because they’re more capable than I am.”",
-            "“My work is usually stronger than others’, so the marker may have missed something.”",
+            "“Even when the work is strong, a single error makes it unacceptable.”",
             "“A better mark on the next assignment will finally make me feel satisfied.”",
-            "“Even when the work is strong, a single error makes it unacceptable.”"
+            "“My classmates probably found this easier because they’re more capable than I am.”",
+            "“My work is usually stronger than others’, so the marker may have missed something.”"
           ],
           "answer": "“Even when the work is strong, a single error makes it unacceptable.”",
           "explanation": "A single error makes otherwise strong work feel unacceptable because the student expects flawless performance."
@@ -2164,9 +2164,9 @@
           "question": "A committee member receives the same pay and positive feedback after stepping down from a leadership role. They still feel that they matter less because they no longer hold the title. Which pair of worldly concerns best explains their reaction?",
           "options": [
             "Praise ↔ blame",
+            "Pleasure ↔ pain",
             "Status ↔ insignificance",
-            "Financial gain ↔ financial loss",
-            "Pleasure ↔ pain"
+            "Financial gain ↔ financial loss"
           ],
           "answer": "Status ↔ insignificance",
           "explanation": "The change in how much they feel they matter follows the loss of the title."
@@ -2175,9 +2175,9 @@
           "question_id": "q_04_04",
           "question": "A student reminds themselves that one poor result does not determine their worth. They also decide that learning and balance matter more to them than class rank. Which action fits the third step of cultivating self-compassion?",
           "options": [
+            "Gather feedback from classmates to see how they define academic success.",
             "Examine their study habits and self-talk to identify what needs to change.",
             "Set a higher mark to regain confidence before reviewing their study routine.",
-            "Gather feedback from classmates to see how they define academic success.",
             "Spend more time listing personal qualities they value outside their studies."
           ],
           "answer": "Examine their study habits and self-talk to identify what needs to change.",
@@ -2187,8 +2187,8 @@
           "question_id": "q_04_05",
           "question": "Case study: Kavindi joins a debating club to improve her public speaking. After two sessions, she stumbles during a practice round and feels embarrassed. She had expected to speak as confidently as members who have debated for years. She wants to keep improving. Which plan best turns her expectation into a realistic aspiration while practising self-compassion?",
           "options": [
-            "Practise with beginners until she feels ready to match the experienced speakers.",
             "Prepare every line in advance so she can avoid stumbling at the next session.",
+            "Practise with beginners until she feels ready to match the experienced speakers.",
             "Treat the stumble as part of learning and practise one clear opening for next time.",
             "Accept that the session felt difficult and wait until her confidence returns before speaking again."
           ],
@@ -2274,7 +2274,7 @@
                 "options": [
                   {
                     "option_id": "a",
-                    "text": "A tendency to form opinions or judgments based on personal experiences, beliefs, or assumptions."
+                    "text": "Forming judgments from beliefs or assumptions."
                   },
                   {
                     "option_id": "b",
@@ -2298,22 +2298,22 @@
                 "options": [
                   {
                     "option_id": "a",
-                    "text": "Because they always want to treat others unfairly."
-                  },
-                  {
-                    "option_id": "b",
-                    "text": "Because the mind categorizes people and things based on experiences, biology, and culture."
-                  },
-                  {
-                    "option_id": "c",
                     "text": "Because everyone has the same opinions."
                   },
                   {
-                    "option_id": "d",
+                    "option_id": "b",
                     "text": "Because people cannot learn from new experiences."
+                  },
+                  {
+                    "option_id": "c",
+                    "text": "Because the mind categorizes based on experience."
+                  },
+                  {
+                    "option_id": "d",
+                    "text": "Because they always want to treat others unfairly."
                   }
                 ],
-                "correct_answer": "b",
+                "correct_answer": "c",
                 "feedback": "Correct! Categorizing is a natural mental process that helps us understand the world quickly. However, it can become problematic when categories are treated as fixed and unchanging."
               },
               {
@@ -2322,19 +2322,19 @@
                 "options": [
                   {
                     "option_id": "a",
-                    "text": "Recognizing common humanity."
+                    "text": "Impartial treatment."
                   },
                   {
                     "option_id": "b",
-                    "text": "Making an individual judgment based on evidence."
+                    "text": "Recognizing common humanity."
                   },
                   {
                     "option_id": "c",
-                    "text": "Group-based assumptions influenced by bias."
+                    "text": "Bias-driven group assumptions."
                   },
                   {
                     "option_id": "d",
-                    "text": "Impartial treatment."
+                    "text": "Making an individual judgment based on evidence."
                   }
                 ],
                 "correct_answer": "c",
@@ -2346,22 +2346,22 @@
                 "options": [
                   {
                     "option_id": "a",
-                    "text": "When we use categories as fixed labels and assume everyone in a group is the same."
+                    "text": "When we listen to different viewpoints."
                   },
                   {
                     "option_id": "b",
-                    "text": "When we learn about different cultures."
+                    "text": "When we treat group labels as fixed facts."
                   },
                   {
                     "option_id": "c",
-                    "text": "When we recognize that people have different experiences."
+                    "text": "When we learn about different cultures and norms."
                   },
                   {
                     "option_id": "d",
-                    "text": "When we listen to different viewpoints."
+                    "text": "When we recognize that people have different experiences."
                   }
                 ],
-                "correct_answer": "a",
+                "correct_answer": "b",
                 "feedback": "Correct! Categorization becomes harmful when we treat labels as fixed truths. This can lead to stereotypes, prejudice, discrimination, and unfair treatment."
               }
             ],
@@ -2489,11 +2489,11 @@
             "title": "Sort the Concepts",
             "category": "activity",
             "activity_type": "draganddrop_activity",
-            "activity_mode": "matching",
+            "activity_mode": "interactive_html",
             "interaction_type": "drag_and_drop",
             "rendering_method": "html",
             "content_path": "/activities/skill_05/activity_05_02.html",
-            "instructions": "Match each term with its correct meaning.",
+            "instructions": "Sort each concept into Blockers or Builders of impartiality and common humanity, then click Check to evaluate your answers.",
             "duration": "5 minutes",
             "estimated_duration": 5,
             "required": true,
@@ -2880,8 +2880,8 @@
           "question": "Two volunteers make the same mistake during an event. The organiser gives a member of her own club the benefit of the doubt but assumes the visiting volunteer was careless. Which feature most directly shows in-group bias?",
           "options": [
             "Explaining the mistakes before discussing them with either volunteer.",
-            "Giving more weight to a person’s connection to her club than to the evidence.",
             "Treating a single mistake as evidence of the visiting volunteer’s character.",
+            "Giving more weight to a person’s connection to her club than to the evidence.",
             "Paying more attention to what went wrong than to the volunteers’ earlier contributions."
           ],
           "answer": "Giving more weight to a person’s connection to her club than to the evidence.",
@@ -2891,8 +2891,8 @@
           "question_id": "q_05_03",
           "question": "A student is frustrated with a classmate who has been quiet during group meetings. Which reflection best applies common humanity?",
           "options": [
-            "“Like me, they may want to feel heard, even if speaking up feels difficult.”",
             "“They probably stay quiet for the same reasons I do in unfamiliar groups.”",
+            "“Like me, they may want to feel heard, even if speaking up feels difficult.”",
             "“Everyone should speak for the same amount of time so the meeting feels fair.”",
             "“We’ll probably work better together once we discover a few interests we share.”"
           ],
@@ -2903,10 +2903,10 @@
           "question_id": "q_05_04",
           "question": "In the second round of the “Who Are You?” activity, a participant sets aside familiar labels such as “student” and “athlete” and writes “curious” and “protective of my friends.” What insight does this change best illustrate?",
           "options": [
-            "Descriptions of personality are usually more accurate than descriptions of roles.",
             "The qualities people list second tend to matter more to them.",
-            "Familiar roles can describe part of someone while leaving other qualities unseen.",
-            "People who share the same roles tend to describe themselves in similar ways."
+            "People who share the same roles tend to describe themselves in similar ways.",
+            "Descriptions of personality are usually more accurate than descriptions of roles.",
+            "Familiar roles can describe part of someone while leaving other qualities unseen."
           ],
           "answer": "Familiar roles can describe part of someone while leaving other qualities unseen.",
           "explanation": "Setting aside familiar labels helps reveal aspects of a person that their usual roles leave out."
@@ -2915,10 +2915,10 @@
           "question_id": "q_05_05",
           "question": "Case study: Kavindi coordinates a workshop. Her close friend and a volunteer she barely knows both miss a preparation shift. Her friend says a family commitment came up. The other volunteer also asks to explain what happened. The workshop policy allows a replacement shift when someone has a valid reason. Which response best demonstrates impartiality?",
           "options": [
-            "Offer both volunteers a replacement shift immediately because they missed the same amount of work.",
+            "Hear both explanations and use the same policy to decide whether each qualifies.",
             "Accept her friend’s explanation and ask the other volunteer for details before deciding.",
             "Record both absences and ask the team to vote on whether either volunteer should be excused.",
-            "Hear both explanations and use the same policy to decide whether each qualifies."
+            "Offer both volunteers a replacement shift immediately because they missed the same amount of work."
           ],
           "answer": "Hear both explanations and use the same policy to decide whether each qualifies.",
           "explanation": "Kavindi considers both people’s circumstances and applies the same standard to each."
@@ -3356,10 +3356,10 @@
           "question_id": "q_06_02",
           "question": "A teammate forgets to include Nethum’s name on a group submission. Which reflection most directly uses common humanity to make forgiveness easier?",
           "options": [
-            "“I remember overlooking someone’s contribution too, even when I meant to be fair.”",
             "“I can appreciate the effort they put into the project despite the mistake.”",
-            "“The rushed submission and last-minute revisions may have contributed to the oversight.”",
-            "“This experience taught me to check the list of contributors before submission.”"
+            "“This experience taught me to check the list of contributors before submission.”",
+            "“I remember overlooking someone’s contribution too, even when I meant to be fair.”",
+            "“The rushed submission and last-minute revisions may have contributed to the oversight.”"
           ],
           "answer": "“I remember overlooking someone’s contribution too, even when I meant to be fair.”",
           "explanation": "Nethum recognises that both he and his teammate can make mistakes despite good intentions."
@@ -3368,8 +3368,8 @@
           "question_id": "q_06_03",
           "question": "A student wants to practise gratitude by noticing what other people refrain from doing. Which reflection fits that approach?",
           "options": [
-            "Appreciating a classmate who shared their notes after a missed lecture.",
             "Recognising the staff whose work keeps the library open during exams.",
+            "Appreciating a classmate who shared their notes after a missed lecture.",
             "Valuing a scheduling mistake that taught them to allow extra travel time.",
             "Feeling thankful that nearby students kept their conversation down during revision."
           ],
@@ -3380,10 +3380,10 @@
           "question_id": "q_06_04",
           "question": "During Naikan practice, a student wants to add a fourth question about the trouble their friend caused them. Why does the handout leave that question out of the exercise?",
           "options": [
-            "The practice focuses on experiences where both people contributed equally to the relationship.",
-            "The exercise works best when participants recall past events without evaluating their own actions.",
+            "The practice uses memories mainly to decide whether the relationship is worth continuing.",
             "The exercise redirects attention because other people’s faults tend to come to mind readily.",
-            "The practice uses memories mainly to decide whether the relationship is worth continuing."
+            "The practice focuses on experiences where both people contributed equally to the relationship.",
+            "The exercise works best when participants recall past events without evaluating their own actions."
           ],
           "answer": "The exercise redirects attention because other people’s faults tend to come to mind readily.",
           "explanation": "Naikan shifts attention toward what we received, what we gave, and the difficulty we may have caused."
@@ -3392,10 +3392,10 @@
           "question_id": "q_06_05",
           "question": "Case study: A teammate used an old draft of Ama’s work in a presentation, even though she had sent the final version. Ama felt embarrassed when the lecturer pointed out errors she had already corrected. Her teammate later acknowledged the mix-up. Ama wants to work through her resentment and appreciate what the experience taught her. Which response best combines forgiveness and gratitude?",
           "options": [
-            "Set a clearer file-naming rule and use the mistake as a reason to exclude her teammate from future decisions.",
             "Treat the mix-up as settled and rely on her teammate to choose the correct file next time.",
             "Work on letting go of resentment and value the lesson about confirming the final version together.",
-            "Consider how the deadline contributed to the error and ask her teammate to explain it to the lecturer."
+            "Consider how the deadline contributed to the error and ask her teammate to explain it to the lecturer.",
+            "Set a clearer file-naming rule and use the mistake as a reason to exclude her teammate from future decisions."
           ],
           "answer": "Work on letting go of resentment and value the lesson about confirming the final version together.",
           "explanation": "Ama works on releasing resentment and recognises a useful lesson from the experience."
@@ -3490,7 +3490,7 @@
             "display_category": "Activity",
             "category": "activity",
             "activity_type": "draganddrop_activity",
-            "activity_mode": "multi_bucket_drag_drop",
+            "activity_mode": "interactive_html",
             "activity_group": "types_of_empathy",
             "group_title": "Affective or Cognitive Empathy?",
             "group_subtitle": "Identify whether each situation demonstrates an emotional connection or an understanding of another person's experience.",
@@ -3814,8 +3814,8 @@
           "options": [
             "In-group bias",
             "Empathic distress",
-            "One-over-many effect",
-            "Emotional contagion"
+            "Emotional contagion",
+            "One-over-many effect"
           ],
           "answer": "In-group bias",
           "explanation": "The person’s connection to the volunteer’s own group affects how much concern they receive."
@@ -3824,8 +3824,8 @@
           "question_id": "q_07_03",
           "question": "A student feels moved by an interview with one person who lost access to clean water. A report about hundreds facing the same problem has less emotional impact. Which response uses cognitive empathy to address this reaction?",
           "options": [
-            "Replay the interview until the original feeling becomes strong enough to motivate action.",
             "Focus on people whose daily lives are most familiar and easier to relate to.",
+            "Replay the interview until the original feeling becomes strong enough to motivate action.",
             "Wait for a report that tells more personal stories before deciding how serious the need is.",
             "Imagine how losing access to water changes daily routines, then consider how many are affected."
           ],
@@ -3836,10 +3836,10 @@
           "question_id": "q_07_04",
           "question": "A teammate wins a competition that Nethum also entered. He wants to cultivate sympathetic joy by reflecting on interdependence. Which reflection best fits that strategy?",
           "options": [
-            "“I’m grateful for the skills I gained while preparing for the competition.”",
-            "“Their win could bring new opportunities to the team we both belong to.”",
             "“I can notice the tension in my shoulders and let it settle.”",
-            "“I can imagine how proud they feel after months of difficult preparation.”"
+            "“Their win could bring new opportunities to the team we both belong to.”",
+            "“I can imagine how proud they feel after months of difficult preparation.”",
+            "“I’m grateful for the skills I gained while preparing for the competition.”"
           ],
           "answer": "“Their win could bring new opportunities to the team we both belong to.”",
           "explanation": "Nethum sees how a teammate’s success can benefit their shared team."
@@ -3848,10 +3848,10 @@
           "question_id": "q_07_05",
           "question": "Case study: While helping at university orientation, Ama meets a new student who is upset because they missed registration and are worried about falling behind. Ama starts to feel overwhelmed too. She has ten minutes before her next shift and knows where the registration help desk is. Which response best demonstrates empathic concern?",
           "options": [
+            "Share a story about her own registration difficulties and suggest the student return later.",
             "Pause to steady herself, ask what the student needs first, and offer to walk them to the desk.",
             "Stay with the student through the registration process, even if it means missing her next shift.",
-            "Give the student directions and reassure them that others have probably missed registration too.",
-            "Share a story about her own registration difficulties and suggest the student return later."
+            "Give the student directions and reassure them that others have probably missed registration too."
           ],
           "answer": "Pause to steady herself, ask what the student needs first, and offer to walk them to the desk.",
           "explanation": "Ama manages her own distress and offers practical support within the time she has."
@@ -4048,9 +4048,9 @@
                 "options": [
                   {
                     "option_id": "a",
-                    "text": "Always agree because compassion means never refusing anyone.",
+                    "text": "Stop communicating with your friend immediately.",
                     "is_correct": false,
-                    "feedback": "Compassion does not require ignoring your own needs."
+                    "feedback": "Avoiding the situation does not necessarily demonstrate compassionate support."
                   },
                   {
                     "option_id": "b",
@@ -4060,9 +4060,9 @@
                   },
                   {
                     "option_id": "c",
-                    "text": "Stop communicating with your friend immediately.",
+                    "text": "Always agree because compassion means never refusing anyone.",
                     "is_correct": false,
-                    "feedback": "Avoiding the situation does not necessarily demonstrate compassionate support."
+                    "feedback": "Compassion does not require ignoring your own needs."
                   }
                 ]
               },
@@ -4072,21 +4072,21 @@
                 "options": [
                   {
                     "option_id": "a",
-                    "text": "Remain silent because challenging unfair behaviour is not compassionate.",
-                    "is_correct": false,
-                    "feedback": "Remaining silent may allow harmful behaviour to continue."
-                  },
-                  {
-                    "option_id": "b",
-                    "text": "Respectfully stand up against the unfair treatment.",
+                    "text": "Stand up respectfully against unfairness.",
                     "is_correct": true,
                     "feedback": "Correct! Compassion can require courage and standing firm against harmful behaviour."
                   },
                   {
-                    "option_id": "c",
+                    "option_id": "b",
                     "text": "Ignore the person experiencing unfair treatment.",
                     "is_correct": false,
                     "feedback": "Ignoring suffering does not demonstrate care for another person's well-being."
+                  },
+                  {
+                    "option_id": "c",
+                    "text": "Remain silent because challenging unfair behaviour is not compassionate.",
+                    "is_correct": false,
+                    "feedback": "Remaining silent may allow harmful behaviour to continue."
                   }
                 ]
               },
@@ -4096,7 +4096,7 @@
                 "options": [
                   {
                     "option_id": "a",
-                    "text": "Offer help if it is appropriate and safe, even though you do not know the person.",
+                    "text": "Offer safe help even to a stranger.",
                     "is_correct": true,
                     "feedback": "Correct! Compassion extends beyond friends and family to people outside our immediate circle."
                   },
@@ -4175,6 +4175,8 @@
             "display_category": "Video-Based Activity",
             "category": "activity",
             "activity_type": "videobased_activity",
+            "activity_mode": "interactive_html",
+            "interaction_type": "drag_and_drop",
             "activity_group": "understanding_compassion_in_action",
             "group_title": "Understanding Compassion in Action",
             "group_subtitle": "Learn how to recognise suffering, show empathic concern, and take compassionate action while maintaining healthy boundaries.",
@@ -4448,8 +4450,8 @@
           "options": [
             "In-group bias",
             "Powerlessness",
-            "Viewing compassion as weakness",
-            "Overlooking common humanity"
+            "Overlooking common humanity",
+            "Viewing compassion as weakness"
           ],
           "answer": "Viewing compassion as weakness",
           "explanation": "The organiser treats care and firmness as incompatible, though both can guide the same response."
@@ -4458,10 +4460,10 @@
           "question_id": "q_08_02",
           "question": "Nethum notices that a student from a rival team is struggling to prepare for an event. He knows he could share a useful resource, but feels the student’s difficulties deserve less attention because they are competitors. Which component of compassion would most directly address that judgment?",
           "options": [
-            "Noticing suffering",
             "Empathic concern",
-            "Emotional regulation",
-            "A sense of agency"
+            "A sense of agency",
+            "Noticing suffering",
+            "Emotional regulation"
           ],
           "answer": "Empathic concern",
           "explanation": "Empathic concern means recognising that someone deserves care even when they are outside your group."
@@ -4470,9 +4472,9 @@
           "question_id": "q_08_03",
           "question": "After learning that several students cannot afford transport to a workshop, one classmate hopes they find a way to attend. Another thinks, “I could offer two seats in my car,” but has yet to contact anyone. Which levels of compassion do they show, respectively?",
           "options": [
+            "Wishing → engaged",
             "Wishing → aspiring",
             "Aspiring → wishing",
-            "Wishing → engaged",
             "Aspiring → engaged"
           ],
           "answer": "Wishing → aspiring",
@@ -4482,10 +4484,10 @@
           "question_id": "q_08_04",
           "question": "A volunteer wants to donate leftover supplies to a community group because she hopes they will be useful. Which next step best combines compassion with critical inquiry?",
           "options": [
+            "Check which items the group needs and whether it can use them.",
             "Send the items her own group found most useful during a similar event.",
             "Divide the supplies into equal bundles so several groups can benefit from them.",
-            "Set aside the most expensive items so the donation provides the greatest value.",
-            "Check which items the group needs and whether it can use them."
+            "Set aside the most expensive items so the donation provides the greatest value."
           ],
           "answer": "Check which items the group needs and whether it can use them.",
           "explanation": "The volunteer checks what would actually help before deciding what to donate."
@@ -4494,10 +4496,10 @@
           "question_id": "q_08_05",
           "question": "Case study: During a club rehearsal, a member repeatedly makes jokes about another student’s accent. The student becomes quiet and says they want to finish the rehearsal. The person making the jokes says they were trying to lighten the mood. Kavindi is leading the rehearsal. Which response best shows compassion while setting a clear boundary?",
           "options": [
-            "Redirect the rehearsal and ask the person making jokes to speak privately with her afterward.",
-            "Stop the jokes, continue the rehearsal, and check in privately with the affected student.",
             "Pause the rehearsal and ask the affected student to explain how the jokes felt.",
-            "Offer the affected student a break and let the rest of the group continue rehearsing."
+            "Offer the affected student a break and let the rest of the group continue rehearsing.",
+            "Stop the jokes, continue the rehearsal, and check in privately with the affected student.",
+            "Redirect the rehearsal and ask the person making jokes to speak privately with her afterward."
           ],
           "answer": "Stop the jokes, continue the rehearsal, and check in privately with the affected student.",
           "explanation": "Kavindi stops the harmful behaviour, respects the student’s wish to continue, and offers support privately."

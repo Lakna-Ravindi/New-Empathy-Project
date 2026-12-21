@@ -32,7 +32,7 @@ def test_content_skills_has_value_aligned_choices_under_obj_02_04():
         == "/activities/skill_02/activity_02_04_01_value_aligned_choices.html"
     )
     assert len(activity["scenarios"]) == 4
-    assert all(s["correct_answer"] == "b" for s in activity["scenarios"])
+    assert [s["correct_answer"] for s in activity["scenarios"]] == ["a", "b", "c", "d"]
     assert activity["reflection"]["required"] is True
     assert activity["reflection"]["response_type"] == "text"
     assert activity["completion_feedback"].startswith("You have explored how ethical mindfulness")
