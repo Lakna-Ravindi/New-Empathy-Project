@@ -1,6 +1,144 @@
 {
-    "total_nodes": 561,
-    "approved": 561,
-    "requires_review": 0,
-    "issues": []
+    "total_nodes": 655,
+    "approved": 655,
+    "requires_review": 13,
+    "issues": [
+        {
+            "node_id": "node_0388",
+            "issues": [
+                "Possible paragraph split before node"
+            ]
+        }
+    ],
+    "duplicate_ids": [],
+    "duplicate_content": [
+        [
+            "node_0465",
+            "node_0485"
+        ],
+        [
+            "node_0498",
+            "node_0515"
+        ]
+    ],
+    "invalid_objective_ids": [],
+    "mapping_review": [
+        {
+            "node_id": "node_0011",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0012",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0014",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0015",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0016",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0018",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0019",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0022",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0027",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0106",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0196",
+            "status": "review"
+        }
+    ],
+    "objective_mapping_review": [],
+    "content_mapping_review": [
+        {
+            "node_id": "node_0012",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0014",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0015",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0016",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0018",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0019",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0022",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0027",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0106",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0196",
+            "status": "review"
+        }
+    ],
+    "objective_coverage": {
+        "source_explicit_objective_count": 0,
+        "generated_objective_node_count": 46,
+        "missing_source_objectives": [],
+        "objective_nodes_without_authored_mapping": []
+    },
+    "intentional_duplicate_content": [
+        "node_0002",
+        "node_0003",
+        "node_0098",
+        "node_0099",
+        "node_0186",
+        "node_0187",
+        "node_0271",
+        "node_0272",
+        "node_0391",
+        "node_0392",
+        "node_0435",
+        "node_0436",
+        "node_0530",
+        "node_0531",
+        "node_0592",
+        "node_0593"
+    ],
+    "possible_split_nodes": [
+        [
+            "node_0388",
+            "node_0389"
+        ]
+    ]
 }

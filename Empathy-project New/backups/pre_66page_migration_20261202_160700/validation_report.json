@@ -1,0 +1,359 @@
+{
+    "total_nodes": 465,
+    "approved": 465,
+    "requires_review": 39,
+    "issues": [],
+    "duplicate_ids": [],
+    "duplicate_content": [
+        [
+            "node_0291",
+            "node_0293",
+            "node_0295",
+            "node_0297"
+        ],
+        [
+            "node_0335",
+            "node_0398"
+        ]
+    ],
+    "invalid_objective_ids": [],
+    "mapping_review": [
+        {
+            "node_id": "node_0128",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0129",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0130",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0131",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0132",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0133",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0134",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0170",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0171",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0287",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0288",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0289",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0290",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0291",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0292",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0293",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0294",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0295",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0296",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0297",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0298",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0299",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0365",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0366",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0367",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0368",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0369",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0370",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0371",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0373",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0374",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0375",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0444",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0445",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0446",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0447",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0448",
+            "status": "review"
+        }
+    ],
+    "objective_mapping_review": [
+        {
+            "node_id": "node_0128",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0131",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0134",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0170",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0287",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0365",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0370",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0374",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0444",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0445",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0446",
+            "status": "review"
+        }
+    ],
+    "content_mapping_review": [
+        {
+            "node_id": "node_0129",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0130",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0132",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0133",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0171",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0288",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0289",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0290",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0291",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0292",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0293",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0294",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0295",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0296",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0297",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0298",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0299",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0366",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0367",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0368",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0369",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0371",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0373",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0375",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0447",
+            "status": "review"
+        },
+        {
+            "node_id": "node_0448",
+            "status": "review"
+        }
+    ],
+    "objective_coverage": {
+        "source_explicit_objective_count": 42,
+        "generated_objective_node_count": 110,
+        "missing_source_objectives": [],
+        "objective_nodes_without_authored_mapping": [
+            "node_0128",
+            "node_0131",
+            "node_0134",
+            "node_0170",
+            "node_0287",
+            "node_0365",
+            "node_0370",
+            "node_0374",
+            "node_0444",
+            "node_0445",
+            "node_0446"
+        ]
+    },
+    "intentional_duplicate_content": [
+        "node_0005",
+        "node_0006",
+        "node_0092",
+        "node_0093",
+        "node_0151",
+        "node_0152",
+        "node_0214",
+        "node_0215",
+        "node_0301",
+        "node_0302",
+        "node_0349",
+        "node_0350",
+        "node_0408",
+        "node_0409",
+        "node_0455",
+        "node_0456"
+    ],
+    "possible_split_nodes": []
+}

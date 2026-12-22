@@ -1,0 +1,382 @@
+[
+  {
+    "id": "Q01",
+    "question": "How can tracking physical body sensations help me recognize when I am starting to get angry?",
+    "topic": "Body literacy & sensation tracking",
+    "expected_skill": "skill_01",
+    "actual_skill": "skill_01",
+    "expected_obj": "obj_01_01",
+    "actual_obj": "obj_01_04",
+    "actual_title": "6. Use tools for better emotional regulation.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0062",
+      "node_0064",
+      "node_0014",
+      "node_0016",
+      "node_0017"
+    ],
+    "status": "MISMATCH"
+  },
+  {
+    "id": "Q02",
+    "question": "What does it feel like to be stuck on high or stuck on low when bumped out of the resilient zone?",
+    "topic": "Resilient zone dysregulation states",
+    "expected_skill": "skill_01",
+    "actual_skill": "skill_01",
+    "expected_obj": "obj_01_06",
+    "actual_obj": "obj_01_06",
+    "actual_title": "4. Recognize when you are out of the resilience zone.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0041",
+      "node_0043",
+      "node_0044",
+      "node_0062",
+      "node_0031"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q03",
+    "question": "How do I practice physical grounding when I feel overwhelmed by exam anxiety?",
+    "topic": "Grounding regulation tool",
+    "expected_skill": "skill_01",
+    "actual_skill": "skill_01",
+    "expected_obj": "obj_01_04",
+    "actual_obj": "obj_01_04",
+    "actual_title": "6. Use tools for better emotional regulation.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0062",
+      "node_0075",
+      "node_0017",
+      "node_0077",
+      "node_0090"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q04",
+    "question": "What is the difference between heedfulness, mindfulness, and awareness in ethical mindfulness?",
+    "topic": "Three components of ethical mindfulness",
+    "expected_skill": "skill_02",
+    "actual_skill": "skill_02",
+    "expected_obj": "obj_02_02",
+    "actual_obj": "obj_02_02",
+    "actual_title": "2. Identify the three components of ethical mindfulness.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0106",
+      "node_0115",
+      "node_0107",
+      "node_0108",
+      "node_0109"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q05",
+    "question": "How does the playful puppy metaphor explain stabilizing my wandering mind during study?",
+    "topic": "Metacognitive attention stability",
+    "expected_skill": "skill_02",
+    "actual_skill": "skill_02",
+    "expected_obj": "obj_02_03",
+    "actual_obj": "obj_02_03",
+    "actual_title": "3. Describe the significance of attention stability.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0120",
+      "node_0119",
+      "node_0123",
+      "node_0104",
+      "node_0109"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q06",
+    "question": "How can ethical mindfulness help me make value-aligned choices when pressured by peers?",
+    "topic": "Value-aligned behavioral choices",
+    "expected_skill": "skill_02",
+    "actual_skill": "skill_02",
+    "expected_obj": "obj_02_04",
+    "actual_obj": "obj_02_01",
+    "actual_title": "1. Define Ethical Mindfulness.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0104",
+      "node_0103",
+      "node_0101",
+      "node_0145",
+      "node_0149"
+    ],
+    "status": "MISMATCH"
+  },
+  {
+    "id": "Q07",
+    "question": "What is emotional awareness and why is observing mental states without attachment helpful?",
+    "topic": "Emotional awareness definition & function",
+    "expected_skill": "skill_03",
+    "actual_skill": "skill_03",
+    "expected_obj": "obj_03_01",
+    "actual_obj": "obj_03_01",
+    "actual_title": "1. Define emotional awareness.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0168",
+      "node_0164",
+      "node_0165",
+      "node_0166",
+      "node_0167"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q08",
+    "question": "How does an emotional trigger start as a small spark and accelerate into a forest fire?",
+    "topic": "Spark to forest fire model",
+    "expected_skill": "skill_03",
+    "actual_skill": "skill_03",
+    "expected_obj": "obj_03_02",
+    "actual_obj": "obj_03_02",
+    "actual_title": "4. Identify the nature of your thoughts.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0191",
+      "node_0193",
+      "node_0199",
+      "node_0195",
+      "node_0200"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q09",
+    "question": "How does selective filtering create space between an impulse and reacting impulsively?",
+    "topic": "Selective filtering & mental space",
+    "expected_skill": "skill_03",
+    "actual_skill": "skill_03",
+    "expected_obj": "obj_03_03",
+    "actual_obj": "obj_03_03",
+    "actual_title": "5. Create space between speech and action to have greater mental balance and be less reactive.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0206",
+      "node_0207",
+      "node_0208",
+      "node_0210",
+      "node_0164"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q10",
+    "question": "What is self-compassion and why is treating myself kindly not the same as being selfish?",
+    "topic": "Self-compassion definition",
+    "expected_skill": "skill_04",
+    "actual_skill": "skill_04",
+    "expected_obj": "obj_04_01",
+    "actual_obj": "obj_04_05",
+    "actual_title": "3. Recognize the importance of self-compassion.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0257",
+      "node_0259",
+      "node_0266",
+      "node_0225",
+      "node_0228"
+    ],
+    "status": "MISMATCH"
+  },
+  {
+    "id": "Q11",
+    "question": "How do thinking traps like catastrophizing or all-or-nothing thinking distort reality and cause suffering?",
+    "topic": "Thinking traps & cognitive distortions",
+    "expected_skill": "skill_04",
+    "actual_skill": "skill_04",
+    "expected_obj": "obj_04_02",
+    "actual_obj": "obj_04_02",
+    "actual_title": "2. Identify the different thinking traps and how they impact well-being.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0243",
+      "node_0231",
+      "node_0244",
+      "node_0247",
+      "node_0249"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q12",
+    "question": "What are the three steps to cultivate self-compassion when facing personal failure?",
+    "topic": "Three steps of self-compassion",
+    "expected_skill": "skill_04",
+    "actual_skill": "skill_04",
+    "expected_obj": "obj_04_07",
+    "actual_obj": "obj_04_07",
+    "actual_title": "5. Describe the three steps to cultivate compassion.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0269",
+      "node_0268",
+      "node_0266",
+      "node_0283",
+      "node_0285"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q13",
+    "question": "What do all human beings share in common despite surface cultural and social differences?",
+    "topic": "Universal human commonalities",
+    "expected_skill": "skill_05",
+    "actual_skill": "skill_05",
+    "expected_obj": "obj_05_01",
+    "actual_obj": "obj_05_01",
+    "actual_title": "2. Identify what all human beings have in common.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0318",
+      "node_0319",
+      "node_0321",
+      "node_0332",
+      "node_0322"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q14",
+    "question": "What is the difference between explicit and implicit bias, and what techniques help weaken them?",
+    "topic": "Explicit vs implicit bias & weakening",
+    "expected_skill": "skill_05",
+    "actual_skill": "skill_05",
+    "expected_obj": "obj_05_04",
+    "actual_obj": "obj_05_04",
+    "actual_title": "4. Identify explicit and implicit bias and techniques to weaken them.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0326",
+      "node_0327",
+      "node_0328",
+      "node_0329",
+      "node_0310"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q15",
+    "question": "Why is forgiveness considered a demonstration of inner strength rather than weakness or condoning harm?",
+    "topic": "Definition & strength of forgiveness",
+    "expected_skill": "skill_06",
+    "actual_skill": "skill_06",
+    "expected_obj": "obj_06_01",
+    "actual_obj": "obj_06_01",
+    "actual_title": "1. Define forgiveness.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0360",
+      "node_0358",
+      "node_0359",
+      "node_0399",
+      "node_0363"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q16",
+    "question": "How does the Japanese Naikan practice work, and what three questions do we reflect upon?",
+    "topic": "Naikan practice & gratitude reflection",
+    "expected_skill": "skill_06",
+    "actual_skill": "skill_06",
+    "expected_obj": "obj_06_06",
+    "actual_obj": "obj_06_06",
+    "actual_title": "5. List strategies to cultivate gratitude.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0385",
+      "node_0386",
+      "node_0382",
+      "node_0390",
+      "node_0392"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q17",
+    "question": "How does cognitive empathy differ from affective empathy when trying to understand a classmate's perspective?",
+    "topic": "Affective vs cognitive empathy",
+    "expected_skill": "skill_07",
+    "actual_skill": "skill_07",
+    "expected_obj": "obj_07_02",
+    "actual_obj": "obj_07_02",
+    "actual_title": "2. Identify the two types of empathy: affective and cognitive empathy.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0425",
+      "node_0424",
+      "node_0423",
+      "node_0420",
+      "node_0417"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q18",
+    "question": "What is sympathetic joy and how does celebrating others' success help counter envy and jealousy?",
+    "topic": "Sympathetic joy countering jealousy",
+    "expected_skill": "skill_07",
+    "actual_skill": "skill_07",
+    "expected_obj": "obj_07_03",
+    "actual_obj": "obj_07_03",
+    "actual_title": "3. Identify thinking traps against empathy.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0439",
+      "node_0436",
+      "node_0437",
+      "node_0429",
+      "node_0432"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q19",
+    "question": "What are the three necessary components of compassion in SEEK: noticing suffering, empathic concern, and agency?",
+    "topic": "Three necessary components of compassion",
+    "expected_skill": "skill_08",
+    "actual_skill": "skill_08",
+    "expected_obj": "obj_08_03",
+    "actual_obj": "obj_08_03",
+    "actual_title": "4. Explain the three necessary components of compassion.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0478",
+      "node_0480",
+      "node_0483",
+      "node_0464",
+      "node_0465"
+    ],
+    "status": "PASSED"
+  },
+  {
+    "id": "Q20",
+    "question": "What is the difference between wishing compassion, aspiring compassion, and engaged compassion?",
+    "topic": "Three levels of compassion",
+    "expected_skill": "skill_08",
+    "actual_skill": "skill_08",
+    "expected_obj": "obj_08_04",
+    "actual_obj": "obj_08_04",
+    "actual_title": "5. Demonstrate techniques to practice compassion to different groups.",
+    "retrieved_count": 5,
+    "node_ids": [
+      "node_0492",
+      "node_0488",
+      "node_0489",
+      "node_0490",
+      "node_0487"
+    ],
+    "status": "PASSED"
+  }
+]
