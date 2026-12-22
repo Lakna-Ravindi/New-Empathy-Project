@@ -1752,6 +1752,23 @@ def get_conversation(conversation_id):
         return jsonify({"error": "Could not load conversation."}), 503
 
 
+@app.delete("/api/conversations/<conversation_id>")
+@require_auth
+def delete_conversation(conversation_id):
+    if not isinstance(conversation_id, str) or not conversation_id.strip():
+        return jsonify({"error": "Conversation ID is required."}), 400
+    conv_id = conversation_id.strip()
+    try:
+        deleted = learning_store.delete_conversation(g.student_id, conv_id)
+        if hasattr(orchestrator, "state_manager") and hasattr(orchestrator.state_manager, "delete_state"):
+            orchestrator.state_manager.delete_state(g.student_id, conv_id)
+        if not deleted:
+            return jsonify({"error": "Conversation not found."}), 404
+        return jsonify({"deleted": True, "conversation_id": conv_id}), 200
+    except PyMongoError:
+        return jsonify({"error": "Could not delete conversation."}), 503
+
+
 @app.get("/api/progress/<skill_id>")
 @require_auth
 def student_progress(skill_id):
