@@ -39,3 +39,4 @@ dist/
 output/
 Empathy-project New/backend/learning/__pycache__/gemini_responder.cpython-313.pyc
 Empathy-project New/backend/.cache/semantic_search_cache.json
+Empathy-project New/backend/.cache/semantic_search_cache.json
