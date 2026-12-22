@@ -32,7 +32,7 @@ def test_content_skills_has_understanding_bias_under_obj_05_01():
         == "/activities/skill_05/activity_05_01_01_understanding_bias.html"
     )
     assert len(activity["questions"]) == 4
-    assert [q["correct_answer"] for q in activity["questions"]] == ["a", "b", "c", "a"]
+    assert [q["correct_answer"] for q in activity["questions"]] == ["a", "c", "c", "b"]
     assert activity["reflection"]["required"] is False
     assert activity["reflection"]["response_type"] == "text"
     assert activity["completion_message"].startswith("Well done!")

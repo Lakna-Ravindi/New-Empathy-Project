@@ -77,7 +77,7 @@ def test_skill1_json_has_six_objectives_and_valid_required_items(skill1_data):
     assert grounding_count == 4
     obj1 = skill1_data["objectives"][0]
     assert "video_01_01" in obj1["required_items"]
-    assert obj1["videos"][0]["url"] == "/Videos/calming-body-mind.mp4.mp4"
+    assert obj1["videos"][0]["url"] == "/Videos/Skill 1.mp4"
 
 
 def test_skill1_progress_completes_without_quizzes_or_optional_grounding():
