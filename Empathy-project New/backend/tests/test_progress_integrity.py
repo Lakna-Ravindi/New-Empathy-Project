@@ -811,3 +811,20 @@ def test_text_item_without_questions_uses_content_read_policy():
             item,
             {"version": 1, "kind": "content_read", "payload": {"acknowledged": False}},
         )
+
+
+def test_video_item_without_questions_uses_video_watch_policy():
+    item = {"item_id": "video_01_01", "type": "video", "title": "Calming the Body and Mind"}
+    assert ProgressService.completion_evidence_policy(item) == "video_watch"
+
+    result = ProgressService.validate_completion_evidence(
+        item,
+        {"version": 1, "kind": "video_watch", "payload": {"watched": True}},
+    )
+    assert result == {"version": 1, "kind": "video_watch", "verified": True}
+
+    with pytest.raises(CompletionEvidenceError, match="playback completion"):
+        ProgressService.validate_completion_evidence(
+            item,
+            {"version": 1, "kind": "video_watch", "payload": {"watched": False}},
+        )
