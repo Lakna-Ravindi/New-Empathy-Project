@@ -189,6 +189,8 @@ def _parse_response(
     suggested_questions = (
         payload.get("suggested_questions") if isinstance(payload, dict) else None
     )
+    if suggested_questions is None and allow_empty_suggestions:
+        suggested_questions = []
     if not isinstance(suggested_questions, list) or not (
         (allow_empty_suggestions and len(suggested_questions) == 0)
         or 3 <= len(suggested_questions) <= 4
