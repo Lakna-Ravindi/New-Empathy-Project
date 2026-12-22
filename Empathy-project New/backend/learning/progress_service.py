@@ -66,8 +66,12 @@ class ProgressService:
             return "interactive"
         if mode in {"guided_practice_steps", "structured_prompts"} or str(item.get("category") or "").strip().lower() == "grounding_practice":
             return "interactive"
+        category = str(item.get("category") or "").strip().lower()
+        item_id = str(item.get("item_id") or item.get("id") or "").strip().lower()
         if (
             item_type == "reflection"
+            or category == "reflection"
+            or item_id.startswith("reflection_")
             or interaction_type in {"reflective", "combined"}
             or renderer_type == "reflection_text"
         ):

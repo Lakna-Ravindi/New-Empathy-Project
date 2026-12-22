@@ -195,8 +195,8 @@ def test_orchestrator_sets_and_clears_pending_reflection(monkeypatch):
     sid = "stu_ref"
     cid = "conv_ref"
 
-    # obj_01_04 / obj_04_02 or any reflective activity: ask about Hedonic Treadmill (activity_04_02 is reflective)
-    p1, s1 = orch.orchestrate_turn(sid, sid, "What is the hedonic treadmill?", answer_style="short", conversation_id=cid)
+    # obj_04_02 has reflective activity/reflection_04_02: ask about Thinking Traps
+    p1, s1 = orch.orchestrate_turn(sid, sid, "What are thinking traps and how do they impact well-being?", answer_style="short", conversation_id=cid)
     assert s1 == 200
     state = orch.state_manager.get_state(sid, cid)
     assert state.metadata.get("pending_reflection"), "Expected pending_reflection to be set for reflective activity"
@@ -225,6 +225,16 @@ def test_quick_check_preserves_required_activity_gate_cleanly(monkeypatch):
     p1, s1 = orch.orchestrate_turn(sid, sid, "What is the resilient zone?", answer_style="short", conversation_id=cid)
     assert s1 == 200
     state = orch.state_manager.get_state(sid, cid)
+    state.metadata["pending_practice_check"] = {
+        "interaction_id": p1["interaction_id"],
+        "skill_id": p1["learning_context"]["skill"]["id"],
+        "objective_id": p1["learning_context"]["learning_objective"]["id"],
+        "activity_id": p1["learning_context"]["recommended_activity"].get("progress_item_id")
+        or p1["learning_context"]["recommended_activity"].get("id"),
+        "question": "True or false: The resilient zone is a state of balance.",
+        "options": ["True", "False"],
+        "correct_answer": True,
+    }
     pending_pc = state.metadata["pending_practice_check"]
     correct_ans = "True" if pending_pc["correct_answer"] is True else "False"
 
@@ -273,4 +283,6 @@ def test_fallback_response_avoids_duplicate_direct_answer_and_objective():
         ],
     }
     res = _fallback_response(lc, answer_style="short")
-    assert res["steps"][0]["content"] != res["steps"][1]["content"]
+    assert len(res["steps"]) == 1
+    assert res["steps"][0]["type"] == "direct_answer"
+    assert res["steps"][0]["content"] == res["answer"]

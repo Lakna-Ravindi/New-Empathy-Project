@@ -329,7 +329,9 @@ def test_11_fallback_responses_respect_selected_mode():
     short_fb = _fallback_response(learning_ctx, answer_style="short")
     long_fb = _fallback_response(learning_ctx, answer_style="long")
     assert len(long_fb["answer"]) > len(short_fb["answer"])
-    assert "Step-by-step concept" in long_fb["steps"][1]["content"]
+    assert len(short_fb["steps"]) == 1
+    assert len(long_fb["steps"]) == 1
+    assert long_fb["steps"][0]["type"] == "direct_answer"
 
     # EmotionalSupportAgent fallback
     old_key = os.environ.pop("GEMINI_API_KEY", None)

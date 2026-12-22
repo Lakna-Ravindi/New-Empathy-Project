@@ -1,9 +1,9 @@
 """AgentResponseValidator: Response schema, anti-hallucination, and grounding verification.
 
 Validates:
-1. Schema Integrity: answer is non-empty, exactly 4 steps with correct types, suggested questions.
+1. Schema Integrity: answer is non-empty, 1 step (direct_answer) with valid content.
 2. Truncation & Repetition Suppression: checks sentence boundaries and duplicated paragraphs.
-3. Activity Metadata Attachment: copies progress_item_id and progress_item_type to Step 3.
+3. Activity Metadata Attachment: copies progress_item_id and progress_item_type if an activity step exists.
 4. Deterministic Fallback Triggering: safely handles invalid or corrupt model output.
 """
 
@@ -17,9 +17,6 @@ logger = logging.getLogger(__name__)
 
 EXPECTED_STEP_TYPES = [
     "direct_answer",
-    "learning_objective",
-    "activity",
-    "practice_check",
 ]
 
 
@@ -31,7 +28,7 @@ class AgentResponseValidator:
         payload: Dict[str, Any],
         selected_activity: Optional[Dict[str, Any]] = None,
     ) -> bool:
-        """Validates that a response payload strictly adheres to the 4-stage contract."""
+        """Validates that a response payload strictly adheres to the single-step direct_answer contract."""
         if not isinstance(payload, dict):
             return False
 
@@ -47,8 +44,8 @@ class AgentResponseValidator:
             logger.warning("Validation failed: 'steps' is not a list.")
             return False
 
-        if len(steps) != 4:
-            logger.warning("Validation failed: Expected exactly 4 steps, found %d.", len(steps))
+        if len(steps) != 1:
+            logger.warning("Validation failed: Expected exactly 1 step, found %d.", len(steps))
             return False
 
         for idx, (step, expected_type) in enumerate(zip(steps, EXPECTED_STEP_TYPES), 1):
@@ -61,12 +58,6 @@ class AgentResponseValidator:
             if not isinstance(step.get("content"), str) or not step["content"].strip():
                 logger.warning("Validation failed: Step %d content is empty.", idx)
                 return False
-
-        # 3. Practice check specific validation
-        practice_step = steps[3]
-        if "correct_answer" not in practice_step:
-            logger.warning("Validation failed: Step 4 missing 'correct_answer'.")
-            return False
 
         return True
 

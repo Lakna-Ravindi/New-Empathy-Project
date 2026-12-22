@@ -1387,6 +1387,9 @@ def general_empathy_chat():
             explicit_language=explicit_lang,
         )
         state.interaction_mode = "general"
+        raw_style = body.get("answer_style", "short")
+        answer_style = raw_style if raw_style in {"short", "long"} else "short"
+        state.answer_style = answer_style
 
         output = general_empathy_agent.execute(
             GeneralEmpathyInput(
@@ -1395,9 +1398,11 @@ def general_empathy_chat():
                 current_message=message,
                 conversation_history=effective_history,
                 request_id=request_id.strip() if isinstance(request_id, str) else None,
+                answer_style=answer_style,
                 preferences={
                     "no_advice_requested": state.no_advice_requested,
                     "language": state.language_preference,
+                    "answer_style": answer_style,
                 },
                 fallback_on_error=False,
             ),
@@ -1668,6 +1673,7 @@ def learning_response():
         conversation_id=conversation_id,
         request_id=body.get("request_id"),
         history=body.get("history"),
+        personal_practice_context=body.get("personal_practice_context"),
     )
     return jsonify(response_payload), status_code
 
@@ -2062,6 +2068,8 @@ def complete_learning_item():
         requested_item_type = "activity"
     if requested_item_type == "assessment":
         requested_item_type = "quiz"
+    if requested_item_type in {"learning_content", "content"}:
+        requested_item_type = "text"
     if requested_item_type and requested_item_type != assigned_item_type:
         return jsonify({
             "error": "item_type does not match the assigned curriculum item.",

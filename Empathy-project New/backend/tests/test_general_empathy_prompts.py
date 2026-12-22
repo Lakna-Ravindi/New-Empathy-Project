@@ -7,6 +7,7 @@ from agents.prompts import (
     build_general_empathy_prompt,
     is_no_advice_requested,
 )
+from agents.prompts.general_empathy_prompts import build_general_empathy_system_instruction
 
 
 def test_system_instruction_contains_core_identity():
@@ -115,3 +116,28 @@ def test_build_general_empathy_prompt_as_string():
     assert "User: Hi" in text
     assert "Assistant: Hello" in text
     assert "User: Feeling anxious" in text
+
+
+def test_build_general_empathy_prompt_deduplicates_trailing_current_message():
+    history = [
+        {"role": "user", "content": "I'm stressed about A/L."},
+        {"role": "assistant", "content": "That's a lot of pressure. Which subject is worrying you most?"},
+        {"role": "user", "content": "Combined Maths."},
+    ]
+    contents = build_general_empathy_prompt("Combined Maths.", history=history)
+    assert len(contents) == 3
+    assert contents[0]["parts"][0]["text"] == "I'm stressed about A/L."
+    assert contents[1]["role"] == "model"
+    assert contents[2]["parts"][0]["text"] == "Combined Maths."
+
+
+def test_system_instruction_student_friendly_and_markdown_rules():
+    assert "A/L and university students" in GENERAL_EMPATHY_SYSTEM_INSTRUCTION
+    assert "Avoid overly formal headings" in GENERAL_EMPATHY_SYSTEM_INSTRUCTION
+    assert "never escape Markdown characters" in GENERAL_EMPATHY_SYSTEM_INSTRUCTION
+
+    short_inst = build_general_empathy_system_instruction("short")
+    long_inst = build_general_empathy_system_instruction("long")
+    assert short_inst == GENERAL_EMPATHY_SYSTEM_INSTRUCTION
+    assert "RESPONSE STYLE: LONG" in long_inst
+    assert "relatable everyday examples" in long_inst

@@ -38,6 +38,7 @@ from agents.definitions import (
     TutorInput,
     TutorOutput,
 )
+from agents.definitions.base_agent import AgentExecutionError
 from agents.definitions.tutor_agent import _already_contains_acknowledgment
 from agents.prompts.general_empathy_prompts import (
     detect_language_signals,
@@ -130,6 +131,56 @@ class EmpathyOrchestrator:
             return []
 
     @staticmethod
+    def _get_canonical_learning_content(skill_id: str, objective_id: str) -> List[Dict[str, Any]]:
+        """Return canonical learning_content items for the selected skill and objective."""
+        if not skill_id or not objective_id:
+            return []
+        try:
+            skills = get_content_skills()
+        except Exception as err:
+            logger.warning("Could not load content_skills for learning_content: %s", err)
+            return []
+
+        skill_entry = next(
+            (s for s in skills if (s.get("skill_id") or s.get("id")) == skill_id),
+            None,
+        )
+        if not isinstance(skill_entry, dict):
+            return []
+
+        obj_entry = next(
+            (
+                o for o in (skill_entry.get("objectives") or [])
+                if isinstance(o, dict) and (o.get("objective_id") or o.get("id")) == objective_id
+            ),
+            None,
+        )
+        if not isinstance(obj_entry, dict):
+            return []
+
+        items = obj_entry.get("learning_content") or []
+        result: List[Dict[str, Any]] = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            item_id = item.get("item_id") or item.get("id")
+            if not item_id:
+                continue
+            policy = ProgressService.completion_evidence_policy(
+                {**item, "type": item.get("type") or "text"}
+            )
+            enriched = dict(item)
+            enriched.setdefault("item_id", item_id)
+            enriched["skill_id"] = skill_id
+            enriched["objective_id"] = objective_id
+            enriched["progress_item_id"] = item_id
+            enriched["progress_item_type"] = item.get("type") or "text"
+            enriched["completion_policy"] = policy
+            enriched["completion_evidence_version"] = ProgressService.COMPLETION_EVIDENCE_VERSION
+            result.append(enriched)
+        return result
+
+    @staticmethod
     def _sanitize_client_activity(payload: Dict[str, Any]) -> None:
         """Remove server-only best_answer before returning activity payloads to the client."""
         if not isinstance(payload, dict):
@@ -168,6 +219,7 @@ class EmpathyOrchestrator:
         conversation_id: str = "default",
         request_id: Optional[str] = None,
         history: Optional[List[Dict[str, Any]]] = None,
+        personal_practice_context: Optional[Dict[str, Any]] = None,
     ) -> Tuple[Dict[str, Any], int]:
         """Orchestrates an educational or emotional dialogue turn.
 
@@ -211,6 +263,7 @@ class EmpathyOrchestrator:
                 q_preview=q_preview,
                 request_id=request_id,
                 history=history,
+                personal_practice_context=personal_practice_context,
             )
 
     def _persist_conversation_state(self, state: AgentState) -> None:
@@ -233,6 +286,7 @@ class EmpathyOrchestrator:
         q_preview: str,
         request_id: Optional[str] = None,
         history: Optional[List[Dict[str, Any]]] = None,
+        personal_practice_context: Optional[Dict[str, Any]] = None,
     ) -> Tuple[Dict[str, Any], int]:
         state = self.state_manager.get_or_create_state(
             authenticated_student_id=authenticated_student_id,
@@ -310,6 +364,42 @@ class EmpathyOrchestrator:
                 state.transition_to(LearningStage.INITIALIZED, reason="New turn started")
             except Exception:
                 state.current_learning_stage = LearningStage.INITIALIZED
+
+        if (
+            isinstance(personal_practice_context, dict)
+            and personal_practice_context.get("phase") == "feedback"
+        ):
+            return self._execute_personal_practice_feedback(
+                student_id=student_id,
+                question=question,
+                answer_style=answer_style,
+                state=state,
+                practice_context=personal_practice_context,
+                trace_id=trace_id,
+            )
+
+        if (
+            isinstance(personal_practice_context, dict)
+            and personal_practice_context.get("phase") == "reflection_assess"
+        ):
+            pp_skill_id = str(personal_practice_context.get("skill_id") or state.current_skill_id or "").strip()
+            pp_obj_id = str(personal_practice_context.get("objective_id") or state.current_objective_id or "").strip()
+            pp_item_id = str(personal_practice_context.get("item_id") or "").strip()
+            if pp_skill_id:
+                state.current_skill_id = pp_skill_id
+            if pp_obj_id:
+                state.current_objective_id = pp_obj_id
+            if pp_skill_id and pp_obj_id and pp_item_id:
+                state.metadata["pending_reflection"] = {
+                    "skill_id": pp_skill_id,
+                    "objective_id": pp_obj_id,
+                    "activity_id": pp_item_id,
+                    "prompt": str(
+                        personal_practice_context.get("practice_prompt")
+                        or personal_practice_context.get("practice_title")
+                        or ""
+                    ).strip(),
+                }
 
         # 3. Intent Classification
         routing_decision = AgentRouter.classify_intent(question, state=state, trace_id=trace_id)
@@ -563,13 +653,23 @@ class EmpathyOrchestrator:
             rec_activity = planner_out.recommended_activity or {}
 
             planner_meta = planner_out.metadata or {}
+            canonical_learning_content = self._get_canonical_learning_content(
+                planner_out.skill["id"],
+                planner_out.learning_objective["id"],
+            )
+            learning_objective_payload = (
+                {**planner_out.learning_objective, "learning_content": canonical_learning_content}
+                if isinstance(planner_out.learning_objective, dict)
+                else planner_out.learning_objective
+            )
             learning_context = {
                 "student_question": question,
                 "detected_emotion": planner_out.detected_emotion,
                 "detected_terms": list(state.metadata.get("detected_terms", [])),
                 "status": "learning_path_selected",
                 "skill": planner_out.skill,
-                "learning_objective": planner_out.learning_objective,
+                "learning_objective": learning_objective_payload,
+                "learning_content": canonical_learning_content,
                 "recommended_activity": rec_activity,
                 "followup_activity": planner_meta.get("followup_activity"),
                 "personal_practice_completed": bool(planner_meta.get("personal_practice_completed")),
@@ -1031,6 +1131,112 @@ class EmpathyOrchestrator:
         )
         return payload, 200
 
+    def _execute_personal_practice_feedback(
+        self,
+        student_id: str,
+        question: str,
+        answer_style: str,
+        state: AgentState,
+        practice_context: Dict[str, Any],
+        trace_id: Optional[str] = None,
+    ) -> Tuple[Dict[str, Any], int]:
+        """Generate Gemini feedback for a student's submitted Personal Practice response."""
+        raw_skill = practice_context.get("skill") if isinstance(practice_context.get("skill"), dict) else {}
+        raw_obj = (
+            practice_context.get("learning_objective")
+            if isinstance(practice_context.get("learning_objective"), dict)
+            else (practice_context.get("learningObjective") if isinstance(practice_context.get("learningObjective"), dict) else {})
+        )
+        skill_id = str(
+            practice_context.get("skill_id")
+            or raw_skill.get("skill_id")
+            or raw_skill.get("id")
+            or state.current_skill_id
+            or ""
+        ).strip()
+        objective_id = str(
+            practice_context.get("objective_id")
+            or raw_obj.get("objective_id")
+            or raw_obj.get("id")
+            or state.current_objective_id
+            or ""
+        ).strip()
+        skill_entry = {
+            "id": skill_id,
+            "title": raw_skill.get("skill_title") or raw_skill.get("title") or "",
+        }
+        obj_entry = {
+            "id": objective_id,
+            "objective_id": objective_id,
+            "title": raw_obj.get("objective_title") or raw_obj.get("title") or "",
+        }
+        practice_title = str(practice_context.get("practice_title") or "").strip()
+        practice_prompt = str(practice_context.get("practice_prompt") or "").strip()
+        student_response = str(practice_context.get("student_response") or question).strip()
+
+        try:
+            feedback = self.tutor_agent.generate_personal_practice_feedback(
+                student_response=student_response,
+                skill=skill_entry,
+                learning_objective=obj_entry,
+                practice_title=practice_title,
+                practice_prompt=practice_prompt,
+                answer_style=answer_style,
+                language_preference=state.language_preference,
+                conversation_history=state.conversation_history[-8:],
+            )
+        except AgentExecutionError as err:
+            logger.error("[CHATBOT_TRACE] PERSONAL_PRACTICE_FEEDBACK_FAILED trace_id=%s err=%s", trace_id or "-", err)
+            return {
+                "error": "I couldn't connect to Gemini to generate feedback on your response right now. Please try again."
+            }, 503
+
+        if skill_id:
+            state.current_skill_id = skill_id
+        if objective_id:
+            state.current_objective_id = objective_id
+        state.selected_agent = "tutor_agent"
+        state.add_turn_to_history("assistant", feedback, extra={"active_agent": "tutor_agent"})
+
+        learning_context = {
+            "student_question": student_response,
+            "status": "personal_practice_feedback",
+            "skill": skill_entry,
+            "learning_objective": obj_entry,
+            "answer_style": answer_style,
+        }
+        interaction_id = None
+        if self.learning_store is not None:
+            try:
+                interaction_id = self.learning_store.save_interaction(
+                    student_id=student_id,
+                    learning_context=learning_context,
+                    educational_response=feedback,
+                    learning_steps=[],
+                    conversation_id=state.conversation_id,
+                    conversation_state=state.to_persisted_conversation_state(),
+                )
+            except Exception as err:
+                logger.warning("Could not persist personal practice feedback interaction: %s", err)
+        try:
+            self._persist_conversation_state(state)
+        except Exception as err:
+            logger.warning("Could not persist personal practice feedback state: %s", err)
+
+        return {
+            "educational_response": feedback,
+            "answer": feedback,
+            "response": feedback,
+            "active_agent": "tutor_agent",
+            "role": "tutor_agent",
+            "conversation_id": state.conversation_id,
+            "interaction_id": interaction_id,
+            "personal_practice_feedback": True,
+            "learning_context": learning_context,
+            "steps": [],
+            "suggested_questions": [],
+        }, 200
+
     def _execute_eight_skills_branch(
         self,
         student_id: str,
@@ -1143,12 +1349,19 @@ class EmpathyOrchestrator:
             if self.general_empathy_agent is not None:
                 logger.debug("[CHATBOT_TRACE] AGENT_SELECTED trace_id=%s agent=GeneralEmpathyAgent", trace_id or "-")
                 try:
+                    prior_history = list(state.conversation_history)
+                    if (
+                        prior_history
+                        and prior_history[-1].get("role") == "user"
+                        and str(prior_history[-1].get("content", "")).strip() == question
+                    ):
+                        prior_history = prior_history[:-1]
                     ge_out: GeneralEmpathyOutput = self.general_empathy_agent.execute(
                         GeneralEmpathyInput(
                             student_id=student_id,
                             authenticated_student_id=authenticated_student_id,
                             current_message=question,
-                            conversation_history=state.conversation_history[-20:],
+                            conversation_history=prior_history[-20:],
                             request_id=request_id,
                             answer_style=answer_style,
                             preferences={

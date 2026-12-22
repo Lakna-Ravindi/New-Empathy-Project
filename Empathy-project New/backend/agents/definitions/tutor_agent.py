@@ -1,7 +1,7 @@
 """TutorAgent implementation for Empathy Guru.
 
-Answers questions using approved SEEK Knowledge Base content, explains concepts clearly,
-connects concepts to everyday student-life examples, and strictly enforces the 4-stage contract.
+Answers questions using approved SEEK Knowledge Base content, connects concepts
+to everyday student-life examples, and enforces the single-step (direct_answer) contract.
 Never invents curriculum content.
 """
 
@@ -16,7 +16,12 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from agents.definitions.base_agent import AgentExecutionError, BaseAgent
-from agents.prompts.tutor_prompts import TUTOR_SYSTEM_INSTRUCTION, build_tutor_prompt
+from agents.prompts.tutor_prompts import (
+    PERSONAL_PRACTICE_FEEDBACK_INSTRUCTION,
+    TUTOR_SYSTEM_INSTRUCTION,
+    build_personal_practice_feedback_prompt,
+    build_tutor_prompt,
+)
 from agents.state import AgentState, LearningStage, StateValidationError
 from agents.tools.registry import ToolRegistry
 from learning.gemini_responder import (
@@ -59,7 +64,7 @@ class TutorInput:
 
 @dataclass
 class TutorOutput:
-    """Structured output for TutorAgent adhering to the 4-stage contract."""
+    """Structured output for TutorAgent adhering to the single-step (direct_answer) contract."""
     answer: str
     suggested_questions: List[str]
     steps: List[Dict[str, Any]]
@@ -278,3 +283,100 @@ class TutorAgent(BaseAgent):
             state.set_response(output.to_dict())
 
         return output
+
+    def _call_gemini_json(
+        self,
+        *,
+        system_instruction: str,
+        prompt_str: str,
+        max_output_tokens: int = 2048,
+    ) -> Dict[str, Any]:
+        """Calls Gemini with JSON output and retries transient errors."""
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key or genai is None:
+            raise AgentExecutionError("Gemini service is not configured.")
+
+        model_name = os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
+        timeout_ms = max(25000, int(os.getenv("GEMINI_TIMEOUT_MS", str(int(self.timeout_seconds * 1000)))))
+        http_options = (
+            types.HttpOptions(timeout=timeout_ms)
+            if types is not None and hasattr(types, "HttpOptions")
+            else None
+        )
+        try:
+            client = (
+                genai.Client(api_key=api_key, http_options=http_options)
+                if http_options is not None
+                else genai.Client(api_key=api_key)
+            )
+        except Exception as err:
+            raise AgentExecutionError(f"Could not initialize Gemini client: {type(err).__name__}") from err
+
+        last_error: Optional[Exception] = None
+        for attempt in range(3):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt_str,
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_instruction,
+                        max_output_tokens=max_output_tokens,
+                        response_mime_type="application/json",
+                    ),
+                )
+                raw_text = (getattr(response, "text", None) or "").strip()
+                if not raw_text:
+                    raise ValueError("Gemini returned an empty response.")
+                cleaned = re.sub(r"^```(?:json)?\s*", "", raw_text, flags=re.IGNORECASE)
+                cleaned = re.sub(r"\s*```$", "", cleaned, flags=re.IGNORECASE).strip()
+                parsed = json.loads(cleaned)
+                if not isinstance(parsed, dict):
+                    raise ValueError("Gemini response must be a JSON object.")
+                return parsed
+            except Exception as err:
+                last_error = err
+                logger.warning(
+                    "Gemini personal practice feedback attempt %d failed (%s): %s",
+                    attempt + 1,
+                    type(err).__name__,
+                    err,
+                )
+                if attempt < 2:
+                    time.sleep(attempt + 1)
+
+        raise AgentExecutionError("Gemini service temporarily unavailable.") from last_error
+
+    def generate_personal_practice_feedback(
+        self,
+        *,
+        student_response: str,
+        skill: Dict[str, Any],
+        learning_objective: Dict[str, Any],
+        practice_title: str = "",
+        practice_prompt: str = "",
+        answer_style: str = "short",
+        language_preference: Optional[str] = None,
+        conversation_history: Optional[List[Dict[str, Any]]] = None,
+    ) -> str:
+        """Generates Gemini feedback on a student's submitted Personal Practice response."""
+        if not (student_response or "").strip():
+            raise AgentExecutionError("student_response cannot be empty.")
+        prompt_str = build_personal_practice_feedback_prompt(
+            student_response=student_response,
+            skill=skill,
+            learning_objective=learning_objective,
+            practice_title=practice_title,
+            practice_prompt=practice_prompt,
+            answer_style=answer_style,
+            language_preference=language_preference,
+            conversation_history=conversation_history,
+        )
+        parsed = self._call_gemini_json(
+            system_instruction=PERSONAL_PRACTICE_FEEDBACK_INSTRUCTION,
+            prompt_str=prompt_str,
+            max_output_tokens=2048 if answer_style == "short" else 4096,
+        )
+        answer = str(parsed.get("answer") or parsed.get("response") or "").strip()
+        if not answer:
+            raise AgentExecutionError("Gemini did not return personal practice feedback.")
+        return answer
