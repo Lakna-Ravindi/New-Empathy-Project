@@ -77,6 +77,16 @@ class GeneralEmpathyOutput:
         return {"response": self.response}
 
 
+_ESCAPED_MARKDOWN_RE = re.compile(r"\\([#*_\-])")
+
+
+def _clean_markdown_escapes(text: str) -> str:
+    """Unescape accidental backslash-escaped Markdown characters (e.g. \\### or \\*)."""
+    if not text:
+        return text
+    return _ESCAPED_MARKDOWN_RE.sub(r"\1", text)
+
+
 def _validate_gemini_candidate_completion(result: Any, model_name: str, attempt: int) -> Tuple[bool, Optional[str]]:
     """Validates that a Gemini response is complete, non-empty, and finished normally.
 
@@ -296,7 +306,7 @@ class GeneralEmpathyAgent(BaseAgent):
                         result, model_name=model_name, attempt=attempt + 1
                     )
                     if is_valid and validated_text:
-                        response_text = validated_text
+                        response_text = _clean_markdown_escapes(validated_text)
                         break
                     if attempt == 0:
                         time.sleep(0.5)
@@ -318,38 +328,38 @@ class GeneralEmpathyAgent(BaseAgent):
                 if no_advice:
                     response_text = (
                         "You don't have to figure anything out or jump to solutions right now, and I won't push any advice. "
-                        "I'm here to sit with what you're carrying and listen carefully to whatever is on your mind.\n\n"
-                        "Sometimes just putting the weight of a situation into your own words helps make it feel a little less isolating. "
-                        "Take all the space you need—what part of what you're going through feels most present for you right now?"
+                        "I'm right here to listen to whatever is on your mind.\n\n"
+                        "Sometimes just putting what you're going through into words makes it feel a little lighter. "
+                        "Take your time—what part of this is weighing on you the most right now?"
                     )
                 elif "exam" in lowered or "study" in lowered or "assignment" in lowered:
                     response_text = (
-                        "Exam and academic pressures can feel deeply exhausting, especially when deadlines, expectations, "
-                        "and the fear of falling behind all build up at the same time. It makes complete sense that you're feeling stretched thin.\n\n"
-                        "When everything feels urgent at once, it can help to separate what is weighing on you emotionally from what is simply a lot of work on your plate. "
-                        "What has been the toughest part of your week so far—the workload itself, or the pressure around the results?"
+                        "Exam and study pressure can get really exhausting, especially when deadlines, expectations, "
+                        "and the worry of falling behind all pile up at once. It makes complete sense that you're feeling stretched thin.\n\n"
+                        "When everything feels urgent at the same time, it can help to separate the stress you're carrying from the actual tasks on your plate. "
+                        "What's been the hardest part of your week so far—the workload itself, or the pressure around results?"
                     )
                 else:
                     response_text = (
-                        "Thank you for sharing that with me—it takes real openness to put what you're experiencing into words. "
-                        "I'm right here with you, and we can take this at whatever pace feels comfortable for you.\n\n"
-                        "When a lot is happening at once, different pieces of a situation can pull on your energy in different ways. "
+                        "Thanks for opening up and sharing that with me. "
+                        "I'm right here with you, and we can take this at whatever pace feels comfortable.\n\n"
+                        "When a lot is happening at once, different parts of a situation can drain your energy in different ways. "
                         "What feels like the heaviest or most frustrating part of what you're dealing with today?"
                     )
             elif no_advice:
                 response_text = (
-                    "I hear you, and you don't have to figure anything out right now. "
-                    "I'm here to listen. Take all the time and space you need."
+                    "You don't have to figure anything out right now, and I won't give any advice. "
+                    "I'm here to listen—take all the time you need."
                 )
             elif "exam" in lowered or "study" in lowered or "assignment" in lowered:
                 response_text = (
-                    "Exam and academic pressures can feel truly exhausting when expectations build up. "
-                    "It is completely natural to feel overwhelmed. How are you holding up right now?"
+                    "Exam and study pressure can feel really draining when everything builds up at once. "
+                    "How are you holding up right now?"
                 )
             else:
                 response_text = (
-                    "Thank you for sharing that with me. It takes courage to open up about how you're feeling, "
-                    "and I'm right here with you. What feels like the heaviest part of this today?"
+                    "Thanks for sharing that with me—I'm right here with you. "
+                    "What feels like the hardest part of this today?"
                 )
 
         metadata = {

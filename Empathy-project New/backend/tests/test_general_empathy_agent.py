@@ -118,6 +118,28 @@ def test_conversation_history_handling(mock_gemini_client, tool_registry):
     assert contents[2]["parts"][0]["text"] == "Yes, and I haven't slept well."
 
 
+def test_unescapes_accidental_markdown_escapes(tool_registry):
+    client = MagicMock()
+    response_mock = MagicMock()
+    response_mock.text = "\\### Quick tip\n\\* Take a short break\n\\* Drink some water."
+    client.models.generate_content.return_value = response_mock
+
+    agent = GeneralEmpathyAgent(tool_registry=tool_registry, client=client)
+    output = agent.execute(
+        GeneralEmpathyInput(
+            student_id="student-100",
+            authenticated_student_id="student-100",
+            current_message="How can I reset after studying?",
+            answer_style="long",
+        )
+    )
+
+    assert output.response == "### Quick tip\n* Take a short break\n* Drink some water."
+    call_kwargs = client.models.generate_content.call_args.kwargs
+    assert call_kwargs["config"].max_output_tokens == 2048
+    assert "RESPONSE STYLE: LONG" in call_kwargs["config"].system_instruction
+
+
 # ---------------------------------------------------------------------------
 # 4. No-Advice Preference Handling
 # ---------------------------------------------------------------------------

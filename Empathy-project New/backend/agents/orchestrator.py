@@ -1349,12 +1349,19 @@ class EmpathyOrchestrator:
             if self.general_empathy_agent is not None:
                 logger.debug("[CHATBOT_TRACE] AGENT_SELECTED trace_id=%s agent=GeneralEmpathyAgent", trace_id or "-")
                 try:
+                    prior_history = list(state.conversation_history)
+                    if (
+                        prior_history
+                        and prior_history[-1].get("role") == "user"
+                        and str(prior_history[-1].get("content", "")).strip() == question
+                    ):
+                        prior_history = prior_history[:-1]
                     ge_out: GeneralEmpathyOutput = self.general_empathy_agent.execute(
                         GeneralEmpathyInput(
                             student_id=student_id,
                             authenticated_student_id=authenticated_student_id,
                             current_message=question,
-                            conversation_history=state.conversation_history[-20:],
+                            conversation_history=prior_history[-20:],
                             request_id=request_id,
                             answer_style=answer_style,
                             preferences={
