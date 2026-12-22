@@ -79,7 +79,13 @@ class ProgressService:
         if item_type in {"quiz", "assessment"}:
             return "quiz_answers"
         if item_type == "video":
-            return "video_check"
+            check = item.get("completion_check")
+            questions = check.get("questions") if isinstance(check, dict) else None
+            if questions is None:
+                questions = item.get("questions")
+            if isinstance(questions, list) and questions:
+                return "video_check"
+            return "video_watch"
         if item_type in {"text", "content", "learning_content"}:
             check = item.get("completion_check")
             questions = check.get("questions") if isinstance(check, dict) else None
@@ -290,6 +296,17 @@ class ProgressService:
             if payload.get("acknowledged") is not True:
                 raise CompletionEvidenceError(
                     "Reading acknowledgement is required to complete this item."
+                )
+            return {
+                "version": cls.COMPLETION_EVIDENCE_VERSION,
+                "kind": policy,
+                "verified": True,
+            }
+
+        if policy == "video_watch":
+            if payload.get("watched") is not True:
+                raise CompletionEvidenceError(
+                    "Video playback completion is required to complete this item."
                 )
             return {
                 "version": cls.COMPLETION_EVIDENCE_VERSION,
