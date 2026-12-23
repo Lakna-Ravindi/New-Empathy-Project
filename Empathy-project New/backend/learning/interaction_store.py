@@ -517,6 +517,42 @@ class LearningStore:
             "messages": messages,
         }
 
+    def delete_conversation(self, student_id: str, conversation_id: str) -> bool:
+        """Delete a conversation and its scoped interactions for the authenticated student."""
+        conv_id = self._normalize_conversation_id(conversation_id)
+
+        if not self.is_available and not self._check_or_reconnect():
+            if is_production_mode():
+                raise PyMongoError("MongoDB is unavailable. Cannot delete conversation in production mode.")
+            removed_conv = self.local_storage["conversations"].pop((student_id, conv_id), None) is not None
+            before_count = len(self.local_storage["interactions"])
+            self.local_storage["interactions"] = [
+                item
+                for item in self.local_storage["interactions"]
+                if not (
+                    item.get("student_id") == student_id
+                    and self._normalize_conversation_id(item.get("conversation_id")) == conv_id
+                )
+            ]
+            removed_msgs = len(self.local_storage["interactions"]) < before_count
+            return bool(removed_conv or removed_msgs)
+
+        deleted_conv = False
+        if self.conversations is not None:
+            conv_result = self.conversations.delete_one(
+                {"student_id": student_id, "conversation_id": conv_id},
+            )
+            deleted_conv = getattr(conv_result, "deleted_count", 0) > 0
+
+        deleted_msgs = False
+        if self.interactions is not None:
+            msg_result = self.interactions.delete_many(
+                {"student_id": student_id, "conversation_id": conv_id},
+            )
+            deleted_msgs = getattr(msg_result, "deleted_count", 0) > 0
+
+        return bool(deleted_conv or deleted_msgs)
+
     # ---------------------------------------------------------
     # Learning interactions
     # ---------------------------------------------------------
