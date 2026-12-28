@@ -21,8 +21,11 @@ from agents.prompts.general_empathy_prompts import (
     GENERAL_EMPATHY_SYSTEM_INSTRUCTION,
     build_general_empathy_prompt,
     build_general_empathy_system_instruction,
+    build_off_topic_redirect,
     is_advice_resumed_requested,
+    is_clearly_off_topic,
     is_no_advice_requested,
+    strip_internal_prompt_markers,
 )
 from agents.state import AgentState
 from agents.tools.registry import ToolRegistry
@@ -254,6 +257,29 @@ class GeneralEmpathyAgent(BaseAgent):
         answer_style = raw_style if raw_style in {"short", "long"} else "short"
         prefs["answer_style"] = answer_style
 
+        # 5.5 Deterministic Topic Scope Guard for clearly unrelated general-purpose queries
+        if is_clearly_off_topic(message, history=sanitized_history):
+            redirect_text = build_off_topic_redirect(
+                language=prefs.get("language"),
+                answer_style=answer_style,
+            )
+            output = GeneralEmpathyOutput(
+                response=redirect_text,
+                role=self.role,
+                no_advice_acknowledged=no_advice,
+                is_fallback=False,
+                metadata={
+                    "model": os.getenv("GEMINI_MODEL") or "gemini-2.5-flash",
+                    "request_id": input_data.request_id,
+                    "history_turns_count": len(sanitized_history),
+                    "answer_style": answer_style,
+                    "off_topic_redirect": True,
+                },
+            )
+            if state is not None:
+                state.set_response(output.to_dict())
+            return output
+
         # 6. Build prompt turns
         prompt_contents = build_general_empathy_prompt(
             message=message,
@@ -306,7 +332,7 @@ class GeneralEmpathyAgent(BaseAgent):
                         result, model_name=model_name, attempt=attempt + 1
                     )
                     if is_valid and validated_text:
-                        response_text = _clean_markdown_escapes(validated_text)
+                        response_text = strip_internal_prompt_markers(_clean_markdown_escapes(validated_text))
                         break
                     if attempt == 0:
                         time.sleep(0.5)

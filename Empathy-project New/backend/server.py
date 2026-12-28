@@ -232,16 +232,63 @@ def _normalize_skill(skill, index):
     }
 
 
-def load_content_skills():
+SUPPORTED_CONTENT_LANGUAGES = ("en", "si", "ta")
+_CHAT_LANGUAGE_LABELS = {
+    "en": "English",
+    "si": "Sinhala",
+    "ta": "Tamil",
+}
+
+
+def _normalize_language_code(raw_value):
+    if not isinstance(raw_value, str):
+        return None
+    for part in raw_value.split(","):
+        tag = part.split(";")[0].strip().lower()
+        if not tag:
+            continue
+        base = tag.split("-", 1)[0].split("_", 1)[0]
+        if base in SUPPORTED_CONTENT_LANGUAGES:
+            return base
+    return None
+
+
+def _resolve_request_language():
+    return (
+        _normalize_language_code(request.args.get("lang"))
+        or _normalize_language_code(request.headers.get("Accept-Language"))
+        or "en"
+    )
+
+
+def _resolve_chat_language_preference(body=None):
+    explicit_body_lang = (
+        _normalize_language_code(body.get("language"))
+        if isinstance(body, dict)
+        else None
+    )
+    lang_code = explicit_body_lang or _resolve_request_language()
+    return _CHAT_LANGUAGE_LABELS.get(lang_code, "English")
+
+
+def load_content_skills(lang="en"):
+    normalized_lang = _normalize_language_code(lang) or "en"
     configured_path = os.getenv("CONTENT_KB_PATH")
-    source_paths = [
-        Path(configured_path)
-        if configured_path
-        else BASE_DIR / "output" / "content_skills.json"
-    ]
-    if not configured_path:
-        source_paths.append(BASE_DIR / "output" / "knowledge_base.json")
-        source_paths.append(Path.home() / "Downloads" / "knowledge_base.json")
+    if normalized_lang == "en":
+        source_paths = [
+            Path(configured_path)
+            if configured_path
+            else BASE_DIR / "output" / "content_skills.json"
+        ]
+        if not configured_path:
+            source_paths.append(BASE_DIR / "output" / "knowledge_base.json")
+            source_paths.append(Path.home() / "Downloads" / "knowledge_base.json")
+    else:
+        filename = f"content_skills.{normalized_lang}.json"
+        source_paths = []
+        if configured_path:
+            source_paths.append(Path(configured_path).parent / filename)
+        source_paths.append(BASE_DIR / "output" / filename)
 
     for source_path in source_paths:
         if not source_path.exists():
@@ -257,7 +304,15 @@ def load_content_skills():
     return []
 
 
-content_skills = load_content_skills()
+content_skills_by_lang = {
+    lang: load_content_skills(lang) for lang in SUPPORTED_CONTENT_LANGUAGES
+}
+content_skills = content_skills_by_lang["en"]
+
+
+def _get_content_skills_for_language(lang):
+    normalized_lang = _normalize_language_code(lang) or "en"
+    return content_skills_by_lang.get(normalized_lang) or content_skills_by_lang["en"]
 
 nodes_by_id = {node["id"]: node for node in knowledge_base}
 
@@ -546,13 +601,15 @@ def _skill_summary(skill):
 
 @app.get("/api/content/skills")
 def list_content_skills():
-    return jsonify({"skills": sanitize_student_payload([_skill_summary(skill) for skill in content_skills])}), 200
+    skills = _get_content_skills_for_language(_resolve_request_language())
+    return jsonify({"skills": sanitize_student_payload([_skill_summary(skill) for skill in skills])}), 200
 
 
 @app.get("/api/content/skills/<skill_id>")
 def get_content_skill(skill_id):
+    skills = _get_content_skills_for_language(_resolve_request_language())
     skill = next(
-        (item for item in content_skills if item["skill_id"] == skill_id),
+        (item for item in skills if item["skill_id"] == skill_id),
         None,
     )
     if skill is None:
@@ -1401,6 +1458,7 @@ def general_empathy_chat():
         state.update_language_preference(
             detected_language=detected_lang,
             explicit_language=explicit_lang,
+            ui_language=_resolve_chat_language_preference(body),
         )
         state.interaction_mode = "general"
         raw_style = body.get("answer_style", "short")
@@ -1690,6 +1748,7 @@ def learning_response():
         request_id=body.get("request_id"),
         history=body.get("history"),
         personal_practice_context=body.get("personal_practice_context"),
+        ui_language=_resolve_chat_language_preference(body),
     )
     return jsonify(response_payload), status_code
 

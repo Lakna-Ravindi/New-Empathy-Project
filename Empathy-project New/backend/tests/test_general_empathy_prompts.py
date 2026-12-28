@@ -139,5 +139,7 @@ def test_system_instruction_student_friendly_and_markdown_rules():
     short_inst = build_general_empathy_system_instruction("short")
     long_inst = build_general_empathy_system_instruction("long")
     assert short_inst == GENERAL_EMPATHY_SYSTEM_INSTRUCTION
-    assert "RESPONSE STYLE: LONG" in long_inst
+    assert "Active Response Mode" in long_inst
+    assert "LONG" in long_inst
+    assert "[RESPONSE STYLE:" not in long_inst
     assert "relatable everyday examples" in long_inst

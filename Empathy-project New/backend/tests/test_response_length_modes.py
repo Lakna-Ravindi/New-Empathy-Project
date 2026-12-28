@@ -88,8 +88,11 @@ def test_1_and_2_short_vs_long_general_empathy_response():
     assert short_calls[0]["config"].max_output_tokens == 512
     assert long_calls[0]["config"].max_output_tokens == 2048
     assert "short" in short_calls[0]["config"].system_instruction.lower()
-    assert "[RESPONSE STYLE: LONG" in long_calls[0]["config"].system_instruction
-    assert "[RESPONSE STYLE: LONG" in long_calls[0]["contents"][-1]["parts"][0]["text"]
+    assert "[RESPONSE STYLE:" not in short_calls[0]["contents"][-1]["parts"][0]["text"]
+    assert "Active Response Mode" in long_calls[0]["config"].system_instruction
+    assert "LONG" in long_calls[0]["config"].system_instruction
+    assert "[RESPONSE STYLE:" not in long_calls[0]["config"].system_instruction
+    assert "[RESPONSE STYLE:" not in long_calls[0]["contents"][-1]["parts"][0]["text"]
 
 
 def test_3_and_4_short_vs_long_seek_explanation_prompt_and_output():
@@ -194,7 +197,7 @@ def test_6_no_advice_in_long_mode():
     )
     last_text = prompt_turns[-1]["parts"][0]["text"]
     assert "NO ADVICE" in last_text
-    assert "[RESPONSE STYLE: LONG" in last_text
+    assert "[RESPONSE STYLE:" not in last_text
 
     agent = GeneralEmpathyAgent(client=None)
     # Force offline fallback
