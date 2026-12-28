@@ -220,6 +220,7 @@ class EmpathyOrchestrator:
         request_id: Optional[str] = None,
         history: Optional[List[Dict[str, Any]]] = None,
         personal_practice_context: Optional[Dict[str, Any]] = None,
+        ui_language: Optional[str] = None,
     ) -> Tuple[Dict[str, Any], int]:
         """Orchestrates an educational or emotional dialogue turn.
 
@@ -287,6 +288,7 @@ class EmpathyOrchestrator:
         request_id: Optional[str] = None,
         history: Optional[List[Dict[str, Any]]] = None,
         personal_practice_context: Optional[Dict[str, Any]] = None,
+        ui_language: Optional[str] = None,
     ) -> Tuple[Dict[str, Any], int]:
         state = self.state_manager.get_or_create_state(
             authenticated_student_id=authenticated_student_id,
@@ -356,6 +358,7 @@ class EmpathyOrchestrator:
         state.update_language_preference(
             detected_language=detected_lang,
             explicit_language=explicit_lang,
+            ui_language=ui_language,
         )
 
         # Reset completed stage only if a previous learning objective was formally completed
