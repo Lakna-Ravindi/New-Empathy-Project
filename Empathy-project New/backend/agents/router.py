@@ -27,6 +27,7 @@ def _preview_message(text: str, limit: int = 80) -> str:
 
 from agents.prompts.general_empathy_prompts import (
     is_advice_resumed_requested,
+    is_clearly_off_topic,
     is_no_advice_requested,
 )
 from agents.tools.curriculum_tools import get_progress_structure
@@ -270,26 +271,33 @@ class AgentRouter:
         )
 
         # Check for explicit curriculum asking phrases ("what is", "how do I practice", "tell me about")
+        off_topic_query = is_clearly_off_topic(
+            text,
+            history=getattr(state, "conversation_history", None) if state is not None else None,
+        )
         curriculum_query = (
-            has_seek_concept
-            or is_learning_followup
-            or is_next_objective
-            or is_resume_learning
-            or any(
-                cleaned.startswith(verb_prefix)
-                for verb_prefix in (
-                    "identify ", "define ", "describe ", "distinguish ",
-                    "recognize ", "apply ", "demonstrate ", "compare ",
+            not off_topic_query
+            and (
+                has_seek_concept
+                or is_learning_followup
+                or is_next_objective
+                or is_resume_learning
+                or any(
+                    cleaned.startswith(verb_prefix)
+                    for verb_prefix in (
+                        "identify ", "define ", "describe ", "distinguish ",
+                        "recognize ", "apply ", "demonstrate ", "compare ",
+                    )
                 )
-            )
-            or any(
-                phrase in cleaned
-                for phrase in (
-                    "what is", "what does", "how do i", "how can i", "how to",
-                    "explain", "teach me", "tell me about", "learn about",
-                    "resilient zone", "body literacy", "somatic", "grounding",
-                    "tracking", "mindfulness", "compassion", "empathy",
-                    "activity", "video", "lesson", "objective", "curriculum",
+                or any(
+                    phrase in cleaned
+                    for phrase in (
+                        "what is", "what does", "how do i", "how can i", "how to",
+                        "explain", "teach me", "tell me about", "learn about",
+                        "resilient zone", "body literacy", "somatic", "grounding",
+                        "tracking", "mindfulness", "compassion", "empathy",
+                        "activity", "video", "lesson", "objective", "curriculum",
+                    )
                 )
             )
         )

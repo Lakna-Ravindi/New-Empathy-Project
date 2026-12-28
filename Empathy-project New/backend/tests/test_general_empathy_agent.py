@@ -137,7 +137,35 @@ def test_unescapes_accidental_markdown_escapes(tool_registry):
     assert output.response == "### Quick tip\n* Take a short break\n* Drink some water."
     call_kwargs = client.models.generate_content.call_args.kwargs
     assert call_kwargs["config"].max_output_tokens == 2048
-    assert "RESPONSE STYLE: LONG" in call_kwargs["config"].system_instruction
+    assert "Active Response Mode" in call_kwargs["config"].system_instruction
+    assert "LONG" in call_kwargs["config"].system_instruction
+    user_text = call_kwargs["contents"][-1]["parts"][0]["text"]
+    assert "[RESPONSE STYLE:" not in user_text
+
+
+def test_strips_accidentally_echoed_response_style_markers(tool_registry):
+    client = MagicMock()
+    response_mock = MagicMock()
+    response_mock.text = (
+        "[RESPONSE STYLE: short]\n\n"
+        "Carrying that kind of constant tension can be exhausting. "
+        "Are you finding any moments to catch your breath?"
+    )
+    client.models.generate_content.return_value = response_mock
+
+    agent = GeneralEmpathyAgent(tool_registry=tool_registry, client=client)
+    output = agent.execute(
+        GeneralEmpathyInput(
+            student_id="student-100",
+            authenticated_student_id="student-100",
+            current_message="I can't relax. I'm on edge all day.",
+            answer_style="short",
+        )
+    )
+
+    assert not output.response.startswith("[RESPONSE STYLE:")
+    assert "[RESPONSE STYLE:" not in output.response
+    assert output.response.startswith("Carrying that kind of constant tension")
 
 
 # ---------------------------------------------------------------------------
@@ -366,3 +394,99 @@ def test_general_empathy_agent_cannot_call_seek_or_progress_tools(tool_registry)
             student_answer="True",
             correct_answer="True",
         )
+
+
+def test_consecutive_short_and_long_turns_preserve_context_and_hide_internal_markers(tool_registry):
+    """Verify multiple consecutive turns in Short and Long modes keep markers internal and preserve history/language."""
+    client = MagicMock()
+    model_replies = [
+        "[RESPONSE STYLE: short]\n\nCarrying that tension all day is exhausting. Want to share what's been triggering it?",
+        "That makes sense—work piling up can keep your body on edge. How long has this been building up?",
+        "[RESPONSE STYLE: long]\n\n### Why It Builds Up\n\nWhen pressure builds without a break, your nervous system stays on alert. Taking a few minutes to step back can help.",
+        "### Practical Ways to Unwind\n\n- **Pause briefly** between tasks.\n- **Notice tension** in your shoulders and jaw.",
+        "[LANGUAGE PREFERENCE: Sinhala]\nMata therenawa oyaata godak mahansi kiyala. Api tikak katha karamu.",
+    ]
+    call_idx = {"i": 0}
+
+    def fake_generate(**kwargs):
+        resp = MagicMock()
+        resp.text = model_replies[call_idx["i"]]
+        call_idx["i"] += 1
+        return resp
+
+    client.models.generate_content.side_effect = fake_generate
+    agent = GeneralEmpathyAgent(tool_registry=tool_registry, client=client)
+
+    turns = [
+        ("short", "I can't relax. I'm on edge all day.", "English"),
+        ("short", "Mostly deadlines piling up.", "English"),
+        ("long", "Why does this keep happening to me?", "English"),
+        ("long", "What can I do to unwind tonight?", "English"),
+        ("short", "Mata hariyata mahansi.", "Sinhala"),
+    ]
+
+    history = []
+    for style, msg, lang in turns:
+        out = agent.execute(
+            GeneralEmpathyInput(
+                student_id="student-seq",
+                authenticated_student_id="student-seq",
+                current_message=msg,
+                conversation_history=list(history),
+                answer_style=style,
+                preferences={"language": lang, "answer_style": style},
+            )
+        )
+        assert "[RESPONSE STYLE:" not in out.response
+        assert "[LANGUAGE PREFERENCE:" not in out.response
+        assert out.metadata["answer_style"] == style
+        assert out.metadata["history_turns_count"] == len(history)
+        history.append({"role": "user", "content": msg})
+        history.append({"role": "assistant", "content": out.response})
+
+    # Inspect all recorded Gemini calls
+    assert len(client.models.generate_content.call_args_list) == 5
+    for idx, (style, _, lang) in enumerate(turns):
+        call_kwargs = client.models.generate_content.call_args_list[idx].kwargs
+        sys_inst = call_kwargs["config"].system_instruction
+        last_user_text = call_kwargs["contents"][-1]["parts"][0]["text"]
+        assert "[RESPONSE STYLE:" not in sys_inst
+        assert "[RESPONSE STYLE:" not in last_user_text
+        assert f"Respond in {lang}." in last_user_text
+        if style == "long":
+            assert "Active Response Mode" in sys_inst
+            assert "LONG" in sys_inst
+        else:
+            assert "Active Response Mode" not in sys_inst
+
+
+def test_singlish_and_legitimate_brackets_preserved(tool_registry):
+    """Verify Singlish language preference and legitimate student-facing brackets are preserved."""
+    from agents.prompts.general_empathy_prompts import strip_internal_prompt_markers
+
+    client = MagicMock()
+    resp = MagicMock()
+    resp.text = (
+        "[RESPONSE STYLE: short]\n\n"
+        "Exams nisa stress vena eka saamanya deyak. [Note: tikak rest ganna] kiyala hithanna."
+    )
+    client.models.generate_content.return_value = resp
+
+    agent = GeneralEmpathyAgent(tool_registry=tool_registry, client=client)
+    out = agent.execute(
+        GeneralEmpathyInput(
+            student_id="student-sg",
+            authenticated_student_id="student-sg",
+            current_message="Mata exam nisa godak stress.",
+            answer_style="short",
+            preferences={"language": "Singlish", "answer_style": "short"},
+        )
+    )
+    assert out.response == "Exams nisa stress vena eka saamanya deyak. [Note: tikak rest ganna] kiyala hithanna."
+
+    for legitimate in (
+        "[Note: Take a slow breath] before you start.",
+        "[1] Notice your breathing.\n[2] Relax your shoulders.",
+        "[Tip: Write down one small step] to reduce overwhelm.",
+    ):
+        assert strip_internal_prompt_markers(legitimate) == legitimate

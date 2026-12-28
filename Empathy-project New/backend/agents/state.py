@@ -291,7 +291,7 @@ class AgentState:
     conversation_history: List[Dict[str, Any]] = field(default_factory=list)
     answer_style: str = "short"  # "short" | "long"
     no_advice_requested: bool = False
-    language_preference: Optional[str] = None  # "English" | "Sinhala" | "Singlish"
+    language_preference: Optional[str] = None  # "English" | "Sinhala" | "Singlish" | "Tamil"
 
     # Routing & Intent
     detected_intent: Optional[str] = None
@@ -396,13 +396,37 @@ class AgentState:
         self,
         detected_language: Optional[str] = None,
         explicit_language: Optional[str] = None,
+        ui_language: Optional[str] = None,
     ) -> Optional[str]:
         """Updates persisted language preference without locking permanently on a single message."""
-        valid_languages = {"English", "Sinhala", "Singlish"}
+        valid_languages = {"English", "Sinhala", "Singlish", "Tamil"}
         if explicit_language in valid_languages:
             self.language_preference = explicit_language
             self.metadata["_last_detected_language"] = explicit_language
             self.metadata["_language_streak"] = 2
+            return self.language_preference
+
+        if detected_language in {"Sinhala", "Singlish", "Tamil"}:
+            last_lang = self.metadata.get("_last_detected_language")
+            streak = int(self.metadata.get("_language_streak") or 0)
+            if last_lang == detected_language:
+                streak += 1
+            else:
+                streak = 1
+
+            self.metadata["_last_detected_language"] = detected_language
+            self.metadata["_language_streak"] = streak
+
+            if detected_language != self.language_preference and (
+                self.language_preference is None or streak >= 1
+            ):
+                self.language_preference = detected_language
+            return self.language_preference
+
+        if ui_language in valid_languages:
+            self.language_preference = ui_language
+            self.metadata["_last_detected_language"] = ui_language
+            self.metadata["_language_streak"] = 1
             return self.language_preference
 
         if detected_language not in valid_languages:
@@ -551,7 +575,7 @@ class AgentState:
         last_completed = self.metadata.get("last_completed_assessment")
         return {
             "no_advice_requested": bool(self.no_advice_requested),
-            "language_preference": self.language_preference if self.language_preference in {"English", "Sinhala", "Singlish"} else None,
+            "language_preference": self.language_preference if self.language_preference in {"English", "Sinhala", "Singlish", "Tamil"} else None,
             "interaction_mode": self.interaction_mode if self.interaction_mode in {"general", "seek_learning", "mixed"} else "general",
             "answer_style": self.answer_style if self.answer_style in {"short", "long"} else "short",
             "active_topic": self.active_topic,
@@ -743,7 +767,7 @@ class AgentStateManager:
                 if "no_advice_requested" in conv_doc:
                     state.no_advice_requested = bool(conv_doc.get("no_advice_requested"))
                 lang = conv_doc.get("language_preference")
-                if lang in {"English", "Sinhala", "Singlish"}:
+                if lang in {"English", "Sinhala", "Singlish", "Tamil"}:
                     state.language_preference = lang
                 imode = conv_doc.get("interaction_mode")
                 if imode in {"general", "seek_learning", "mixed"}:

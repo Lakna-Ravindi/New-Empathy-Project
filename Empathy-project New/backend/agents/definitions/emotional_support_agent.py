@@ -18,7 +18,9 @@ from agents.definitions.base_agent import AgentExecutionError, BaseAgent
 from agents.prompts.emotional_support_prompts import (
     EMOTIONAL_SUPPORT_SYSTEM_INSTRUCTION,
     build_emotional_support_prompt,
+    build_emotional_support_system_instruction,
 )
+from agents.prompts.general_empathy_prompts import strip_internal_prompt_markers
 from agents.state import (
     AgentState,
     LearningStage,
@@ -253,7 +255,7 @@ class EmotionalSupportAgent(BaseAgent):
                         model=model_name,
                         contents=prompt_content,
                         config=types.GenerateContentConfig(
-                            system_instruction=EMOTIONAL_SUPPORT_SYSTEM_INSTRUCTION,
+                            system_instruction=build_emotional_support_system_instruction(answer_style),
                             max_output_tokens=max_tokens,
                             temperature=0.7,
                         ),
@@ -262,7 +264,7 @@ class EmotionalSupportAgent(BaseAgent):
                         response, model_name=model_name, attempt=attempt + 1
                     )
                     if is_valid and validated_text:
-                        support_text = validated_text
+                        support_text = strip_internal_prompt_markers(validated_text)
                         break
                     if attempt == 0:
                         time.sleep(0.5)
