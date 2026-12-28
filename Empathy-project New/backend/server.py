@@ -993,6 +993,22 @@ def _duplicate_error(username, email):
     return None
 
 
+@app.get("/api/auth/check-username")
+@rate_limit("check_username", default_limit=30, window_seconds=60, env_var="RATELIMIT_CHECK_USERNAME_LIMIT")
+def check_username_availability():
+    """Check whether a username is available during student signup."""
+    username = (request.args.get("username") or "").strip().lower()
+    if not re.fullmatch(r"[a-z0-9_]{3,30}", username):
+        return jsonify({"available": False, "valid": False}), 400
+
+    try:
+        exists = student_store.find_by_username(username) is not None
+    except PyMongoError:
+        return jsonify({"error": "Could not check username availability."}), 503
+
+    return jsonify({"available": not exists, "valid": True}), 200
+
+
 @app.post("/api/auth/register/validate")
 @rate_limit("register_validate", default_limit=10, window_seconds=60, env_var="RATELIMIT_REGISTER_VALIDATE_LIMIT")
 def validate_registration():
